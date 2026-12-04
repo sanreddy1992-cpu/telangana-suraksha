@@ -1,0 +1,293 @@
+// తెలంగాణ సురక్ష - site server
+// /api/* మాత్రమే ఇక్కడికి వస్తాయి; మిగతావి (pages, e-paper, PDF లు) నేరుగా public folder నుండి.
+
+const enc = new TextEncoder();
+const SESSION_DAYS = 30;
+const MAX_LEN = 300;
+const SUB_FIELDS = ["name", "designation", "address", "village", "mandal", "district", "pin", "phone", "copies", "start_date", "end_date", "amount", "notes"];
+
+let schemaReady = false;
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      display_name TEXT,
+      district TEXT,
+      role TEXT NOT NULL DEFAULT 'user',
+      pass_hash TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      expires INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS subscribers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      district TEXT NOT NULL,
+      name TEXT NOT NULL,
+      designation TEXT, address TEXT, village TEXT, mandal TEXT,
+      pin TEXT, phone TEXT, copies INTEGER DEFAULT 1,
+      start_date TEXT, end_date TEXT, amount REAL, notes TEXT,
+      created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS login_fail (ip TEXT PRIMARY KEY, count INTEGER, until INTEGER)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_sub_district ON subscribers(district)`),
+  ]);
+  schemaReady = true;
+}
+
+/* ---------- చిన్న సహాయకాలు ---------- */
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
+const err = (msg, status = 400) => json({ error: msg }, status);
+const now = () => new Date().toISOString();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const randToken = (n = 32) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => x.toString(16).padStart(2, "0")).join(""); };
+
+async function hashPassword(password, salt) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000 }, key, 256);
+  return b64(bits);
+}
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+function cleanStr(v) { if (v === undefined || v === null) return ""; return String(v).trim().slice(0, MAX_LEN); }
+const USERNAME_RE = /^[a-z0-9_.-]{3,30}$/;
+
+function getCookie(req, name) {
+  const c = req.headers.get("cookie") || "";
+  for (const part of c.split(";")) { const [k, ...v] = part.trim().split("="); if (k === name) return v.join("="); }
+  return null;
+}
+const sessionCookie = (token, maxAge) => `sid=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+
+async function currentUser(req, db) {
+  const token = getCookie(req, "sid");
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
+  const row = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, s.expires
+      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`).bind(token).first();
+  if (!row || !row.active || row.expires < Date.now()) return null;
+  return row;
+}
+const publicUser = u => ({ id: u.id, username: u.username, display_name: u.display_name, district: u.district, role: u.role });
+
+async function readJson(req) {
+  const ct = req.headers.get("content-type") || "";
+  if (!ct.includes("application/json")) throw new Error("bad content type");
+  return await req.json();
+}
+
+function cleanSubscriber(body) {
+  const s = {};
+  for (const f of SUB_FIELDS) s[f] = cleanStr(body[f]);
+  if (!s.name) throw new Error("పేరు తప్పనిసరి");
+  if (!s.village) throw new Error("గ్రామం / పట్టణం తప్పనిసరి");
+  if (s.pin && !/^\d{6}$/.test(s.pin)) throw new Error("PIN కోడ్ 6 అంకెలు ఉండాలి");
+  if (s.phone && !/^[0-9+\- ]{10,15}$/.test(s.phone)) throw new Error("ఫోన్ నంబర్ సరిగా లేదు");
+  for (const d of ["start_date", "end_date"]) if (s[d] && !/^\d{4}-\d{2}-\d{2}$/.test(s[d])) throw new Error("తేదీ సరిగా లేదు");
+  s.copies = s.copies ? Math.max(1, Math.min(9999, parseInt(s.copies, 10) || 1)) : 1;
+  s.amount = s.amount === "" ? null : Math.max(0, Math.min(1e7, parseFloat(s.amount) || 0));
+  return s;
+}
+
+/* ---------- API ---------- */
+async function handleApi(req, env, url) {
+  const db = env.DB;
+  if (!db) return err("Database (DB) ఇంకా కలపలేదు. setup steps చూడండి.", 500);
+  await ensureSchema(db);
+  const path = url.pathname.replace(/\/+$/, "");
+  const method = req.method;
+
+  // మొదటిసారి: admin ఉందా?
+  if (path === "/api/setup-status" && method === "GET") {
+    const a = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").first();
+    return json({ needsSetup: !a || a.n === 0 });
+  }
+  if (path === "/api/setup" && method === "POST") {
+    const a = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").first();
+    if (a && a.n > 0) return err("Admin ఇప్పటికే ఉన్నారు", 403);
+    const b = await readJson(req);
+    const username = cleanStr(b.username).toLowerCase(), password = String(b.password || "");
+    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 అక్షరాలు (a-z, 0-9, _ . -)");
+    if (password.length < 8) return err("Password కనీసం 8 అక్షరాలు ఉండాలి");
+    const salt = randToken(16);
+    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at) VALUES (?, ?, NULL, 'admin', ?, ?, 1, ?)")
+      .bind(username, "Admin", await hashPassword(password, salt), salt, now()).run();
+    return json({ ok: true });
+  }
+
+  if (path === "/api/login" && method === "POST") {
+    const ip = req.headers.get("cf-connecting-ip") || "local";
+    const f = await db.prepare("SELECT count, until FROM login_fail WHERE ip = ?").bind(ip).first();
+    if (f && f.until > Date.now()) return err("చాలా సార్లు తప్పు password. 10 నిమిషాల తర్వాత ప్రయత్నించండి.", 429);
+    const b = await readJson(req);
+    const username = cleanStr(b.username).toLowerCase(), password = String(b.password || "");
+    const u = await db.prepare("SELECT * FROM users WHERE username = ?").bind(username).first();
+    let ok = false;
+    if (u && u.active) ok = safeEqual(await hashPassword(password, u.salt), u.pass_hash);
+    else await hashPassword(password, "dummy-salt-value"); // సమయం ఒకేలా ఉండటానికి
+    if (b.role && u && b.role !== u.role) ok = false;
+    if (!ok) {
+      const cnt = (f ? f.count : 0) + 1;
+      await db.prepare("INSERT INTO login_fail (ip, count, until) VALUES (?, ?, ?) ON CONFLICT(ip) DO UPDATE SET count = excluded.count, until = excluded.until")
+        .bind(ip, cnt >= 8 ? 0 : cnt, cnt >= 8 ? Date.now() + 10 * 60 * 1000 : 0).run();
+      return err("User ID లేదా Password తప్పు", 401);
+    }
+    await db.prepare("DELETE FROM login_fail WHERE ip = ?").bind(ip).run();
+    const token = randToken(32);
+    await db.batch([
+      db.prepare("DELETE FROM sessions WHERE expires < ?").bind(Date.now()),
+      db.prepare("INSERT INTO sessions (token, user_id, expires) VALUES (?, ?, ?)").bind(token, u.id, Date.now() + SESSION_DAYS * 864e5),
+    ]);
+    return json({ ok: true, user: publicUser(u) }, 200, { "set-cookie": sessionCookie(token, SESSION_DAYS * 86400) });
+  }
+
+  if (path === "/api/logout" && method === "POST") {
+    const t = getCookie(req, "sid");
+    if (t) await db.prepare("DELETE FROM sessions WHERE token = ?").bind(t).run();
+    return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
+  }
+
+  // ఇక్కడి నుండి login తప్పనిసరి
+  const me = await currentUser(req, db);
+  if (!me) return err("Login అవ్వండి", 401);
+  const isAdmin = me.role === "admin";
+
+  if (path === "/api/me" && method === "GET") return json({ user: publicUser(me) });
+
+  if (path === "/api/me/password" && method === "PUT") {
+    const b = await readJson(req);
+    const u = await db.prepare("SELECT * FROM users WHERE id = ?").bind(me.id).first();
+    if (!safeEqual(await hashPassword(String(b.old || ""), u.salt), u.pass_hash)) return err("పాత password తప్పు");
+    if (String(b.new || "").length < 8) return err("కొత్త password కనీసం 8 అక్షరాలు");
+    const salt = randToken(16);
+    await db.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(String(b.new), salt), salt, me.id).run();
+    return json({ ok: true });
+  }
+
+  /* --- చందాదారుల చిరునామాలు --- */
+  if (path === "/api/subscribers" && method === "GET") {
+    let sql = "SELECT * FROM subscribers", args = [];
+    const where = [];
+    if (!isAdmin) { where.push("district = ?"); args.push(me.district); }
+    else if (url.searchParams.get("district")) { where.push("district = ?"); args.push(url.searchParams.get("district")); }
+    if (where.length) sql += " WHERE " + where.join(" AND ");
+    sql += " ORDER BY district, village, name";
+    const r = await db.prepare(sql).bind(...args).all();
+    return json({ items: r.results || [] });
+  }
+  if (path === "/api/subscribers" && method === "POST") {
+    let s; try { s = cleanSubscriber(await readJson(req)); } catch (e) { return err(e.message); }
+    if (!isAdmin) s.district = me.district;
+    if (!s.district) return err("జిల్లా తప్పనిసరి");
+    const r = await db.prepare(`INSERT INTO subscribers (district, name, designation, address, village, mandal, pin, phone, copies, start_date, end_date, amount, notes, created_by, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(s.district, s.name, s.designation, s.address, s.village, s.mandal, s.pin, s.phone, s.copies, s.start_date, s.end_date, s.amount, s.notes, me.id, now()).run();
+    return json({ ok: true, id: r.meta && r.meta.last_row_id });
+  }
+  let m = path.match(/^\/api\/subscribers\/(\d+)$/);
+  if (m) {
+    const id = +m[1];
+    const cur = await db.prepare("SELECT * FROM subscribers WHERE id = ?").bind(id).first();
+    if (!cur) return err("దొరకలేదు", 404);
+    if (!isAdmin && cur.district !== me.district) return err("అనుమతి లేదు", 403);
+    if (method === "PUT") {
+      let s; try { s = cleanSubscriber(await readJson(req)); } catch (e) { return err(e.message); }
+      if (!isAdmin) s.district = me.district;
+      if (!s.district) return err("జిల్లా తప్పనిసరి");
+      await db.prepare(`UPDATE subscribers SET district=?, name=?, designation=?, address=?, village=?, mandal=?, pin=?, phone=?, copies=?, start_date=?, end_date=?, amount=?, notes=?, updated_at=? WHERE id=?`)
+        .bind(s.district, s.name, s.designation, s.address, s.village, s.mandal, s.pin, s.phone, s.copies, s.start_date, s.end_date, s.amount, s.notes, now(), id).run();
+      return json({ ok: true });
+    }
+    if (method === "DELETE") {
+      if (!isAdmin) return err("తీసేయడం admin మాత్రమే చేయగలరు", 403);
+      await db.prepare("DELETE FROM subscribers WHERE id = ?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
+
+  /* --- admin మాత్రమే --- */
+  if (!isAdmin) return err("అనుమతి లేదు", 403);
+
+  if (path === "/api/users" && method === "GET") {
+    const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.created_at,
+        (SELECT COUNT(*) FROM subscribers s WHERE s.district = u.district) AS entries
+        FROM users u ORDER BY u.role, u.district, u.username`).all();
+    return json({ items: r.results || [] });
+  }
+  if (path === "/api/users" && method === "POST") {
+    const b = await readJson(req);
+    const username = cleanStr(b.username).toLowerCase(), password = String(b.password || ""), district = cleanStr(b.district), display = cleanStr(b.display_name);
+    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 అక్షరాలు (a-z, 0-9, _ . -), ఖాళీ లేకుండా");
+    if (!district) return err("జిల్లా పేరు తప్పనిసరి");
+    if (password.length < 6) return err("Password కనీసం 6 అక్షరాలు");
+    const ex = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+    if (ex) return err("ఈ User ID ఇప్పటికే ఉంది");
+    const salt = randToken(16);
+    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at) VALUES (?, ?, ?, 'user', ?, ?, 1, ?)")
+      .bind(username, display || district, district, await hashPassword(password, salt), salt, now()).run();
+    return json({ ok: true });
+  }
+  m = path.match(/^\/api\/users\/(\d+)$/);
+  if (m) {
+    const id = +m[1];
+    const u = await db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
+    if (!u) return err("దొరకలేదు", 404);
+    if (method === "PUT") {
+      const b = await readJson(req);
+      if (b.password !== undefined) {
+        if (String(b.password).length < 6) return err("Password కనీసం 6 అక్షరాలు");
+        const salt = randToken(16);
+        await db.batch([
+          db.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(String(b.password), salt), salt, id),
+          db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
+        ]);
+      }
+      if (b.active !== undefined && u.role !== "admin") {
+        await db.prepare("UPDATE users SET active = ? WHERE id = ?").bind(b.active ? 1 : 0, id).run();
+        if (!b.active) await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id).run();
+      }
+      return json({ ok: true });
+    }
+    if (method === "DELETE") {
+      if (u.role === "admin") return err("Admin ను తీసేయలేరు", 400);
+      await db.batch([db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id), db.prepare("DELETE FROM users WHERE id = ?").bind(id)]);
+      return json({ ok: true });
+    }
+  }
+
+  if (path === "/api/settings" && method === "GET") {
+    const r = await db.prepare("SELECT key, value FROM settings").all();
+    const o = {}; for (const x of r.results || []) o[x.key] = x.value;
+    return json(o);
+  }
+  if (path === "/api/settings" && method === "PUT") {
+    const b = await readJson(req);
+    const allowed = ["epaper_upload_url"];
+    for (const k of allowed) if (b[k] !== undefined) {
+      const v = cleanStr(b[k]);
+      if (v && !/^https:\/\//.test(v)) return err("Link https:// తో మొదలవ్వాలి");
+      await db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v).run();
+    }
+    return json({ ok: true });
+  }
+
+  return err("Not found", 404);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith("/api/")) {
+      try { return await handleApi(req, env, url); }
+      catch (e) { return err(e && e.message === "bad content type" ? "Bad request" : "Server లో సమస్య: " + (e && e.message || e), e && e.message === "bad content type" ? 400 : 500); }
+    }
+    return env.ASSETS.fetch(req);
+  },
+};

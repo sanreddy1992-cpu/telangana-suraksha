@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | తెలంగాణ సురక్ష</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="తెలంగాణ సురక్ష"></a></div>
+  <div class="infobar"><div class="infobar-inner">
+    <span class="who"><span id="who">Admin</span></span><span class="spacer"></span>
+    <a class="btn sm light" href="/epaper/">E-Paper</a>
+    <button class="btn sm light" onclick="logout()">Logout</button>
+  </div></div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" data-tab="subs">చిరునామాలు</button>
+    <button class="tab" data-tab="users">జిల్లా Users</button>
+    <button class="tab" data-tab="epaper">E-Paper</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </div>
+
+  <!-- చిరునామాలు -->
+  <section id="t-subs">
+    <div class="stats">
+      <div class="stat"><b id="sCount">0</b><span>మొత్తం చందాదారులు</span></div>
+      <div class="stat"><b id="sDist">0</b><span>జిల్లాలు</span></div>
+      <div class="stat"><b id="sCopies">0</b><span>మొత్తం కాపీలు</span></div>
+      <div class="stat"><b id="sExp">0</b><span>గడువు దగ్గర / ముగిసినవి</span></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <select class="in" id="fDist" style="width:auto;min-width:170px"><option value="">అన్ని జిల్లాలు</option></select>
+        <select class="in" id="fStat" style="width:auto"><option value="">అన్నీ</option><option value="warn">గడువు దగ్గర (30 రోజులు)</option><option value="bad">గడువు ముగిసినవి</option></select>
+        <input class="in" id="q" placeholder="పేరు / గ్రామం / ఫోన్ / PIN" style="flex:1;min-width:180px">
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <span class="muted small" id="shown"></span><span class="spacer"></span>
+        <button class="btn" id="csvBtn">⬇ Excel</button>
+        <button class="btn navy" id="lblBtn">🖨 Labels print</button>
+        <button class="btn green" id="addBtn">+ కొత్త చిరునామా</button>
+      </div>
+      <div class="tscroll cardify"><table class="t"><thead><tr><th>#</th><th>జిల్లా</th><th>పేరు</th><th>చిరునామా</th><th>ఫోన్</th><th>కాపీలు</th><th>చందా</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="list-cards" id="lc"></div>
+      <p class="muted small" id="empty" style="display:none">చిరునామాలు లేవు.</p>
+    </div>
+  </section>
+
+  <!-- users -->
+  <section id="t-users" style="display:none">
+    <div class="card" style="margin-bottom:16px">
+      <h2>కొత్త జిల్లా User</h2>
+      <div class="grid">
+        <label class="f"><span>జిల్లా పేరు <span class="req">*</span></span><input class="in" id="uDist" placeholder="ఉదా: నల్గొండ"></label>
+        <label class="f"><span>User ID <span class="req">*</span></span><input class="in" id="uName" autocapitalize="none" placeholder="ఉదా: nalgonda"></label>
+        <label class="f"><span>Password <span class="req">*</span></span><div class="row" style="flex-wrap:nowrap"><input class="in" id="uPass" autocomplete="off"><button class="btn sm" id="genBtn" type="button" title="Password తయారుచేయి">🎲</button></div></label>
+      </div>
+      <div class="msg" id="umsg"></div>
+      <div class="row" style="margin-top:14px"><button class="btn green" id="uAdd">+ User చేర్చండి</button><span class="muted small">User ID: చిన్న English అక్షరాలు, అంకెలు మాత్రమే (ఖాళీ లేకుండా)</span></div>
+    </div>
+    <div class="card">
+      <h2>Users</h2>
+      <div class="tscroll"><table class="t"><thead><tr><th>జిల్లా</th><th>User ID</th><th>చిరునామాలు</th><th>స్థితి</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- e-paper -->
+  <section id="t-epaper" style="display:none">
+    <div class="card">
+      <h2>E-Paper</h2>
+      <div class="row" style="margin-bottom:18px">
+        <a class="btn navy" href="/epaper/" target="_blank">E-Paper చూడండి</a>
+        <a class="btn green" id="upBtn" href="#" target="_blank" rel="noopener">⬆ ఈ రోజు PDF upload</a>
+      </div>
+      <p class="muted">PDF పేరు ఇలా ఉండాలి: <b>DD-MM-YYYY.pdf</b> (ఉదా: <b id="exName"></b>). Upload చేశాక 1–2 నిమిషాల్లో site లో వస్తుంది.</p>
+      <label class="f" style="margin-top:14px"><span>GitHub upload link (ఒక్కసారి పెట్టండి)</span>
+        <input class="in" id="upUrl" placeholder="https://github.com/మీ-పేరు/telangana-suraksha/upload/main/public/epaper/papers"></label>
+      <div class="msg" id="emsg"></div>
+      <div style="margin-top:10px"><button class="btn" id="upSave">Save</button></div>
+    </div>
+  </section>
+
+  <!-- settings -->
+  <section id="t-settings" style="display:none">
+    <div class="card" style="max-width:520px">
+      <h2>Admin Password మార్చండి</h2>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <label class="f"><span>పాత Password</span><input class="in" id="pOld" type="password" autocomplete="current-password"></label>
+        <label class="f"><span>కొత్త Password (కనీసం 8)</span><input class="in" id="pNew" type="password" autocomplete="new-password"></label>
+        <label class="f"><span>కొత్త Password మళ్ళీ</span><input class="in" id="pNew2" type="password" autocomplete="new-password"></label>
+      </div>
+      <div class="msg" id="pmsg"></div>
+      <div style="margin-top:12px"><button class="btn red" id="pBtn">Password మార్చండి</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="m">
+  <div class="modal-card">
+    <div class="modal-head"><span id="mt">కొత్త చిరునామా</span><span class="spacer"></span><button class="btn sm" onclick="closeM()">✕</button></div>
+    <div class="modal-body"><div class="grid" id="fbox"></div><div class="msg" id="fmsg"></div></div>
+    <div class="modal-foot"><button class="btn red" onclick="closeM()">Cancel</button><button class="btn green" id="saveBtn">Save</button></div>
+  </div>
+</div>
+<footer>© తెలంగాణ సురక్ష · Admin</footer>
+
+<script src="/app.js"></script>
+<script>
+let items = [], users = [], editId = null;
+
+/* tabs */
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  ["subs", "users", "epaper", "settings"].forEach(n => $("t-" + n).style.display = n === t.dataset.tab ? "" : "none");
+  if (t.dataset.tab === "users") loadUsers();
+});
+
+/* ---------- చిరునామాలు ---------- */
+function districts() {
+  const s = new Set(users.filter(u => u.district).map(u => u.district));
+  items.forEach(i => s.add(i.district));
+  return [...s].sort((a, b) => a.localeCompare(b, "te"));
+}
+function filtered() {
+  const d = $("fDist").value, st = $("fStat").value, q = $("q").value.trim().toLowerCase();
+  return items.filter(s => (!d || s.district === d)
+    && (!st || ((x => x && x.cls === st)(subStatus(s))))
+    && (!q || [s.name, s.village, s.mandal, s.phone, s.designation, s.pin, s.district].join(" ").toLowerCase().includes(q)));
+}
+function view() {
+  const list = filtered();
+  $("sCount").textContent = items.length;
+  $("sDist").textContent = new Set(items.map(i => i.district)).size;
+  $("sCopies").textContent = items.reduce((a, s) => a + (+s.copies || 0), 0);
+  $("sExp").textContent = items.filter(s => { const x = subStatus(s); return x && x.cls !== "good"; }).length;
+  $("shown").textContent = list.length + " చిరునామాలు చూపిస్తున్నాయి · " + list.reduce((a, s) => a + (+s.copies || 0), 0) + " కాపీలు";
+  $("empty").style.display = list.length ? "none" : "";
+  $("tb").innerHTML = list.map((s, i) => {
+    const x = subStatus(s);
+    return `<tr><td>${i + 1}</td><td>${esc(s.district)}</td><td><b>${esc(s.name)}</b></td><td>${addrLines(s).map(esc).join("<br>")}</td><td>${esc(s.phone)}</td><td>${esc(s.copies)}</td>
+      <td>${s.end_date ? esc(fmtDate(s.end_date)) + "<br>" : ""}${x ? `<span class="pill ${x.cls}">${esc(x.t)}</span>` : ""}${s.amount != null ? `<div class="small muted">₹${esc(s.amount)}</div>` : ""}</td>
+      <td style="white-space:nowrap"><button class="btn sm" data-edit="${s.id}">Edit</button> <button class="btn sm" data-del="${s.id}">Delete</button></td></tr>`;
+  }).join("");
+  $("lc").innerHTML = list.map(s => {
+    const x = subStatus(s);
+    return `<div class="lc"><div class="row"><span class="nm">${esc(s.name)}</span><span class="spacer"></span><span class="pill">${esc(s.district)}</span></div>
+      <div class="ad">${addrLines(s).map(esc).join("<br>")}${s.phone ? "<br>ఫోన్: " + esc(s.phone) : ""}<br>కాపీలు: ${esc(s.copies)} ${x ? `<span class="pill ${x.cls}">${esc(x.t)}</span>` : ""}</div>
+      <div class="row"><button class="btn sm" data-edit="${s.id}">Edit</button><button class="btn sm" data-del="${s.id}">Delete</button></div></div>`;
+  }).join("");
+}
+function fillDistFilter() {
+  const cur = $("fDist").value;
+  $("fDist").innerHTML = '<option value="">అన్ని జిల్లాలు</option>' + districts().map(d => `<option>${esc(d)}</option>`).join("");
+  $("fDist").value = cur;
+}
+async function loadSubs() { items = (await api("/api/subscribers")).items; fillDistFilter(); view(); }
+
+document.addEventListener("click", async e => {
+  const ed = e.target.closest("[data-edit]"); if (ed) return openM(items.find(s => s.id == ed.dataset.edit));
+  const de = e.target.closest("[data-del]");
+  if (de) {
+    const s = items.find(x => x.id == de.dataset.del);
+    if (!confirm(`"${s.name}" (${s.district}) చిరునామా తీసేయాలా?`)) return;
+    try { await api("/api/subscribers/" + s.id, { method: "DELETE" }); await loadSubs(); } catch (x) { alert(x.message); }
+  }
+});
+function openM(item) {
+  editId = item ? item.id : null;
+  $("mt").textContent = item ? "చిరునామా మార్చండి" : "కొత్త చిరునామా";
+  renderForm($("fbox"), true, districts());
+  fillForm($("fbox"), item || null);
+  if (!item && $("fDist").value) $("fbox").querySelector('[name="district"]').value = $("fDist").value;
+  $("fmsg").className = "msg"; $("m").classList.add("show");
+}
+function closeM() { $("m").classList.remove("show"); }
+$("saveBtn").onclick = async () => {
+  $("saveBtn").disabled = true;
+  try { await api(editId ? "/api/subscribers/" + editId : "/api/subscribers", { method: editId ? "PUT" : "POST", body: readForm($("fbox")) }); closeM(); await loadSubs(); }
+  catch (x) { showMsg($("fmsg"), x.message); }
+  $("saveBtn").disabled = false;
+};
+$("addBtn").onclick = () => openM(null);
+["fDist", "fStat"].forEach(id => $(id).onchange = view);
+$("q").oninput = view;
+$("csvBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("చిరునామాలు లేవు"); downloadCSV(l, "Suraksha_Addresses_" + new Date().toISOString().slice(0, 10) + ".csv"); };
+$("lblBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("చిరునామాలు లేవు"); printLabels(l); };
+
+/* ---------- users ---------- */
+async function loadUsers() {
+  users = (await api("/api/users")).items;
+  $("ub").innerHTML = users.map(u => u.role === "admin"
+    ? `<tr><td><b>Admin</b></td><td>${esc(u.username)}</td><td></td><td><span class="pill good">Admin</span></td><td></td></tr>`
+    : `<tr><td><b>${esc(u.district)}</b></td><td>${esc(u.username)}</td><td>${esc(u.entries)}</td>
+       <td><span class="pill ${u.active ? "good" : "bad"}">${u.active ? "Active" : "ఆపివేయబడింది"}</span></td>
+       <td style="white-space:nowrap"><button class="btn sm" data-pw="${u.id}">Password మార్చు</button>
+       <button class="btn sm" data-act="${u.id}">${u.active ? "ఆపివేయి" : "మళ్ళీ ప్రారంభించు"}</button>
+       <button class="btn sm" data-udel="${u.id}">Delete</button></td></tr>`).join("");
+  fillDistFilter();
+}
+function genPass() { const c = "abcdefghjkmnpqrstuvwxyz23456789"; const a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map(x => c[x % c.length]).join(""); }
+$("genBtn").onclick = () => { $("uPass").value = genPass(); };
+$("uAdd").onclick = async () => {
+  const body = { district: $("uDist").value, username: $("uName").value.trim().toLowerCase(), password: $("uPass").value };
+  try {
+    await api("/api/users", { method: "POST", body });
+    $("umsg").textContent = `చేర్చాం ✓  User ID: ${body.username}  ·  Password: ${body.password}  (ఇవి ${body.district} విలేకరికి పంపండి)`;
+    $("umsg").className = "msg show good";
+    $("uDist").value = $("uName").value = $("uPass").value = "";
+    await loadUsers();
+  } catch (x) { showMsg($("umsg"), x.message); }
+};
+$("ub").onclick = async e => {
+  const pw = e.target.closest("[data-pw]"), act = e.target.closest("[data-act]"), del = e.target.closest("[data-udel]");
+  try {
+    if (pw) {
+      const u = users.find(x => x.id == pw.dataset.pw); const np = prompt(u.username + " కి కొత్త password (కనీసం 6):", genPass());
+      if (np) { await api("/api/users/" + u.id, { method: "PUT", body: { password: np } }); alert("మార్చాం. కొత్త password: " + np); }
+    }
+    if (act) { const u = users.find(x => x.id == act.dataset.act); await api("/api/users/" + u.id, { method: "PUT", body: { active: !u.active } }); await loadUsers(); }
+    if (del) {
+      const u = users.find(x => x.id == del.dataset.udel);
+      if (confirm(u.username + " (" + u.district + ") user ను తీసేయాలా? (వాళ్ళు నింపిన చిరునామాలు అలాగే ఉంటాయి)")) { await api("/api/users/" + u.id, { method: "DELETE" }); await loadUsers(); }
+    }
+  } catch (x) { alert(x.message); }
+};
+
+/* ---------- e-paper ---------- */
+(() => { const d = new Date(), p = n => String(n).padStart(2, "0"); $("exName").textContent = p(d.getDate()) + "-" + p(d.getMonth() + 1) + "-" + d.getFullYear() + ".pdf"; })();
+function setUp(url) { $("upUrl").value = url || ""; $("upBtn").href = url || "#"; $("upBtn").style.opacity = url ? 1 : .5; }
+$("upBtn").onclick = e => { if (!$("upUrl").value) { e.preventDefault(); showMsg($("emsg"), "ముందు కింద GitHub upload link పెట్టి Save చేయండి"); } };
+$("upSave").onclick = async () => {
+  try { await api("/api/settings", { method: "PUT", body: { epaper_upload_url: $("upUrl").value.trim() } }); setUp($("upUrl").value.trim()); showMsg($("emsg"), "Save అయింది ✓", true); }
+  catch (x) { showMsg($("emsg"), x.message); }
+};
+
+/* ---------- settings ---------- */
+$("pBtn").onclick = async () => {
+  if ($("pNew").value !== $("pNew2").value) return showMsg($("pmsg"), "రెండు కొత్త passwords ఒకేలా లేవు");
+  try { await api("/api/me/password", { method: "PUT", body: { old: $("pOld").value, new: $("pNew").value } }); showMsg($("pmsg"), "Password మారింది ✓", true); $("pOld").value = $("pNew").value = $("pNew2").value = ""; }
+  catch (x) { showMsg($("pmsg"), x.message); }
+};
+
+(async () => {
+  const me = (await api("/api/me")).user;
+  if (me.role !== "admin") { location.href = "/district.html"; return; }
+  $("who").textContent = "Admin · " + me.username;
+  await loadUsers();
+  await loadSubs();
+  setUp((await api("/api/settings")).epaper_upload_url);
+})().catch(e => { if (e.message !== "Login అవ్వండి") alert(e.message); });
+</script>
+</body>
+</html>

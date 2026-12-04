@@ -14,7 +14,7 @@
       "binding": "DB",
       "database_name": "suraksha-db",
       // ↓↓↓ Cloudflare లో D1 database తయారుచేశాక వచ్చే Database ID ని ఇక్కడ పెట్టండి ↓↓↓
-      "database_id": "PASTE-YOUR-DATABASE-ID-HERE"
+      "database_id": "wrangler d1 create my-db-name"
     }
   ]
 }

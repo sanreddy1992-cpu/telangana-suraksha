@@ -35,6 +35,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS login_fail (ip TEXT PRIMARY KEY, count INTEGER, until INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_sub_district ON subscribers(district)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS article_maps (
+      date TEXT NOT NULL, page INTEGER NOT NULL, boxes TEXT NOT NULL, updated_at TEXT,
+      PRIMARY KEY (date, page))`),
   ]);
   schemaReady = true;
 }
@@ -120,6 +123,15 @@ async function handleApi(req, env, url) {
     await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at) VALUES (?, ?, NULL, 'admin', ?, ?, 1, ?)")
       .bind(username, "Admin", await hashPassword(password, salt), salt, now()).run();
     return json({ ok: true });
+  }
+
+  // e-paper వార్తల map - అందరికీ (login లేకుండా) చదవడానికి
+  if (path === "/api/maps" && method === "GET") {
+    const date = url.searchParams.get("date") || "";
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) return err("తేదీ సరిగా లేదు");
+    const r = await db.prepare("SELECT page, boxes FROM article_maps WHERE date = ?").bind(date).all();
+    const pages = {}; for (const x of r.results || []) { try { pages[x.page] = JSON.parse(x.boxes); } catch (e) {} }
+    return json({ date, pages });
   }
 
   if (path === "/api/login" && method === "POST") {
@@ -260,6 +272,24 @@ async function handleApi(req, env, url) {
       await db.batch([db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id), db.prepare("DELETE FROM users WHERE id = ?").bind(id)]);
       return json({ ok: true });
     }
+  }
+
+  if (path === "/api/maps" && method === "PUT") {
+    const b = await readJson(req);
+    const date = cleanStr(b.date), page = parseInt(b.page, 10);
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(date) || !(page >= 1 && page <= 200)) return err("తేదీ / పేజీ సరిగా లేదు");
+    if (!Array.isArray(b.boxes) || b.boxes.length > 80) return err("డబ్బాలు సరిగా లేవు");
+    const n = v => Math.max(0, Math.min(1, Math.round(Number(v) * 10000) / 10000));
+    const boxes = [];
+    for (const x of b.boxes) {
+      const o = { l: n(x.l), t: n(x.t), r: n(x.r), b: n(x.b) };
+      if ([o.l, o.t, o.r, o.b].some(v => Number.isNaN(v)) || o.r - o.l < 0.01 || o.b - o.t < 0.01) continue;
+      boxes.push(o);
+    }
+    if (!boxes.length) await db.prepare("DELETE FROM article_maps WHERE date = ? AND page = ?").bind(date, page).run();
+    else await db.prepare("INSERT INTO article_maps (date, page, boxes, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(date, page) DO UPDATE SET boxes = excluded.boxes, updated_at = excluded.updated_at")
+      .bind(date, page, JSON.stringify(boxes), now()).run();
+    return json({ ok: true, saved: boxes.length });
   }
 
   if (path === "/api/settings" && method === "GET") {

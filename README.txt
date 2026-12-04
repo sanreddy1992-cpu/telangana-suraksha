@@ -7,6 +7,7 @@ site లో ఉన్నవి
   /epaper/          E-Paper - అందరికీ, login అవసరం లేదు
   /admin.html       Admin: అన్ని జిల్లాల చిరునామాలు, Excel, Labels print, జిల్లా users, E-Paper upload
   /district.html    జిల్లా user: తమ జిల్లా చిరునామాలు నింపడం / మార్చడం
+  /mapper.html      Admin: ప్రతి పేజీలో వార్తల crop డబ్బాలు (వార్తల Map)
 
 folder లో
   worker.js         login, database పనులు (మార్చనవసరం లేదు)
@@ -68,6 +69,10 @@ STEP 6 - telanganasuraksha.com కలపడం
   2) Admin > E-Paper > "ఈ రోజు PDF upload" > GitHub పేజీ తెరుచుకుంటుంది
   3) PDF లాగి వదలండి > Commit changes
   4) 1-2 నిమిషాల్లో site లో వస్తుంది
+  5) వార్తల Map (crop పర్ఫెక్ట్‌గా రావడానికి):
+     Admin > E-Paper > "వార్తల Map" > తేదీ ఎంచుకోండి > ప్రతి పేజీలో "Auto" నొక్కి,
+     తప్పు డబ్బాలు సరిచేసి (అంచులు లాగడం / Delete / కొత్తది గీయడం) > Save > తర్వాతి పేజీ
+     Map లేని పేజీల్లో site దానంతటదే వార్తలను ఊహిస్తుంది.
 
 
 జాగ్రత్తలు

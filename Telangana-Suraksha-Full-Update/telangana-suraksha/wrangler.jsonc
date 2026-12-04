@@ -1,0 +1,21 @@
+{
+  // తెలంగాణ సురక్ష site - Cloudflare అమరికలు
+  "name": "telangana-suraksha",
+  "main": "worker.js",
+  "workers_dev": true,
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/c/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "suraksha-db",
+      // మీ suraksha-db database ID (మార్చకండి)
+      "database_id": "d47d4f2e-89f2-4d8e-a226-6df2f31b2698"
+    }
+  ]
+}

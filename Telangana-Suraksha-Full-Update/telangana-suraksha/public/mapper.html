@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>వార్తల Map | తెలంగాణ సురక్ష Admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+  .bar2{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(16,24,40,.05)}
+  .bar2-in{max-width:1300px;margin:0 auto;padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .bar2 .in{height:38px;width:auto}
+  .pginfo{font-weight:bold;min-width:96px;text-align:center}
+  .lay{max-width:1300px;margin:0 auto;padding:14px;display:grid;grid-template-columns:1fr 250px;gap:14px;align-items:start}
+  .stage{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:10px;position:relative}
+  .pagebox{position:relative;user-select:none;touch-action:none;cursor:crosshair}
+  .pagebox canvas{display:block;width:100%;height:auto}
+  .bx{position:absolute;border:2px solid #1f6feb;background:rgba(31,111,235,.10);cursor:move}
+  .bx .no{position:absolute;left:-2px;top:-2px;background:#1f6feb;color:#fff;font:bold 12px/18px sans-serif;padding:0 6px;border-radius:0 0 6px 0}
+  .bx.sel{border-color:var(--red);background:rgba(200,16,46,.12);z-index:3}
+  .bx.sel .no{background:var(--red)}
+  .bx .h{position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--red);border-radius:50%;display:none}
+  .bx.sel .h{display:block}
+  .h-nw{left:-8px;top:-8px;cursor:nwse-resize}.h-se{right:-8px;bottom:-8px;cursor:nwse-resize}
+  .h-ne{right:-8px;top:-8px;cursor:nesw-resize}.h-sw{left:-8px;bottom:-8px;cursor:nesw-resize}
+  .h-n{left:50%;top:-8px;margin-left:-7px;cursor:ns-resize}.h-s{left:50%;bottom:-8px;margin-left:-7px;cursor:ns-resize}
+  .h-e{right:-8px;top:50%;margin-top:-7px;cursor:ew-resize}.h-w{left:-8px;top:50%;margin-top:-7px;cursor:ew-resize}
+  .draft{position:absolute;border:2px dashed var(--red);background:rgba(200,16,46,.08);pointer-events:none}
+  .side{position:sticky;top:64px}
+  .side .card{padding:14px}
+  .side h3{margin:0 0 8px;font-size:17px}
+  .side ol{margin:0;padding-left:20px;font-size:15px;line-height:1.7}
+  .pages{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pg{border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:bold;font-size:14px;background:#fff}
+  .pg.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .pg .c{font-weight:normal;opacity:.75;margin-left:4px}
+  .dirty{color:var(--red);font-weight:bold}
+  .loading{padding:60px;text-align:center;color:var(--muted)}
+  @media (max-width:900px){ .lay{grid-template-columns:1fr} .side{position:static} }
+</style>
+</head>
+<body>
+<div class="bar2"><div class="bar2-in">
+  <a class="btn sm" href="/admin.html">← Admin</a>
+  <input class="in" type="date" id="date">
+  <button class="btn sm icon" id="prev" title="ముందు పేజీ">‹</button>
+  <span class="pginfo" id="pginfo">–</span>
+  <button class="btn sm icon" id="next" title="తర్వాతి పేజీ">›</button>
+  <span class="spacer"></span>
+  <button class="btn sm" id="autoBtn" title="ఈ పేజీలో వార్తలను దానంతటదే గుర్తించు">🔍 Auto</button>
+  <button class="btn sm" id="delBtn" title="ఎంచుకున్న డబ్బా తీసేయి">🗑 Delete</button>
+  <button class="btn sm" id="clearBtn">Clear</button>
+  <span id="state" class="small muted"></span>
+  <button class="btn green" id="saveBtn">Save</button>
+</div></div>
+
+<div class="lay">
+  <div class="stage"><div id="stage"><div class="loading">తేదీ ఎంచుకోండి…</div></div></div>
+  <div class="side">
+    <div class="card" style="margin-bottom:12px">
+      <h3>ఎలా చేయాలి</h3>
+      <ol>
+        <li>పైన తేదీ ఎంచుకోండి.</li>
+        <li><b>🔍 Auto</b> నొక్కండి. వార్తల చుట్టూ డబ్బాలు వస్తాయి.</li>
+        <li>తప్పుగా ఉన్న డబ్బాపై click చేసి, అంచులు లాగి సరిచేయండి. లోపల లాగితే జరుగుతుంది.</li>
+        <li>కొత్త డబ్బా: ఖాళీ చోట mouse తో గీయండి.</li>
+        <li>తీసేయాలంటే: డబ్బా ఎంచుకుని <b>Delete</b> (లేదా keyboard Delete).</li>
+        <li><b>Save</b> నొక్కి తర్వాతి పేజీకి వెళ్ళండి.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>పేజీలు</h3>
+      <div class="small muted">అంకె పక్కన = save చేసిన డబ్బాలు</div>
+      <div class="pages" id="pages"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script type="module">
+import * as pdfjsLib from "/epaper/lib/pdf.min.js";
+import { textRegions, refineEdges } from "/epaper/detect.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "/epaper/lib/pdf.worker.min.js";
+
+let pdf = null, dateKey = "", pg = 1, maps = {}, boxes = [], selIdx = -1, dirty = false, canvas = null, curPage = null;
+const p2 = n => String(n).padStart(2, "0");
+const toKey = iso => { const p = iso.split("-"); return p[2] + "-" + p[1] + "-" + p[0]; };
+
+function setDirty(d){ dirty = d; $("state").textContent = d ? "Save చేయలేదు" : ""; $("state").className = d ? "small dirty" : "small muted"; }
+function pagesList(){
+  if (!pdf) { $("pages").innerHTML = ""; return; }
+  let h = "";
+  for (let i = 1; i <= pdf.numPages; i++){ const c = (maps[i] || []).length; h += `<span class="pg${i === pg ? " on" : ""}" data-p="${i}">${i}<span class="c">${c ? "· " + c : ""}</span></span>`; }
+  $("pages").innerHTML = h;
+}
+$("pages").onclick = e => { const t = e.target.closest("[data-p]"); if (t) goPage(+t.dataset.p); };
+
+async function loadDate(){
+  if (dirty && !confirm("ఈ పేజీ మార్పులు save చేయలేదు. వదిలేయాలా?")) return;
+  dateKey = toKey($("date").value); setDirty(false);
+  $("stage").innerHTML = '<div class="loading">పత్రిక లోడ్ అవుతోంది…</div>';
+  try { if (pdf) pdf.destroy(); } catch(e){}
+  pdf = null; maps = {};
+  try {
+    const head = await fetch("/epaper/papers/" + dateKey + ".pdf", { method: "HEAD", cache: "no-cache" });
+    if (!head.ok || !(head.headers.get("content-type") || "").includes("pdf")) throw new Error("none");
+    pdf = await pdfjsLib.getDocument({ url: "/epaper/papers/" + dateKey + ".pdf", disableRange: true, disableStream: true }).promise;
+  } catch(e){
+    $("stage").innerHTML = '<div class="loading">' + esc(dateKey) + ' తేదీ PDF ఇంకా upload కాలేదు.</div>'; pagesList(); $("pginfo").textContent = "–"; return;
+  }
+  try { maps = (await api("/api/maps?date=" + dateKey)).pages || {}; } catch(e){ maps = {}; }
+  pg = 1; await showPage();
+}
+
+async function showPage(){
+  $("pginfo").textContent = "పేజీ " + pg + " / " + pdf.numPages;
+  $("prev").disabled = pg <= 1; $("next").disabled = pg >= pdf.numPages;
+  pagesList();
+  const page = await pdf.getPage(pg); curPage = page;
+  const vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1800 / vp0.width });
+  canvas = document.createElement("canvas"); canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+  await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+  const box = document.createElement("div"); box.className = "pagebox"; box.id = "pb";
+  box.appendChild(canvas);
+  $("stage").innerHTML = ""; $("stage").appendChild(box);
+  boxes = (maps[pg] || []).map(b => ({ ...b })); selIdx = -1; setDirty(false);
+  bind(box); render();
+}
+
+function render(){
+  const pb = $("pb"); if (!pb) return;
+  pb.querySelectorAll(".bx").forEach(e => e.remove());
+  boxes.forEach((b, i) => {
+    const d = document.createElement("div"); d.className = "bx" + (i === selIdx ? " sel" : ""); d.dataset.i = i;
+    d.style.left = b.l * 100 + "%"; d.style.top = b.t * 100 + "%"; d.style.width = (b.r - b.l) * 100 + "%"; d.style.height = (b.b - b.t) * 100 + "%";
+    d.innerHTML = `<span class="no">${i + 1}</span>` + ["nw","n","ne","e","se","s","sw","w"].map(h => `<div class="h h-${h}" data-h="${h}"></div>`).join("");
+    pb.appendChild(d);
+  });
+}
+
+function bind(pb){
+  let act = null;
+  const frac = e => { const r = pb.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
+  pb.addEventListener("pointerdown", e => {
+    e.preventDefault(); pb.setPointerCapture(e.pointerId);
+    const f = frac(e), bx = e.target.closest(".bx"), h = e.target.dataset.h;
+    if (bx){
+      selIdx = +bx.dataset.i; render();
+      act = h ? { type: "resize", h, i: selIdx, o: { ...boxes[selIdx] } } : { type: "move", i: selIdx, fx: f.x, fy: f.y, o: { ...boxes[selIdx] } };
+    } else {
+      selIdx = -1; render();
+      const d = document.createElement("div"); d.className = "draft"; pb.appendChild(d);
+      act = { type: "draw", fx: f.x, fy: f.y, el: d };
+    }
+  });
+  pb.addEventListener("pointermove", e => {
+    if (!act) return; const f = frac(e);
+    if (act.type === "draw"){
+      const l = Math.min(act.fx, f.x), t = Math.min(act.fy, f.y), r = Math.max(act.fx, f.x), b = Math.max(act.fy, f.y);
+      Object.assign(act.el.style, { left: l * 100 + "%", top: t * 100 + "%", width: (r - l) * 100 + "%", height: (b - t) * 100 + "%" });
+      act.box = { l, t, r, b }; return;
+    }
+    const o = act.o, B = boxes[act.i], MIN = 0.015;
+    if (act.type === "move"){
+      const w = o.r - o.l, hh = o.b - o.t;
+      let l = Math.max(0, Math.min(1 - w, o.l + f.x - act.fx)), t = Math.max(0, Math.min(1 - hh, o.t + f.y - act.fy));
+      Object.assign(B, { l, t, r: l + w, b: t + hh });
+    } else {
+      if (act.h.includes("w")) B.l = Math.min(f.x, o.r - MIN);
+      if (act.h.includes("e")) B.r = Math.max(f.x, o.l + MIN);
+      if (act.h.includes("n")) B.t = Math.min(f.y, o.b - MIN);
+      if (act.h.includes("s")) B.b = Math.max(f.y, o.t + MIN);
+    }
+    const el = pb.querySelector(`.bx[data-i="${act.i}"]`);
+    Object.assign(el.style, { left: B.l * 100 + "%", top: B.t * 100 + "%", width: (B.r - B.l) * 100 + "%", height: (B.b - B.t) * 100 + "%" });
+    setDirty(true);
+  });
+  const end = () => {
+    if (!act) return;
+    if (act.type === "draw"){ act.el.remove(); if (act.box && act.box.r - act.box.l > 0.02 && act.box.b - act.box.t > 0.015){ boxes.push(act.box); selIdx = boxes.length - 1; setDirty(true); } render(); }
+    act = null;
+  };
+  pb.addEventListener("pointerup", end); pb.addEventListener("pointercancel", end);
+}
+
+function delSel(){ if (selIdx < 0) return; boxes.splice(selIdx, 1); selIdx = -1; setDirty(true); render(); }
+$("delBtn").onclick = delSel;
+document.addEventListener("keydown", e => { if ((e.key === "Delete" || e.key === "Backspace") && e.target.tagName !== "INPUT") { e.preventDefault(); delSel(); } });
+$("clearBtn").onclick = () => { if (boxes.length && confirm("ఈ పేజీలోని అన్ని డబ్బాలు తీసేయాలా?")) { boxes = []; selIdx = -1; setDirty(true); render(); } };
+$("autoBtn").onclick = async () => {
+  if (!curPage) return;
+  if (boxes.length && !confirm("ఇప్పుడున్న డబ్బాల స్థానంలో Auto డబ్బాలు పెట్టాలా?")) return;
+  $("autoBtn").disabled = true;
+  try {
+    const regs = await textRegions(curPage, pdfjsLib);
+    boxes = regs.map(r => refineEdges({ ...r }, canvas));
+    selIdx = -1; setDirty(true); render();
+    if (!boxes.length) showMsg($("msg"), "ఈ పేజీలో వార్తలు గుర్తించలేకపోయాం. చేతితో గీయండి.");
+  } catch(e){ showMsg($("msg"), "Auto కుదరలేదు: " + e.message); }
+  $("autoBtn").disabled = false;
+};
+async function save(){
+  try {
+    const r = await api("/api/maps", { method: "PUT", body: { date: dateKey, page: pg, boxes } });
+    maps[pg] = boxes.map(b => ({ ...b })); setDirty(false); pagesList();
+    showMsg($("msg"), "పేజీ " + pg + ": " + r.saved + " వార్తలు save అయ్యాయి ✓", true);
+    return true;
+  } catch(e){ showMsg($("msg"), e.message); return false; }
+}
+$("saveBtn").onclick = save;
+async function goPage(n){
+  if (!pdf || n < 1 || n > pdf.numPages || n === pg) return;
+  if (dirty){ if (confirm("పేజీ " + pg + " మార్పులు save చేయాలా?")) { if (!(await save())) return; } }
+  pg = n; await showPage();
+}
+$("prev").onclick = () => goPage(pg - 1);
+$("next").onclick = () => goPage(pg + 1);
+$("date").onchange = loadDate;
+window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  const me = (await api("/api/me")).user;
+  if (me.role !== "admin") { location.href = "/district.html"; return; }
+  const d = new Date(); $("date").value = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  await loadDate();
+})().catch(e => { if (e.message !== "Login అవ్వండి") alert(e.message); });
+</script>
+</body>
+</html>

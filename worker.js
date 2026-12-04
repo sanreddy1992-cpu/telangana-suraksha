@@ -41,6 +41,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS article_maps (
       date TEXT NOT NULL, page INTEGER NOT NULL, boxes TEXT NOT NULL, updated_at TEXT,
       PRIMARY KEY (date, page))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS ta_docs (
+      coll TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT,
+      PRIMARY KEY (coll, id))`),
   ]);
   schemaReady = true;
 }
@@ -313,6 +316,28 @@ async function handleApi(req, env, url) {
     else await db.prepare("INSERT INTO article_maps (date, page, boxes, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(date, page) DO UPDATE SET boxes = excluded.boxes, updated_at = excluded.updated_at")
       .bind(date, page, JSON.stringify(boxes), now()).run();
     return json({ ok: true, saved: boxes.length });
+  }
+
+  /* ---- TA register (admin మాత్రమే): data అంతా D1 ta_docs లో ---- */
+  if (path === "/api/ta/all" && method === "GET") {
+    const r = await db.prepare("SELECT coll, id, data FROM ta_docs").all();
+    return json({ docs: (r.results || []).map(x => ({ coll: x.coll, id: x.id, data: JSON.parse(x.data) })) });
+  }
+  const tm = path.match(/^\/api\/ta\/doc\/(store|entries|overrides|programme)\/([A-Za-z0-9_-]{1,60})$/);
+  if (tm && method === "PUT") {
+    const ct = req.headers.get("content-type") || "";
+    if (!ct.includes("application/json")) return err("bad content type");
+    const text = await req.text();
+    if (text.length > 900000) return err("Data చాలా పెద్దది", 413);
+    let obj; try { obj = JSON.parse(text); } catch (e) { return err("JSON సరిగా లేదు"); }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return err("JSON సరిగా లేదు");
+    await db.prepare("INSERT INTO ta_docs (coll, id, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(coll, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at")
+      .bind(tm[1], tm[2], JSON.stringify(obj), now()).run();
+    return json({ ok: true });
+  }
+  if (tm && method === "DELETE") {
+    await db.prepare("DELETE FROM ta_docs WHERE coll = ? AND id = ?").bind(tm[1], tm[2]).run();
+    return json({ ok: true });
   }
 
   if (path === "/api/settings" && method === "GET") {

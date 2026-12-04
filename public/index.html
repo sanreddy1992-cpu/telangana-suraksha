@@ -105,7 +105,8 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   role = t.dataset.role;
   $("lhelp").style.display = role === "user" ? "" : "none";
 });
-const dash = u => u.role === "admin" ? "/admin.html" : "/district.html";
+const nextUrl = new URLSearchParams(location.search).get("next");
+const dash = u => u.role === "admin" ? (nextUrl === "/ta/" ? "/ta/" : "/admin.html") : "/district.html";
 
 $("loginForm").onsubmit = async e => {
   e.preventDefault(); $("lbtn").disabled = true;

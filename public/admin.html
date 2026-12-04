@@ -25,6 +25,7 @@
     <button class="tab" data-tab="users">జిల్లా Users</button>
     <button class="tab" data-tab="epaper">E-Paper</button>
     <button class="tab" data-tab="settings">Settings</button>
+    <a class="tab" href="/ta/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">📋 TA Register</a>
   </div>
 
   <!-- చిరునామాలు -->
@@ -138,8 +139,8 @@
 let items = [], users = [], editId = null;
 
 /* tabs */
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+document.querySelectorAll(".tab[data-tab]").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab[data-tab]").forEach(x => x.classList.toggle("on", x === t));
   ["subs", "users", "epaper", "settings"].forEach(n => $("t-" + n).style.display = n === t.dataset.tab ? "" : "none");
   if (t.dataset.tab === "users") loadUsers();
 });

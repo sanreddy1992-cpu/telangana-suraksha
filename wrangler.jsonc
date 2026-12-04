@@ -2,6 +2,7 @@
   // తెలంగాణ సురక్ష site - Cloudflare అమరికలు
   "name": "telangana-suraksha",
   "main": "worker.js",
+  "workers_dev": true,
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./public",

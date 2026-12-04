@@ -35,6 +35,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS login_fail (ip TEXT PRIMARY KEY, count INTEGER, until INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_sub_district ON subscribers(district)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS clips (
+      id TEXT PRIMARY KEY, img TEXT NOT NULL, date TEXT, page INTEGER, created_at TEXT, ip TEXT)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS clip_rate (ip TEXT NOT NULL, hour INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (ip, hour))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS article_maps (
       date TEXT NOT NULL, page INTEGER NOT NULL, boxes TEXT NOT NULL, updated_at TEXT,
       PRIMARY KEY (date, page))`),
@@ -123,6 +126,26 @@ async function handleApi(req, env, url) {
     await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at) VALUES (?, ?, NULL, 'admin', ?, ?, 1, ?)")
       .bind(username, "Admin", await hashPassword(password, salt), salt, now()).run();
     return json({ ok: true });
+  }
+
+  // crop చేసిన వార్త image ను దాచి, share కోసం link ఇవ్వడం (login అవసరం లేదు)
+  if (path === "/api/clips" && method === "POST") {
+    if ((req.headers.get("content-type") || "") !== "image/jpeg") return err("Bad request");
+    const ip = req.headers.get("cf-connecting-ip") || "local", hour = Math.floor(Date.now() / 3600000);
+    const rl = await db.prepare("SELECT n FROM clip_rate WHERE ip = ? AND hour = ?").bind(ip, hour).first();
+    if (rl && rl.n >= 60) return err("కొద్దిసేపటి తర్వాత ప్రయత్నించండి", 429);
+    const buf = new Uint8Array(await req.arrayBuffer());
+    if (buf.length < 2000 || buf.length > 1400000 || buf[0] !== 0xFF || buf[1] !== 0xD8) return err("Image సరిగా లేదు");
+    const date = url.searchParams.get("date") || "", page = parseInt(url.searchParams.get("page"), 10) || 1;
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) return err("తేదీ సరిగా లేదు");
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const id = randToken(6);
+    await db.batch([
+      db.prepare("INSERT INTO clips (id, img, date, page, created_at, ip) VALUES (?, ?, ?, ?, ?, ?)").bind(id, btoa(bin), date, Math.max(1, Math.min(200, page)), now(), ip),
+      db.prepare("INSERT INTO clip_rate (ip, hour, n) VALUES (?, ?, 1) ON CONFLICT(ip, hour) DO UPDATE SET n = n + 1").bind(ip, hour),
+      db.prepare("DELETE FROM clip_rate WHERE hour < ?").bind(hour - 2),
+    ]);
+    return json({ ok: true, id });
   }
 
   // e-paper వార్తల map - అందరికీ (login లేకుండా) చదవడానికి
@@ -299,10 +322,12 @@ async function handleApi(req, env, url) {
   }
   if (path === "/api/settings" && method === "PUT") {
     const b = await readJson(req);
-    const allowed = ["epaper_upload_url"];
+    const allowed = ["epaper_upload_url", "gh_repo", "gh_token"];
     for (const k of allowed) if (b[k] !== undefined) {
       const v = cleanStr(b[k]);
-      if (v && !/^https:\/\//.test(v)) return err("Link https:// తో మొదలవ్వాలి");
+      if (k === "epaper_upload_url" && v && !/^https:\/\//.test(v)) return err("Link https:// తో మొదలవ్వాలి");
+      if (k === "gh_repo" && v && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(v)) return err("Repository: పేరు/repository అనే రూపంలో ఉండాలి");
+      if (k === "gh_token" && v && !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) return err("Token సరిగా లేదు (github_pat_ తో మొదలవుతుంది)");
       await db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v).run();
     }
     return json({ ok: true });
@@ -311,9 +336,48 @@ async function handleApi(req, env, url) {
   return err("Not found", 404);
 }
 
+/* ---------- share చేసిన వార్త పేజీ: /c/<id> (WhatsApp / Facebook preview లో image) ---------- */
+const escHtml = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function notFound(req, env, url) {
+  const r = await env.ASSETS.fetch(new Request(new URL("/404.html", url), req));
+  return new Response(r.body, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+async function handleClip(req, env, url) {
+  const m = url.pathname.match(/^\/c\/([0-9a-f]{12})(\.jpg)?$/);
+  if (!m || !env.DB) return notFound(req, env, url);
+  await ensureSchema(env.DB);
+  const row = await env.DB.prepare("SELECT id, img, date, page FROM clips WHERE id = ?").bind(m[1]).first();
+  if (!row) return notFound(req, env, url);
+  if (m[2]) {
+    const bin = atob(row.img), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return new Response(out, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
+  }
+  const img = url.origin + "/c/" + row.id + ".jpg";
+  const full = url.origin + "/epaper/?date=" + encodeURIComponent(row.date) + "&page=" + row.page;
+  const title = "తెలంగాణ సురక్ష ఈ-పేపర్ - " + row.date;
+  const html = `<!DOCTYPE html><html lang="te"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(title)}</title>
+<meta property="og:type" content="article"><meta property="og:site_name" content="తెలంగాణ సురక్ష">
+<meta property="og:title" content="${escHtml(title)}"><meta property="og:description" content="పూర్తి పత్రిక చదవడానికి క్లిక్ చేయండి">
+<meta property="og:image" content="${escHtml(img)}"><meta property="og:url" content="${escHtml(url.origin + url.pathname)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${escHtml(img)}"><meta name="twitter:title" content="${escHtml(title)}">
+<link rel="icon" href="/logo.jpg"><link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#eef0f4;font-family:Mandali,"Noto Sans Telugu",sans-serif;text-align:center;color:#1c1d22}
+.w{max-width:820px;margin:0 auto;padding:14px}img.c{width:100%;height:auto;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.15);background:#fff}
+a.b{display:inline-block;margin:16px 6px 6px;padding:13px 24px;border-radius:999px;background:#c8102e;color:#fff;font-weight:bold;font-size:18px;text-decoration:none}
+a.h{background:#2f3a8f}</style></head><body><div class="w">
+<img class="c" src="${escHtml(img)}" alt="${escHtml(title)}">
+<div><a class="b" href="${escHtml(full)}">పూర్తి పత్రిక చదవండి</a><a class="b h" href="/">హోమ్</a></div></div></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/c/")) {
+      try { return await handleClip(req, env, url); } catch (e) { return new Response("Server error", { status: 500 }); }
+    }
     if (url.pathname.startsWith("/api/")) {
       try { return await handleApi(req, env, url); }
       catch (e) { return err(e && e.message === "bad content type" ? "Bad request" : "Server లో సమస్య: " + (e && e.message || e), e && e.message === "bad content type" ? 400 : 500); }

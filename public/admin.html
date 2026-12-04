@@ -73,19 +73,39 @@
 
   <!-- e-paper -->
   <section id="t-epaper" style="display:none">
-    <div class="card">
-      <h2>E-Paper</h2>
-      <div class="row" style="margin-bottom:18px">
+    <div class="card" style="margin-bottom:16px">
+      <h2>ఈ రోజు పత్రిక Upload</h2>
+      <div class="grid">
+        <label class="f"><span>పత్రిక తేదీ</span><input class="in" type="date" id="upDate"></label>
+        <label class="f"><span>PDF file</span><input class="in" type="file" id="upFile" accept="application/pdf,.pdf" style="padding-top:9px"></label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn green" id="upGo">⬆ Upload</button>
+        <span class="muted small" id="upName"></span>
+      </div>
+      <div class="msg" id="umsg2"></div>
+      <div class="row" style="margin-top:16px">
         <a class="btn navy" href="/epaper/" target="_blank">E-Paper చూడండి</a>
-        <a class="btn green" id="upBtn" href="#" target="_blank" rel="noopener">⬆ ఈ రోజు PDF upload</a>
         <a class="btn red" href="/mapper.html">✏ వార్తల Map (Crop డబ్బాలు)</a>
       </div>
-      <p class="muted small">PDF upload అయ్యాక <b>వార్తల Map</b> లో ప్రతి పేజీలో వార్తల డబ్బాలు సరిచూసి Save చేస్తే, పాఠకులు వార్త మీద tap చేసినప్పుడు సరిగ్గా అదే వార్త crop అవుతుంది.</p>
-      <p class="muted">PDF పేరు ఇలా ఉండాలి: <b>DD-MM-YYYY.pdf</b> (ఉదా: <b id="exName"></b>). Upload చేశాక 1–2 నిమిషాల్లో site లో వస్తుంది.</p>
-      <label class="f" style="margin-top:14px"><span>GitHub upload link (ఒక్కసారి పెట్టండి)</span>
-        <input class="in" id="upUrl" placeholder="https://github.com/మీ-పేరు/telangana-suraksha/upload/main/public/epaper/papers"></label>
+      <p class="muted small">Upload అయ్యాక 1–2 నిమిషాల్లో site లో వస్తుంది. తర్వాత <b>వార్తల Map</b> లో డబ్బాలు సరిచూసి Save చేయండి.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Upload చేసిన పత్రికలు</h2><span class="spacer"></span><button class="btn sm" id="listBtn">↻ Refresh</button></div>
+      <div class="tscroll"><table class="t"><thead><tr><th>తేదీ</th><th>Size</th><th></th></tr></thead><tbody id="pl"></tbody></table></div>
+      <p class="muted small" id="plMsg"></p>
+    </div>
+
+    <div class="card">
+      <h2>GitHub కనెక్షన్ (ఒక్కసారి)</h2>
+      <p class="muted small">Admin నుండే PDF upload అవ్వడానికి GitHub "token" కావాలి. ఎలా తీసుకోవాలో README / chat లో ఉంది.</p>
+      <div class="grid">
+        <label class="f"><span>Repository</span><input class="in" id="ghRepo" placeholder="sanreddy1992-cpu/telangana-suraksha" autocapitalize="none"></label>
+        <label class="f"><span>GitHub token</span><input class="in" id="ghToken" type="password" placeholder="github_pat_..." autocomplete="off"></label>
+      </div>
       <div class="msg" id="emsg"></div>
-      <div style="margin-top:10px"><button class="btn" id="upSave">Save</button></div>
+      <div style="margin-top:10px"><button class="btn" id="ghSave">Save</button></div>
     </div>
   </section>
 
@@ -233,14 +253,89 @@ $("ub").onclick = async e => {
   } catch (x) { alert(x.message); }
 };
 
-/* ---------- e-paper ---------- */
-(() => { const d = new Date(), p = n => String(n).padStart(2, "0"); $("exName").textContent = p(d.getDate()) + "-" + p(d.getMonth() + 1) + "-" + d.getFullYear() + ".pdf"; })();
-function setUp(url) { $("upUrl").value = url || ""; $("upBtn").href = url || "#"; $("upBtn").style.opacity = url ? 1 : .5; }
-$("upBtn").onclick = e => { if (!$("upUrl").value) { e.preventDefault(); showMsg($("emsg"), "ముందు కింద GitHub upload link పెట్టి Save చేయండి"); } };
-$("upSave").onclick = async () => {
-  try { await api("/api/settings", { method: "PUT", body: { epaper_upload_url: $("upUrl").value.trim() } }); setUp($("upUrl").value.trim()); showMsg($("emsg"), "Save అయింది ✓", true); }
-  catch (x) { showMsg($("emsg"), x.message); }
+/* ---------- e-paper: Admin నుండే PDF upload (GitHub ద్వారా) ---------- */
+let GH = { repo: "", token: "" };
+const p2 = n => String(n).padStart(2, "0");
+const isoToKey = iso => { const p = iso.split("-"); return p[2] + "-" + p[1] + "-" + p[0]; };
+(() => { const d = new Date(); $("upDate").value = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); })();
+const upFileName = () => $("upDate").value ? isoToKey($("upDate").value) + ".pdf" : "";
+function showName(){ $("upName").textContent = upFileName() ? "ఈ పేరుతో upload అవుతుంది: " + upFileName() : ""; }
+$("upDate").onchange = showName; showName();
+
+async function gh(path, opts = {}){
+  if (!GH.repo || !GH.token) throw new Error("ముందు కింద GitHub కనెక్షన్ (Repository, token) Save చేయండి");
+  const r = await fetch("https://api.github.com/repos/" + GH.repo + "/contents/" + path, {
+    method: opts.method || "GET",
+    headers: { "Authorization": "Bearer " + GH.token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  if (r.status === 404 && opts.allow404) return null;
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Error("GitHub token తప్పు లేదా గడువు ముగిసింది. కొత్త token పెట్టండి.");
+  if (r.status === 403) throw new Error("GitHub token కి అనుమతి లేదు (Contents: Read and write ఇవ్వాలి).");
+  if (!r.ok) throw new Error("GitHub: " + (d.message || r.status));
+  return d;
+}
+const fileB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("File చదవడం కుదరలేదు")); fr.readAsDataURL(f); });
+
+$("upGo").onclick = async () => {
+  const f = $("upFile").files[0], name = upFileName();
+  if (!name) return showMsg($("umsg2"), "తేదీ ఎంచుకోండి");
+  if (!f) return showMsg($("umsg2"), "PDF file ఎంచుకోండి");
+  if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return showMsg($("umsg2"), "PDF file మాత్రమే");
+  if (f.size > 25 * 1024 * 1024) return showMsg($("umsg2"), "PDF 25 MB లోపు ఉండాలి (ఇది " + (f.size / 1048576).toFixed(1) + " MB). InDesign లో Smallest File Size తో export చేయండి.");
+  const path = "public/epaper/papers/" + name;
+  $("upGo").disabled = true;
+  try {
+    $("umsg2").textContent = "Upload అవుతోంది… (" + (f.size / 1048576).toFixed(1) + " MB) దయచేసి ఈ పేజీ మూసేయకండి"; $("umsg2").className = "msg show good";
+    const old = await gh(path, { allow404: true });
+    if (old && !confirm(name + " ఇప్పటికే ఉంది. కొత్త PDF తో మార్చాలా?")) { $("umsg2").className = "msg"; $("upGo").disabled = false; return; }
+    const content = await fileB64(f);
+    await gh(path, { method: "PUT", body: { message: "E-Paper " + name, content, ...(old && old.sha ? { sha: old.sha } : {}) } });
+    $("umsg2").textContent = "✓ " + name + " upload అయింది. 1–2 నిమిషాల్లో site లో వస్తుంది."; $("umsg2").className = "msg show good";
+    $("upFile").value = "";
+    loadPapers();
+  } catch (x) { showMsg($("umsg2"), x.message); }
+  $("upGo").disabled = false;
 };
+
+async function loadPapers(){
+  if (!GH.repo || !GH.token){ $("pl").innerHTML = ""; $("plMsg").textContent = "GitHub కనెక్షన్ Save చేశాక ఇక్కడ పత్రికల జాబితా వస్తుంది."; return; }
+  $("plMsg").textContent = "లోడ్ అవుతోంది…";
+  try {
+    const list = (await gh("public/epaper/papers", { allow404: true })) || [];
+    const key = n => { const m = n.match(/^(\d{2})-(\d{2})-(\d{4})\.pdf$/); return m ? m[3] + m[2] + m[1] : ""; };
+    const files = list.filter(x => x.type === "file" && key(x.name)).sort((a, b) => key(b.name).localeCompare(key(a.name)));
+    $("pl").innerHTML = files.map(x => `<tr><td><b>${esc(x.name.replace(".pdf", ""))}</b></td><td>${(x.size / 1048576).toFixed(1)} MB</td>
+      <td style="white-space:nowrap"><a class="btn sm" href="/epaper/?date=${esc(x.name.replace(".pdf", ""))}" target="_blank">చూడండి</a>
+      <button class="btn sm" data-pdel="${esc(x.name)}" data-sha="${esc(x.sha)}">Delete</button></td></tr>`).join("");
+    $("plMsg").textContent = files.length ? files.length + " పత్రికలు" : "ఇంకా పత్రికలు లేవు";
+  } catch (x) { $("plMsg").textContent = x.message; }
+}
+$("listBtn").onclick = loadPapers;
+$("pl").onclick = async e => {
+  const b = e.target.closest("[data-pdel]"); if (!b) return;
+  if (!confirm(b.dataset.pdel + " పత్రికను site నుండి తీసేయాలా?")) return;
+  try { await gh("public/epaper/papers/" + b.dataset.pdel, { method: "DELETE", body: { message: "Delete " + b.dataset.pdel, sha: b.dataset.sha } }); loadPapers(); }
+  catch (x) { alert(x.message); }
+};
+
+$("ghSave").onclick = async () => {
+  const body = { gh_repo: $("ghRepo").value.trim() };
+  if ($("ghToken").value.trim()) body.gh_token = $("ghToken").value.trim();
+  try {
+    await api("/api/settings", { method: "PUT", body });
+    GH.repo = body.gh_repo; if (body.gh_token) GH.token = body.gh_token;
+    $("ghToken").value = ""; $("ghToken").placeholder = GH.token ? "token save అయింది ✓ (మార్చాలంటే కొత్తది పెట్టండి)" : "github_pat_...";
+    await gh("public/epaper/papers", { allow404: true });
+    showMsg($("emsg"), "Save అయింది, GitHub కనెక్షన్ పనిచేస్తోంది ✓", true); loadPapers();
+  } catch (x) { showMsg($("emsg"), x.message); }
+};
+function setGH(st){
+  GH.repo = st.gh_repo || "sanreddy1992-cpu/telangana-suraksha"; GH.token = st.gh_token || "";
+  $("ghRepo").value = GH.repo;
+  $("ghToken").placeholder = GH.token ? "token save అయింది ✓ (మార్చాలంటే కొత్తది పెట్టండి)" : "github_pat_...";
+}
 
 /* ---------- settings ---------- */
 $("pBtn").onclick = async () => {
@@ -255,7 +350,8 @@ $("pBtn").onclick = async () => {
   $("who").textContent = "Admin · " + me.username;
   await loadUsers();
   await loadSubs();
-  setUp((await api("/api/settings")).epaper_upload_url);
+  setGH(await api("/api/settings"));
+  document.querySelector('[data-tab="epaper"]').addEventListener("click", () => loadPapers(), { once: true });
 })().catch(e => { if (e.message !== "Login అవ్వండి") alert(e.message); });
 </script>
 </body>

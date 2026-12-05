@@ -514,12 +514,19 @@ buildPanel("daily"); buildPanel("monthly");
 /* ---------- settings ---------- */
 /* ---------- appearance ---------- */
 const THEMES = [["classic","Classic","#2f3a8f","#c8102e","#eef0f4"],["ocean","Ocean","#0b4f6c","#0e9aa7","#eaf3f6"],["forest","Forest","#1f5f3f","#d97706","#edf3ee"],
-  ["royal","Royal","#4b2a8a","#d6336c","#f1eef8"],["maroon","Maroon & Gold","#7a1f2b","#c9a227","#f6efe9"],["slate","Slate","#334155","#2563eb","#eef1f5"],["dark","Dark","#18202c","#ff5a6e","#0f141c"]];
+  ["royal","Royal","#4b2a8a","#d6336c","#f1eef8"],["maroon","Maroon & Gold","#7a1f2b","#c9a227","#f6efe9"],["slate","Slate","#334155","#2563eb","#eef1f5"],
+  ["saffron","Saffron","#9a3412","#15803d","#fbf3ea"],["teal","Teal","#0f766e","#e11d48","#e9f5f3"],["khaki","Police Khaki","#5b4a1f","#b91c1c","#f3eee1"],["rose","Rose","#9d174d","#7c3aed","#fbeff4"],
+  ["dark","Dark","#18202c","#ff5a6e","#0f141c"],
+  ["sunrise","Sunrise","","","","linear-gradient(135deg,#ffecd2,#fcb69f)"],["aurora","Aurora","","","","linear-gradient(135deg,#a1c4fd,#c2e9fb,#e0c3fc)"],
+  ["mint","Fresh Mint","","","","linear-gradient(135deg,#d4fc79,#96e6a1)"],["glass","Purple Glass","","","","linear-gradient(135deg,#667eea,#764ba2)"],
+  ["night","Deep Night","","","","linear-gradient(135deg,#0f2027,#203a43,#2c5364)"],["galaxy","Galaxy","","","","linear-gradient(135deg,#0f0c29,#302b63,#24243e)"]];
 function curTheme(){ try { return localStorage.getItem("suraksha-theme") || "classic"; } catch(e){ return "classic"; } }
 function renderThemes(){
   const c = curTheme();
-  $("themes").innerHTML = THEMES.map(([k, n, a, b, bg]) => `<button type="button" class="theme" data-theme-pick="${k}" aria-pressed="${c === k}">
-    <span class="sw" style="background:linear-gradient(135deg,${a} 0 55%,${b} 55% 70%,${bg} 70%)"></span>${n}${c === k ? " ✓" : ""}</button>`).join("");
+  const btn = ([k, n, a, b, bg, full]) => `<button type="button" class="theme" data-theme-pick="${k}" aria-pressed="${c === k}">
+    <span class="sw" style="background:${full || `linear-gradient(135deg,${a} 0 55%,${b} 55% 70%,${bg} 70%)`}"></span>${n}${c === k ? " ✓" : ""}</button>`;
+  $("themes").innerHTML = '<div class="thead">Colour themes</div>' + THEMES.filter(t => !t[5]).map(btn).join("") +
+    '<div class="thead">Full-screen themes (whole background changes)</div>' + THEMES.filter(t => t[5]).map(btn).join("");
 }
 $("themes").onclick = e => {
   const b = e.target.closest("[data-theme-pick]"); if (!b) return;

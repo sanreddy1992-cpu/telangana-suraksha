@@ -7,10 +7,10 @@
 <style>
 :root{--bg:#eef1f6;--card:#fff;--ink:#131a2a;--muted:#5d6880;--line:#d3d9e4;--line2:#b0bacb;--acc:#1f3f93;--acc-soft:#e3e9f8;--red:#b3261e;--green:#17734f;--green-bg:#dff3ea;--warn:#7a5000;--warn-bg:#fff1cc;--r:8px}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--page-bg,var(--bg));background-attachment:fixed;min-height:100vh;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
-.app{max-width:1280px;margin:0 auto;padding:16px 14px 60px;display:flex;flex-direction:column;gap:14px}
+.app{max-width:1600px;margin:0 auto;padding:16px 14px 60px;display:flex;flex-direction:column;gap:14px}
 .top{background:var(--acc);color:#fff;border-radius:var(--r);padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;box-shadow:0 2px 10px rgba(20,30,60,.12)}
 .top h1{font-size:21px}
 .top .sub{opacity:.8;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
@@ -132,6 +132,39 @@ thead th{background:#f2f4f8;font-size:12.5px;text-transform:uppercase;letter-spa
 .teambox h3{font-size:15px;display:flex;gap:6px;align-items:center}
 .teambox .cnt{color:var(--muted);font-weight:400;font-size:13px}
 .teambox .g{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px}
+.subtabs button{flex:1 1 200px;border:0;background:transparent;border-radius:calc(var(--r) - 2px);padding:12px 18px;font-weight:800;font-size:15.5px;cursor:pointer;color:var(--muted);transition:transform .12s ease,box-shadow .12s ease,background .15s,color .15s}
+.subtabs button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(15,30,70,.18);color:var(--acc)}
+.subtabs button[aria-selected=true]{background:var(--acc);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+/* Statement: controls on the left, statement on the right */
+.stmt-grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:14px;align-items:start}
+.stmt-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:2px 4px 6px 2px;scrollbar-width:thin}
+.stmt-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.stmt-side .card{padding:14px}
+.stmt-side .datebar{flex-direction:column;align-items:stretch;gap:10px}
+.stmt-side .dpick input{width:auto;flex:1;min-width:0}
+.stmt-side .dquick{justify-content:space-between}
+.stmt-side .dquick .btn{flex:1}
+.stmt-side .row>*{flex:1 1 100%!important}
+.stmt-side #sGen{width:100%}
+.stmt-side .finder input{max-width:none;flex:1}
+.stmt-side .relief{flex-direction:column;align-items:flex-start}
+@media(max-width:1000px){.stmt-grid{grid-template-columns:1fr}.stmt-side{position:static;max-height:none;overflow:visible}}
+@media print{.stmt-grid{display:block}}
+/* Leave / Duty tabs in the entry form */
+.kindtabs{display:flex;gap:6px;background:#eef1f6;border-radius:999px;padding:4px}
+.kindtabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 14px;font-weight:800;font-size:15px;cursor:pointer;color:var(--muted)}
+.kindtabs button[aria-selected=true]{background:var(--acc);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.kindtabs button[data-kt=duty][aria-selected=true]{background:#0f766e}
+html[data-theme="dark"] .kindtabs{background:#202a38}
+/* Bump on hover for every button */
+.btn,.chip,.tabs button,.setnav button,.kindtabs button,.tbtn{transition:transform .12s ease,box-shadow .12s ease,background .15s,color .15s,filter .15s}
+.btn:not(:disabled):hover,.chip:hover,.tabs button:hover,.setnav button:hover,.kindtabs button:hover,.tbtn:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(15,30,70,.18)}
+.btn:not(:disabled):active,.chip:active,.tabs button:active,.setnav button:active,.kindtabs button:active,.tbtn:active{transform:translateY(0);box-shadow:0 2px 4px rgba(15,30,70,.15)}
+.chip:hover{border-color:var(--acc)}
+html[data-full] .card,html[data-full] .subtabs{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.sheet{--ink:#1c1d22;--muted:#555;color:#1c1d22}
+html[data-theme="dark"] .tabs button[aria-selected=true],html[data-theme="dark"] .chip[aria-pressed=true],html[data-theme="dark"] .setnav button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 [hidden]{display:none!important}
 @media print{
   body{background:#fff}
@@ -149,10 +182,16 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
 </style>
 <script>(function(){ try {
   var t = localStorage.getItem("suraksha-theme") || "classic";
-  var C = {classic:["#1f3f93","#e3e9f8","#eef1f6"], ocean:["#0b4f6c","#dcedf3","#eaf3f6"], forest:["#1f5f3f","#dcefe4","#edf3ee"], royal:["#4b2a8a","#ebe3f8","#f1eef8"], maroon:["#7a1f2b","#f6e0e5","#f6efe9"], slate:["#334155","#e2e8f0","#eef1f5"], dark:["#5b6fd6","#26304a","#0f141c"]}[t];
+  var C = {classic:["#1f3f93","#e3e9f8","#eef1f6"], ocean:["#0b4f6c","#dcedf3","#eaf3f6"], forest:["#1f5f3f","#dcefe4","#edf3ee"], royal:["#4b2a8a","#ebe3f8","#f1eef8"], maroon:["#7a1f2b","#f6e0e5","#f6efe9"], slate:["#334155","#e2e8f0","#eef1f5"],
+    saffron:["#9a3412","#fde7d6","#fbf3ea"], teal:["#0f766e","#d5efeb","#e9f5f3"], khaki:["#5b4a1f","#ece4cc","#f3eee1"], rose:["#9d174d","#f8dbe7","#fbeff4"], dark:["#5b6fd6","#26304a","#0f141c"],
+    sunrise:["#9a3412","#fde3cf","#fde3cf","linear-gradient(135deg,#ffecd2,#fcb69f)"], aurora:["#1e3a8a","#dbeafe","#dbeafe","linear-gradient(135deg,#a1c4fd,#c2e9fb 50%,#e0c3fc)"],
+    mint:["#166534","#dcfce7","#dcfce7","linear-gradient(135deg,#d4fc79,#96e6a1)"], glass:["#4c1d95","#ede9fe","#ede9fe","linear-gradient(135deg,#667eea,#764ba2)"],
+    night:["#0ea5b7","#163a46","#0f2027","linear-gradient(135deg,#0f2027,#203a43 50%,#2c5364)",1], galaxy:["#8b5cf6","#2e2760","#0f0c29","linear-gradient(135deg,#0f0c29,#302b63 50%,#24243e)",1]}[t];
   if (!C) return; var r = document.documentElement;
-  if (t === "dark") r.setAttribute("data-theme", "dark");
-  r.style.setProperty("--acc", C[0]); r.style.setProperty("--acc-soft", C[1]); if (t !== "dark") r.style.setProperty("--bg", C[2]);
+  var dark = t === "dark" || C[4];
+  if (dark) r.setAttribute("data-theme", "dark");
+  r.style.setProperty("--acc", C[0]); r.style.setProperty("--acc-soft", C[1]); if (!dark) r.style.setProperty("--bg", C[2]);
+  if (C[3]){ r.style.setProperty("--page-bg", C[3]); r.setAttribute("data-full", "1"); if (!dark) r.style.setProperty("--card", "rgba(255,255,255,.86)"); else r.style.setProperty("--card", "rgba(20,24,40,.88)"); }
 } catch(e){} })();</script>
 </head>
 <body>
@@ -168,7 +207,6 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
   <nav class="tabs" id="tabs">
     <button data-tab="entry">Leave / Duty entry</button>
     <button data-tab="stmt">Statement</button>
-    <button data-tab="teams">Members &amp; Teams</button>
     <button data-tab="settings">Settings</button>
   </nav>
 
@@ -176,7 +214,8 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
   <section id="tab-entry" hidden>
     <div class="two">
       <form class="card stack" id="entryForm" autocomplete="off">
-        <div><h2 id="formTitle">Add leave / duty</h2><p class="hint">Pick the leave / duty, enter G.Nos and dates. FN / AN is set automatically.</p></div>
+        <div class="kindtabs" id="kindTabs" role="tablist"><button type="button" role="tab" data-kt="leave">🏖 Leave</button><button type="button" role="tab" data-kt="duty">🛡 Duty</button></div>
+        <div><h2 id="formTitle">Add leave</h2><p class="hint">Pick the type, enter G.Nos and dates. FN / AN is set automatically.</p></div>
         <div class="box">
           <div class="stephead"><b>1</b>What</div>
           <div id="typeChips"></div>
@@ -194,7 +233,11 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
             <label class="field" id="daysWrap"><span id="lblDays">Days</span><input type="number" id="fDays" min="1" max="400" inputmode="numeric" placeholder="e.g. 3"></label>
             <label class="field" id="toWrap"><span id="lblTo">To</span><input type="date" id="fTo"></label>
           </div>
-          <label class="field"><span>Remark / place (optional)</span><input type="text" id="fRemark" placeholder="e.g. 74th All India Police Volleyball Cluster, Hyd"></label>
+          <label class="field" id="remarkWrap"><span>Remark / place (optional)</span><input type="text" id="fRemark" placeholder="e.g. 74th All India Police Volleyball Cluster, Hyd"></label>
+          <div class="row" id="haltWrap" hidden>
+            <label class="field"><span>Halted at</span><input type="text" id="fHalt" placeholder="e.g. Vijayawada"></label>
+            <label class="field"><span>Nature of duty</span><input type="text" id="fNature" placeholder="e.g. Bandobast / Flood rescue"></label>
+          </div>
           <div class="preview" id="fWhen" hidden></div>
         </div>
         <div class="acts"><button class="btn big" type="button" data-submit id="fSubmit" disabled>Add</button></div>
@@ -213,6 +256,9 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
   <!-- STATEMENT -->
   <section id="tab-stmt" hidden>
     <div class="stack">
+<div class="subtabs noprint" id="sKindTabs" role="tablist"><button type="button" data-k="parade">🎖 Parade Statement</button><button type="button" data-k="rollcall">📋 Roll Call Statement</button></div>
+    <div class="stmt-grid">
+      <aside class="stmt-side noprint">
       <div class="card noprint datebar">
         <div class="dlabel">📅 Statement date</div>
         <div class="dpick">
@@ -225,9 +271,8 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
       </div>
       <div class="card noprint">
         <div class="row" style="align-items:flex-end">
-          <label class="field" style="flex:0 1 260px"><span>Statement</span><select id="sKind"><option value="parade">Daily Parade Statement</option><option value="rollcall">Roll Call Statement (17:15)</option></select></label>
+          <label class="field" style="flex:0 1 260px" hidden><span>Statement</span><select id="sKind"><option value="parade">Daily Parade Statement</option><option value="rollcall">Roll Call Statement (17:15)</option></select></label>
           <label class="field" style="flex:0 1 120px" id="sTimeWrap"><span>Time</span><input type="text" id="sTime" placeholder="17:15"></label>
-          <label class="field" style="flex:0 1 150px"><span>Empty rows</span><select id="sEmpty"><option value="0">Hide</option><option value="1">Show</option></select></label>
           <div class="acts" style="flex:1 1 auto;justify-content:flex-end">
             <button class="btn green" type="button" id="sGen" style="min-height:46px;font-size:16px;padding:0 22px">▶ Generate Statement</button>
           </div>
@@ -237,16 +282,49 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
       <div class="card noprint relief" id="reliefBox"><span class="lbl">Standtoo Reliever:</span><div class="chips" id="reliefChips"></div><span class="auto" id="reliefAuto"></span></div>
       <div class="card noprint relief"><span class="lbl">Employed Coy:</span><div class="chips" id="ecChips"></div></div>
       <details class="card noprint" id="noteBox"><summary style="cursor:pointer;font-weight:700">Team notes for this date (e.g. TEAM-03 → Stand-to)</summary><div class="row" id="noteRows" style="margin-top:10px"></div></details>
+      </aside>
+      <div class="stmt-main">
       <div id="sCheck"></div>
       <div class="sheet" id="sheet1"></div>
       <div class="sheet" id="sheet2"></div>
       <div class="card noprint acts" style="justify-content:center;gap:12px"><button class="btn gbig" type="button" id="sXlsx">⬇ Download Excel</button><button class="btn ghost gbig" type="button" id="sPrint">🖨 Print</button></div>
+      </div>
+    </div>
     </div>
   </section>
 
-  <!-- TEAMS -->
-  <section id="tab-teams" hidden>
-    <div class="stack">
+  <!-- SETTINGS -->
+  <section id="tab-settings" hidden>
+    <div class="card">
+      <div class="setnav" id="setNav">
+        <button data-sec="types">Leave &amp; duty types</button>
+        <button data-sec="teams">Members &amp; Teams</button>
+        <button data-sec="heads">Headings &amp; strength</button>
+        <button data-sec="data">Backup</button>
+      </div>
+      <div data-sec="types" class="stack">
+        <h2>Leave &amp; duty types</h2>
+        <p class="hint">Rows appear in the statement in this order (change it with ↑ ↓).</p>
+        <div class="box">
+          <div class="stephead">Leaves</div>
+          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>In TA register</th><th></th></tr></thead><tbody id="typeRows"></tbody></table></div>
+          <form class="row" id="typeAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
+            <label class="field" style="flex:0 1 110px"><span>Code</span><input type="text" id="tCode" maxlength="8" placeholder="e.g. SCL" required></label>
+            <label class="field"><span>Row name</span><input type="text" id="tLabel" placeholder="e.g. Special Casual Leave"></label>
+            <div style="flex:0 0 auto"><button class="btn" type="button" data-submit>+ Add leave</button></div>
+          </form>
+        </div>
+        <div class="box">
+          <div class="stephead">Duties</div>
+          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>In TA register</th><th></th></tr></thead><tbody id="dutyRows"></tbody></table></div>
+          <form class="row" id="dutyAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
+            <label class="field" style="flex:0 1 110px"><span>Code</span><input type="text" id="dCode" maxlength="8" placeholder="e.g. VIP" required></label>
+            <label class="field"><span>Row name</span><input type="text" id="dLabel" placeholder="e.g. VIP Bandobast"></label>
+            <div style="flex:0 0 auto"><button class="btn" type="button" data-submit>+ Add duty</button></div>
+          </form>
+        </div>
+      </div>
+      <div data-sec="teams" class="stack">
       <div class="card">
         <h2>🔍 Find member</h2>
         <div class="row" style="margin-top:8px"><label class="field" style="flex:0 1 240px"><span>G.No</span><input type="text" id="tFind" placeholder="e.g. 2421" inputmode="numeric"></label></div>
@@ -290,39 +368,7 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         </form>
         <div class="scroll" id="memWrap"></div>
       </div>
-    </div>
-  </section>
-
-  <!-- SETTINGS -->
-  <section id="tab-settings" hidden>
-    <div class="card">
-      <div class="setnav" id="setNav">
-        <button data-sec="types">Leave &amp; duty types</button>
-        <button data-sec="heads">Headings &amp; strength</button>
-        <button data-sec="data">Backup</button>
-      </div>
-      <div data-sec="types" class="stack">
-        <h2>Leave &amp; duty types</h2>
-        <p class="hint">Rows appear in the statement in this order (change it with ↑ ↓).</p>
-        <div class="box">
-          <div class="stephead">Leaves</div>
-          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>In TA register</th><th></th></tr></thead><tbody id="typeRows"></tbody></table></div>
-          <form class="row" id="typeAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
-            <label class="field" style="flex:0 1 110px"><span>Code</span><input type="text" id="tCode" maxlength="8" placeholder="e.g. SCL" required></label>
-            <label class="field"><span>Row name</span><input type="text" id="tLabel" placeholder="e.g. Special Casual Leave"></label>
-            <div style="flex:0 0 auto"><button class="btn" type="button" data-submit>+ Add leave</button></div>
-          </form>
-        </div>
-        <div class="box">
-          <div class="stephead">Duties</div>
-          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>In TA register</th><th></th></tr></thead><tbody id="dutyRows"></tbody></table></div>
-          <form class="row" id="dutyAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
-            <label class="field" style="flex:0 1 110px"><span>Code</span><input type="text" id="dCode" maxlength="8" placeholder="e.g. VIP" required></label>
-            <label class="field"><span>Row name</span><input type="text" id="dLabel" placeholder="e.g. VIP Bandobast"></label>
-            <div style="flex:0 0 auto"><button class="btn" type="button" data-submit>+ Add duty</button></div>
-          </form>
-        </div>
-      </div>
+          </div>
       <div data-sec="heads" class="stack">
         <h2>Headings &amp; strength</h2>
         <label class="field"><span>Parade statement title (before "AS ON date")</span><input type="text" id="setPTitle"></label>
@@ -339,6 +385,10 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         <label class="field"><span>Days Employed Coy is On Parade by default (0=Sun … 2=Tue, 5=Fri)</span><input type="text" id="setEcDays" placeholder="2,5"></label></div>
         <label class="field"><span>Standtoo Reliever rotation teams (in order)</span><input type="text" id="setRot" placeholder="TEAM-01, TEAM-02, TEAM-03"></label>
         <label class="field"><span>Ranks shown by name (e.g. RI, RSI)</span><input type="text" id="setNameRanks"></label>
+        <div class="row">
+          <label class="field"><span>Empty rows — Parade statement</span><select id="setEmptyP"><option value="1">Show</option><option value="0">Hide</option></select></label>
+          <label class="field"><span>Empty rows — Roll Call statement</span><select id="setEmptyR"><option value="1">Show</option><option value="0">Hide</option></select></label>
+        </div>
         <div><div class="field"><span>Sanctioned strength</span></div><div class="row" id="sanctBox" style="margin-top:4px"></div></div>
       </div>
       <div data-sec="data" class="stack">
@@ -404,7 +454,8 @@ var DEF_TYPES = [
   {code:'ASLS',label:'ASLS',              kind:'leave', start:'prevAN', after:'ask',     dates:'full',  team:true},
   {code:'ATT', label:'Attachments',       kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
   {code:'SPT', label:'Sports',            kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
-  {code:'IS',  label:'Inter State / Other State', kind:'duty', start:'FN', after:'auto',  dates:'full',  team:false, ta:'OS'},
+  {code:'IS',  label:'Inter State',       kind:'duty',  start:'FN',     after:'auto',    dates:'full',  team:false, ta:'OD', halt:true},
+  {code:'OS',  label:'Other State',       kind:'duty',  start:'FN',     after:'auto',    dates:'full',  team:false, ta:'OS', halt:true},
   {code:'OSL', label:'OSL',               kind:'osl',   start:'FN',     after:'auto',    dates:'full',  team:true}
 ];
 var DEF_SET = {
@@ -491,6 +542,20 @@ function fix(){
   S.ecOn = S.ecOn || {};
   if (!S.types.some(function(t){ return t.code === 'STR'; })) S.types.unshift(clone(DEF_TYPES[1]));
   if (!S.types.some(function(t){ return t.code === 'EC'; })) S.types.unshift(clone(DEF_TYPES[0]));
+  if (!S.settings.isOD){   // once: Inter State = local TA rate (OD), Other State = other state rate (OS)
+    S.types.forEach(function(t){ if (t.code === 'IS') t.ta = 'OD'; if (t.code === 'OS') t.ta = 'OS'; });
+    S.settings.isOD = true;
+  }
+  if (!S.settings.osAdded){   // once: Inter State + Other State (Halted at / Nature of duty), empty rows shown
+    var isT2 = S.types.filter(function(t){ return t.code === 'IS'; })[0];
+    if (isT2){ if (isT2.label === 'Inter State / Other State') isT2.label = 'Inter State'; isT2.halt = true; }
+    if (!S.types.some(function(t){ return t.code === 'OS'; })){
+      var osT = clone(DEF_TYPES.filter(function(t){ return t.code === 'OS'; })[0]), ii = S.types.findIndex(function(t){ return t.code === 'IS'; });
+      if (ii >= 0) S.types.splice(ii + 1, 0, osT); else { var oi2 = S.types.findIndex(function(t){ return t.kind === 'osl'; }); if (oi2 < 0) S.types.push(osT); else S.types.splice(oi2, 0, osT); }
+    }
+    S.settings.empty = {parade:true, rollcall:true};
+    S.settings.osAdded = true;
+  }
   if (!S.settings.isAdded){   // once: Inter State / Other State duty
     if (!S.types.some(function(t){ return t.code === 'IS'; })){ var oi = S.types.findIndex(function(t){ return t.kind === 'osl'; }); var isT = clone(DEF_TYPES.filter(function(t){ return t.code === 'IS'; })[0]); if (oi < 0) S.types.push(isT); else S.types.splice(oi, 0, isT); }
     S.settings.isAdded = true;
@@ -678,6 +743,13 @@ function byTeam(items){
   items.forEach(function(x){ var t = x.m.team || ''; (o[t] = o[t] || []).push(x); });
   return Object.keys(o).sort(function(a, b){ return teamOrder(a) - teamOrder(b); }).map(function(t){ return {team:t, items:o[t]}; });
 }
+function extraText(e){
+  var p = [];
+  if (e.halt) p.push('Halted at ' + e.halt);
+  if (e.nature) p.push('Nature of duty: ' + e.nature);
+  if (e.remark) p.push(e.remark);
+  return p.join(', ');
+}
 /* lines for a leave / duty row */
 function rowLines(row, items){
   var t = row.t, lines = [];
@@ -686,7 +758,7 @@ function rowLines(row, items){
     var e = x.st.e, osl = row.key === 'OSL' && !x.st.manual;
     if (osl){ var tt2 = typeOf(e.type); return {d:'(from ' + tt2.code + (e.to ? ' upto ' + dmy(e.to) : '') + (x.st.ask ? ', reporting not confirmed' : '') + ')', r:''}; }
     var mode = row.oslFrom ? 'full' : t.dates;
-    return {d:mode === 'none' ? '' : periodText(e, mode), r:e.remark || ''};
+    return {d:mode === 'none' ? '' : periodText(e, mode), r:extraText(e)};
   }
   function groupsOf(list){
     var g = {}, order = [];
@@ -755,7 +827,7 @@ function strengthBlock(ms, keepEmpty, notes){
 
 /* ---------- render: top + tabs ---------- */
 function renderTop(){ $('#storeWarn').hidden = STORE_OK || !!SITE; $('#abWarn').hidden = !(AB.handle && !AB.ok); $('#topStat').textContent = S.members.length + ' members · ' + S.teams.length + ' teams · ' + S.entries.length + ' entries'; }
-var TABS = ['entry','stmt','teams','settings'];
+var TABS = ['entry','stmt','settings'];
 function setTab(t){
   UI.tab = t; try { localStorage.setItem(LS + '-tab', t); } catch(e){}
   document.querySelectorAll('#tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
@@ -766,19 +838,36 @@ function render(){
   renderTop();
   if (UI.tab === 'entry'){ renderChips(); renderForm(); renderLog(); }
   else if (UI.tab === 'stmt') renderStatement();
-  else if (UI.tab === 'teams') renderTeams();
   else renderSettings();
 }
 $('#tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
 
 /* ---------- ENTRY ---------- */
+// EC, Standtoo and BN Duties are handled by the statement itself - not picked in the entry form
+var NO_ENTRY = {EC:1, STR:1, BND:1};
+function entryTypes(duty){
+  var l = S.types.filter(function(t){ return (t.kind === 'duty') === duty && (!NO_ENTRY[t.code] || t.code === UI.type); });
+  if (duty){ var first = {IS:0, OS:1}; l.sort(function(a, b){ var x = a.code in first ? first[a.code] : 9, y = b.code in first ? first[b.code] : 9; return x - y; }); }
+  return l;
+}
 function renderChips(){
   if (!S.types.some(function(t){ return t.code === UI.type; })) UI.type = S.types[0].code;
   function chip(t){ return '<button type="button" class="chip" data-type="' + esc(t.code) + '" aria-pressed="' + (t.code === UI.type) + '">' + esc(t.code) + (t.label !== t.code ? '<small>' + esc(t.label) + '</small>' : '') + '</button>'; }
-  var lv = S.types.filter(function(t){ return t.kind !== 'duty'; }), dt = S.types.filter(function(t){ return t.kind === 'duty'; });
-  $('#typeChips').innerHTML = '<div class="chipgrp"><div class="chiphead">Leaves</div><div class="chips">' + lv.map(chip).join('') + '</div></div>' +
-    '<div class="chipgrp duty"><div class="chiphead">Duties</div><div class="chips">' + dt.map(chip).join('') + '</div></div>';
+  var duty = typeOf(UI.type).kind === 'duty';
+  if (NO_ENTRY[UI.type] && !UI.editId){ var fl = entryTypes(true).filter(function(t){ return !NO_ENTRY[t.code]; }); if (fl.length) UI.type = fl[0].code; }
+  if (duty) UI.lastDuty = UI.type; else UI.lastLeave = UI.type;
+  var list = entryTypes(duty);
+  document.querySelectorAll('#kindTabs [data-kt]').forEach(function(b){ b.setAttribute('aria-selected', (b.dataset.kt === 'duty') === duty ? 'true' : 'false'); });
+  $('#typeChips').innerHTML = '<div class="chipgrp' + (duty ? ' duty' : '') + '"><div class="chips">' + list.map(chip).join('') + '</div></div>';
 }
+$('#kindTabs').addEventListener('click', function(e){
+  var b = e.target.closest('[data-kt]'); if (!b) return;
+  var duty = b.dataset.kt === 'duty'; if ((typeOf(UI.type).kind === 'duty') === duty) return;
+  var last = duty ? UI.lastDuty : UI.lastLeave, list = entryTypes(duty);
+  if (!list.length) return;
+  UI.type = list.some(function(t){ return t.code === last; }) ? last : list[0].code;
+  renderChips(); renderForm();
+});
 UI.dmode = 'days';
 try { UI.dmode = localStorage.getItem(LS + '-dmode') || 'days'; } catch(e){}
 function daysTo(from, n){ return from && n >= 1 ? addDays(from, n - 1) : ''; }
@@ -835,6 +924,7 @@ function renderForm(){
   $('#lblTo').textContent = t.kind === 'duty' ? 'To (empty = until changed)' : (t.code + ' to (last day)');
   $('#lblDays').textContent = t.kind === 'duty' ? 'Days (empty = until changed)' : 'Days';
   var duty = t.kind === 'duty', dm = duty ? 'range' : UI.dmode;
+  $('#haltWrap').hidden = !t.halt; $('#remarkWrap').hidden = !!t.halt;
   document.querySelectorAll('#dMode [data-dm]').forEach(function(b){ b.setAttribute('aria-checked', b.dataset.dm === UI.dmode ? 'true' : 'false'); });
   $('#dMode').hidden = duty;
   $('#daysWrap').hidden = dm !== 'days'; $('#toWrap').hidden = dm === 'days';
@@ -853,7 +943,7 @@ function renderForm(){
   var ok = p.found.length && !p.bad;
   $('#fSubmit').disabled = !ok;
   $('#fSubmit').textContent = ok ? (UI.editId ? 'Save changes' : 'Add ' + t.code + ' for ' + p.found.length + ' member' + (p.found.length > 1 ? 's' : '')) : (UI.editId ? 'Save changes' : 'Add');
-  $('#formTitle').textContent = UI.editId ? 'Edit entry' : 'Add leave / duty';
+  $('#formTitle').textContent = UI.editId ? 'Edit entry' : (t.kind === 'duty' ? 'Add duty' : 'Add leave');
   $('#editActs').hidden = !UI.editId;
 }
 $('#typeChips').addEventListener('click', function(e){ var b = e.target.closest('[data-type]'); if (!b) return; UI.type = b.dataset.type; renderChips(); renderForm(); });
@@ -867,17 +957,18 @@ $('#dMode').addEventListener('click', function(e){
 });
 ['#fGnos','#fFrom','#fTo','#fDays'].forEach(function(id){ $(id).addEventListener('input', renderForm); $(id).addEventListener('change', renderForm); });
 $('#fFrom').addEventListener('change', function(){ if ($('#fTo').value && $('#fTo').value < $('#fFrom').value) $('#fTo').value = $('#fFrom').value; renderForm(); });
-function resetForm(){ UI.editId = null; $('#fGnos').value = ''; $('#fRemark').value = ''; $('#fDays').value = ''; renderForm(); }
+function resetForm(){ UI.editId = null; $('#fGnos').value = ''; $('#fRemark').value = ''; $('#fHalt').value = ''; $('#fNature').value = ''; $('#fDays').value = ''; renderForm(); }
 $('#fCancel').addEventListener('click', resetForm);
 onSubmit('#entryForm', function(ev){
   ev.preventDefault();
   var p = formPlan(); if (!p.found.length || p.bad) return;
-  var data = {type:p.t.code, gnos:p.found.map(function(m){ return normG(m.gno); }), from:p.from, to:p.to || '', remark:$('#fRemark').value.trim()};
+  var data = {type:p.t.code, gnos:p.found.map(function(m){ return normG(m.gno); }), from:p.from, to:p.to || '', remark:p.t.halt ? '' : $('#fRemark').value.trim()};
+  data.halt = p.t.halt ? $('#fHalt').value.trim() : ''; data.nature = p.t.halt ? $('#fNature').value.trim() : '';
   if (!UI.editId && p.own){
     // members with the same dates go into one entry
     var groups = {}, order = [], now = Date.now();
     p.items.forEach(function(x){ var k = x.from + '|' + (x.to || ''); if (!groups[k]){ groups[k] = {from:x.from, to:x.to || '', gnos:[]}; order.push(k); } groups[k].gnos.push(normG(x.m.gno)); });
-    order.forEach(function(k, i){ var g = groups[k]; S.entries.push({id:'e' + now.toString(36) + i + Math.random().toString(36).slice(2,5), createdAt:now + i, reported:{}, noReport:{}, type:p.t.code, gnos:g.gnos, from:g.from, to:g.to, remark:data.remark}); });
+    order.forEach(function(k, i){ var g = groups[k]; S.entries.push({id:'e' + now.toString(36) + i + Math.random().toString(36).slice(2,5), createdAt:now + i, reported:{}, noReport:{}, type:p.t.code, gnos:g.gnos, from:g.from, to:g.to, remark:data.remark, halt:data.halt || '', nature:data.nature || ''}); });
     toast(p.t.code + ' added: ' + p.found.length + ' member' + (p.found.length > 1 ? 's' : '') + (p.miss.length ? ' (' + p.miss.length + ' skipped)' : ''));
     save(); resetForm(); renderLog(); return;
   }
@@ -903,7 +994,7 @@ function renderLog(){
     var c = UI.delId === e.id;
     var nd = e.to ? dayNum(e.to) - dayNum(e.from) + 1 : 0;
     return '<div class="ent"><span class="tag' + cls + '">' + esc(t.code) + '</span><div><div class="w">' + esc(periodText(e, 'full')) + (nd ? ' · ' + nd + ' day' + (nd > 1 ? 's' : '') : '') + '</div>' +
-      '<div class="m">' + esc(who.join(', ')) + (e.remark ? ' · ' + esc(e.remark) : '') + (rep.length ? '<br>✓ ' + esc(rep.join(', ')) : '') + '</div></div>' +
+      '<div class="m">' + esc(who.join(', ')) + (extraText(e) ? ' · ' + esc(extraText(e)) : '') + (rep.length ? '<br>✓ ' + esc(rep.join(', ')) : '') + '</div></div>' +
       '<div class="acts"><button class="btn sm ghost" data-edit="' + e.id + '">Edit</button><button class="btn sm danger" data-del="' + e.id + '">' + (c ? 'Confirm' : 'Delete') + '</button></div></div>';
   }).join('');
 }
@@ -919,7 +1010,7 @@ $('#entryLog').addEventListener('click', function(ev){
     var idx = memIdx();
     UI.editId = e.id; UI.type = e.type;
     $('#fGnos').value = e.gnos.map(function(k){ return idx[k] ? idx[k].gno : k; }).join(', ');
-    $('#fFrom').value = e.from; $('#fTo').value = e.to || ''; $('#fRemark').value = e.remark || '';
+    $('#fFrom').value = e.from; $('#fTo').value = e.to || ''; $('#fRemark').value = e.remark || ''; $('#fHalt').value = e.halt || ''; $('#fNature').value = e.nature || '';
     $('#fDays').value = e.to ? dayNum(e.to) - dayNum(e.from) + 1 : '';
     renderChips(); renderForm(); $('#entryForm').scrollIntoView({behavior:'smooth'});
   }
@@ -947,7 +1038,7 @@ function renderStatement(){
   $('#sTimeWrap').hidden = kind !== 'rollcall';
   var DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], dd = curDate(), dn = new Date(dayNum(dd) * 864e5);
   $('#dShow').textContent = dmy(dd) + ' · ' + DW[dn.getUTCDay()] + ' · ' + (kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement');
-  $('#sEmpty').value = S.settings.empty[kind] ? '1' : '0';
+  document.querySelectorAll('#sKindTabs [data-k]').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.k === kind ? 'true' : 'false'); });
   var md = statementModel(), box = $('#askBox');
   if (md.asks.length){
     box.innerHTML = '<h3>⚠ Reported or not? (' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ')</h3><div class="hint">' + esc(dmy(md.D) + ' ' + (md.kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement')) + '. Yes = back in the team. No = shown in OSL (asked again in the next statement).</div>' +
@@ -1022,7 +1113,8 @@ $('#sDate').addEventListener('change', renderStatement);
 $('#dPrev').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), -1); renderStatement(); });
 $('#dNext').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), 1); renderStatement(); });
 document.querySelector('.dquick').addEventListener('click', function(e){ var b = e.target.closest('[data-qd]'); if (!b) return; $('#sDate').value = addDays(today(), +b.dataset.qd); renderStatement(); });
-$('#sEmpty').addEventListener('change', function(){ S.settings.empty[curKind()] = $('#sEmpty').value === '1'; save(); renderStatement(); });
+$('#sKindTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b || b.dataset.k === curKind()) return; $('#sKind').value = b.dataset.k; $('#sKind').dispatchEvent(new Event('change')); });
+['P','R'].forEach(function(x){ $('#setEmpty' + x).addEventListener('change', function(){ if (!S.settings.empty) S.settings.empty = {}; S.settings.empty[x === 'P' ? 'parade' : 'rollcall'] = this.value === '1'; save(); }); });
 $('#sTime').addEventListener('input', function(){ clearTimeout(UI.tm); UI.tm = setTimeout(renderStatement, 300); });
 UI.ecAsked = {};
 function askEc(D){
@@ -1054,7 +1146,7 @@ function memberCardHtml(m){
     '<div class="mgrid"><span>Team</span><b>' + esc(m.team || 'No team') + (inEc && m.homeTeam != null ? ' (original: ' + esc(m.homeTeam || 'No team') + ')' : '') + '</b>' +
     (m.post ? '<span>Post</span><b>' + esc(m.post) + '</b>' : '') +
     '<span>Today Roll Call</span><b>' + esc(stName(stR)) + '</b><span>Tomorrow Parade</span><b>' + esc(stName(stP)) + '</b></div>' +
-    (ents.length ? '<div class="ments">' + ents.map(function(e){ return '<span class="tag">' + esc(e.type) + '</span> ' + esc(periodText(e, 'full')) + (e.remark ? ' · ' + esc(e.remark) : ''); }).join('<br>') + '</div>' : '') +
+    (ents.length ? '<div class="ments">' + ents.map(function(e){ return '<span class="tag">' + esc(e.type) + '</span> ' + esc(periodText(e, 'full')) + (extraText(e) ? ' · ' + esc(extraText(e)) : ''); }).join('<br>') + '</div>' : '') +
     '<label class="check mec"><input type="checkbox" data-ecm="' + esc(k) + '"' + (inEc ? ' checked' : '') + '> <b>Employed Coy</b> <span class="hint">' + (inEc ? 'Untick to send back to ' + esc(m.homeTeam != null ? (m.homeTeam || 'No team') : 'No team') : 'Tick to add at the end of Employed Coy') + '</span></label></div>';
 }
 function showMemberCard(inputSel, boxSel){
@@ -1487,6 +1579,8 @@ function renderSettings(){
   var lvH = '', dtH = '';
   S.types.forEach(function(t, i){ if (t.kind === 'duty') dtH += rowHtml(t, i); else lvH += rowHtml(t, i); });
   $('#typeRows').innerHTML = lvH; $('#dutyRows').innerHTML = dtH;
+  var em = S.settings.empty || {}; $('#setEmptyP').value = em.parade === false ? '0' : '1'; $('#setEmptyR').value = em.rollcall === false ? '0' : '1';
+  if (UI.setSec === 'teams') renderTeams();
   Object.keys(SETF).forEach(function(id){ if (document.activeElement !== $(id)) $(id).value = S.settings[SETF[id]] || ''; });
   if (!$('#sanctBox').children.length) $('#sanctBox').innerHTML = RANKS.map(function(r){ return '<label class="field"><span>' + r + '</span><input type="number" min="0" data-sanct="' + r + '"></label>'; }).join('');
   document.querySelectorAll('[data-sanct]').forEach(function(el){ if (document.activeElement !== el) el.value = (S.settings.sanct || {})[el.dataset.sanct] || 0; });
@@ -1593,6 +1687,7 @@ $('#sTime').value = S.settings.time;
 try { var k = localStorage.getItem(LS + '-kind'); if (k === 'rollcall' || k === 'parade') $('#sKind').value = k; } catch(e){}
 $('#sDate').value = defDate($('#sKind').value);
 var saved = null; try { saved = localStorage.getItem(LS + '-tab'); } catch(e){}
+if (saved === 'teams'){ saved = 'settings'; UI.setSec = 'teams'; }
 setTab(TABS.indexOf(saved) >= 0 ? saved : 'entry');
 abInit(); snapshot();
 if (SITE){ $('#taSyncBox').hidden = false; SITE.save(S, typeOf, true); }

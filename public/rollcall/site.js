@@ -44,7 +44,7 @@
       if (map !== 'bn') {
         var out = map === 'OD' || map === 'OS';
         want[base] = { type: out ? map : (t.kind === 'osl' ? 'OSL' : t.code), from: e.from, to: e.to || openEnd(),
-          place: out ? (e.remark || t.label) : '', nature: out ? t.label : '', gnos: e.gnos.slice(), createdAt: e.createdAt || 0, source: 'rollcall' };
+          place: out ? (e.halt || e.remark || t.label) : '', nature: out ? (e.nature || t.label) : '', gnos: e.gnos.slice(), createdAt: e.createdAt || 0, source: 'rollcall' };
       }
       // days in OSL (did not report after the leave) = no TA
       if (!e.to) return;

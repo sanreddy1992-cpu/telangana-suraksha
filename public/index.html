@@ -24,6 +24,12 @@
   .ep .paper:before,.ep .paper:after{content:"";position:absolute;left:22px;right:22px;height:16px;background:var(--red);top:26px;border-radius:3px}
   .ep .paper:after{top:60px;height:150px;background:repeating-linear-gradient(#c8102e 0 6px,transparent 6px 16px)}
   .ep:hover .go{background:#fff6f7}
+  .epcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .mp{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;border-radius:16px;padding:18px 22px;box-shadow:var(--shadow);background:linear-gradient(135deg,var(--navy-dark,#232c6e),var(--navy,#2f3a8f))}
+  .mp .bk{font-size:34px;line-height:1}
+  .mp b{display:block;font-size:22px}
+  .mp small{opacity:.85;font-size:15px}
+  .mp .arr{margin-left:auto;background:#fff;color:var(--navy,#2f3a8f);font-weight:bold;border-radius:999px;padding:8px 16px;white-space:nowrap}
   .login h2{display:flex;align-items:center;gap:8px}
   .login .tabs{width:100%}
   .login .tab{flex:1}
@@ -45,6 +51,7 @@
 
 <div class="wrap">
   <div class="home">
+    <div class="epcol">
     <a class="ep" href="/epaper/">
       <div class="paper"></div>
       <div class="in">
@@ -54,6 +61,8 @@
         <span class="go"><svg class="ic"><use href="#i-paper"/></svg>E-Paper చదవండి<svg class="ic"><use href="#i-r"/></svg></span>
       </div>
     </a>
+    <a class="mp" href="/masapatrika/"><span class="bk">📘</span><span><b>మాసపత్రిక</b><small>సురక్ష నెలవారీ పత్రిక చదవండి</small></span><span class="arr">చదవండి ›</span></a>
+    </div>
 
     <div class="card login" id="loginCard">
       <h2><svg class="ic"><use href="#i-lock"/></svg>Login</h2>

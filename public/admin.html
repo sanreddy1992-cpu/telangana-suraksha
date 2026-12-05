@@ -8,6 +8,51 @@
 <link rel="icon" href="/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
+<style>
+  .ep-steps{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 16px}
+  .ep-step{display:flex;align-items:center;gap:8px;background:#f4f5f8;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;font-weight:bold;font-size:14px}
+  .ep-step b{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;color:#fff;background:var(--navy);font-size:13px}
+  .ep-step:nth-child(2) b{background:var(--red)}.ep-step:nth-child(3) b{background:var(--green)}
+  .ep-up{display:grid;grid-template-columns:minmax(180px,240px) 1fr auto;gap:12px;align-items:end}
+  .ep-drop{display:flex;align-items:center;gap:12px;border:2px dashed #c4c9d6;border-radius:14px;padding:10px 14px;cursor:pointer;background:#fafbfd;min-height:52px;transition:border-color .15s,background .15s}
+  .ep-drop:hover,.ep-drop.over{border-color:var(--navy);background:#f0f2fb}
+  .ep-drop input{display:none}
+  .ep-drop .ic{font-size:24px}
+  .ep-drop .nm{font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ep-drop .hn{color:var(--muted);font-size:13px}
+  .ep-up .btn{height:52px;padding:0 26px;font-size:17px;border-radius:14px}
+  .ep-bar{height:6px;border-radius:6px;background:#e7e9f0;overflow:hidden;margin-top:12px;display:none}
+  .ep-bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--navy),var(--red));animation:epb 1.2s ease-in-out infinite}
+  @keyframes epb{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+  .ep-done{margin-top:14px;border-radius:14px;padding:14px 16px;background:linear-gradient(135deg,#e9f7ef,#f4fbf7);border:1px solid #bfe5cd;display:none}
+  .ep-done.show{display:block}
+  .ep-done h3{margin:0 0 8px;font-size:17px;color:#11622f}
+  .ep-link{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .ep-link input{flex:1 1 260px;min-width:0;height:42px;border:1px solid #bfe5cd;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+  .ep-list{display:flex;flex-direction:column;gap:10px}
+  .ep-item{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;transition:box-shadow .15s}
+  .ep-item:hover{box-shadow:var(--shadow)}
+  .ep-item.pub{border-left:5px solid var(--green)}.ep-item.draft{border-left:5px solid #e0a100}
+  .ep-cal{width:58px;text-align:center;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;line-height:1.1}
+  .ep-cal .m{background:var(--red);color:#fff;font-size:12px;font-weight:bold;padding:3px 0}
+  .ep-cal .d{font-size:24px;font-weight:bold;padding:4px 0 2px}
+  .ep-cal .y{font-size:11px;color:var(--muted);padding-bottom:4px}
+  .ep-info .t{font-weight:bold;font-size:17px}
+  .ep-info .s{color:var(--muted);font-size:13px;margin-top:2px}
+  .ep-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .ep-acts .btn{height:36px}
+  .btn.pubbtn{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.pubbtn:hover{background:var(--green-dark);color:#fff}
+  .btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}
+  .btn.wa:hover{background:#178a45;color:#fff}
+  .ep-empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+  .ep-gh{margin-top:16px}
+  @media (max-width:760px){
+    .ep-up{grid-template-columns:1fr}
+    .ep-item{grid-template-columns:auto 1fr}
+    .ep-acts{grid-column:1/-1;justify-content:flex-start}
+  }
+</style>
 </head>
 <body>
 <header class="mast">
@@ -23,7 +68,8 @@
   <div class="tabs">
     <button class="tab on" data-tab="subs">చిరునామాలు</button>
     <button class="tab" data-tab="users">జిల్లా Users</button>
-    <button class="tab" data-tab="epaper">E-Paper</button>
+    <button class="tab" data-tab="epaper">📰 E-Paper</button>
+    <button class="tab" data-tab="monthly">📘 మాసపత్రిక</button>
     <button class="tab" data-tab="settings">Settings</button>
     <a class="tab" href="/ta/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">📋 TA Register</a>
   </div>
@@ -72,35 +118,13 @@
     </div>
   </section>
 
-  <!-- e-paper -->
-  <section id="t-epaper" style="display:none">
-    <div class="card" style="margin-bottom:16px">
-      <h2>ఈ రోజు పత్రిక Upload</h2>
-      <div class="grid">
-        <label class="f"><span>పత్రిక తేదీ</span><input class="in" type="date" id="upDate"></label>
-        <label class="f"><span>PDF file</span><input class="in" type="file" id="upFile" accept="application/pdf,.pdf" style="padding-top:9px"></label>
-      </div>
-      <div class="row" style="margin-top:14px">
-        <button class="btn green" id="upGo">⬆ Upload</button>
-        <span class="muted small" id="upName"></span>
-      </div>
-      <div class="msg" id="umsg2"></div>
-      <div class="row" style="margin-top:16px">
-        <a class="btn navy" href="/epaper/" target="_blank">E-Paper చూడండి</a>
-        <a class="btn red" href="/mapper.html">✏ వార్తల Map (Crop డబ్బాలు)</a>
-      </div>
-      <p class="muted small">Upload అయ్యాక 1–2 నిమిషాల్లో site లో వస్తుంది. తర్వాత <b>వార్తల Map</b> లో డబ్బాలు సరిచూసి Save చేయండి.</p>
-    </div>
-
-    <div class="card" style="margin-bottom:16px">
-      <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Upload చేసిన పత్రికలు</h2><span class="spacer"></span><button class="btn sm" id="listBtn">↻ Refresh</button></div>
-      <div class="tscroll"><table class="t"><thead><tr><th>తేదీ</th><th>Size</th><th></th></tr></thead><tbody id="pl"></tbody></table></div>
-      <p class="muted small" id="plMsg"></p>
-    </div>
-
-    <div class="card">
-      <h2>GitHub కనెక్షన్ (ఒక్కసారి)</h2>
-      <p class="muted small">Admin నుండే PDF upload అవ్వడానికి GitHub "token" కావాలి. ఎలా తీసుకోవాలో README / chat లో ఉంది.</p>
+  <!-- e-paper (దినపత్రిక) -->
+  <section id="t-epaper" style="display:none"></section>
+  <!-- మాసపత్రిక -->
+  <section id="t-monthly" style="display:none"></section>
+  <div id="ghCardWrap" style="display:none">
+    <div class="card ep-gh">
+      <h2>⚙ GitHub కనెక్షన్ <span class="muted small" style="font-weight:normal">(ఒక్కసారి చేస్తే చాలు)</span></h2>
       <div class="grid">
         <label class="f"><span>Repository</span><input class="in" id="ghRepo" placeholder="sanreddy1992-cpu/telangana-suraksha" autocapitalize="none"></label>
         <label class="f"><span>GitHub token</span><input class="in" id="ghToken" type="password" placeholder="github_pat_..." autocomplete="off"></label>
@@ -108,7 +132,7 @@
       <div class="msg" id="emsg"></div>
       <div style="margin-top:10px"><button class="btn" id="ghSave">Save</button></div>
     </div>
-  </section>
+  </div>
 
   <!-- settings -->
   <section id="t-settings" style="display:none">
@@ -141,8 +165,9 @@ let items = [], users = [], editId = null;
 /* tabs */
 document.querySelectorAll(".tab[data-tab]").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab[data-tab]").forEach(x => x.classList.toggle("on", x === t));
-  ["subs", "users", "epaper", "settings"].forEach(n => $("t-" + n).style.display = n === t.dataset.tab ? "" : "none");
+  ["subs", "users", "epaper", "monthly", "settings"].forEach(n => $("t-" + n).style.display = n === t.dataset.tab ? "" : "none");
   if (t.dataset.tab === "users") loadUsers();
+  if (t.dataset.tab === "epaper" || t.dataset.tab === "monthly") showPapers(t.dataset.tab === "monthly" ? "monthly" : "daily");
 });
 
 /* ---------- చిరునామాలు ---------- */
@@ -254,21 +279,68 @@ $("ub").onclick = async e => {
   } catch (x) { alert(x.message); }
 };
 
-/* ---------- e-paper: Admin నుండే PDF upload (GitHub ద్వారా) ---------- */
+/* ---------- E-Paper / మాసపత్రిక: Upload → Map → Publish ---------- */
 let GH = { repo: "", token: "" };
 const p2 = n => String(n).padStart(2, "0");
-const isoToKey = iso => { const p = iso.split("-"); return p[2] + "-" + p[1] + "-" + p[0]; };
-(() => { const d = new Date(); $("upDate").value = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); })();
-const upFileName = () => $("upDate").value ? isoToKey($("upDate").value) + ".pdf" : "";
-function showName(){ $("upName").textContent = upFileName() ? "ఈ పేరుతో upload అవుతుంది: " + upFileName() : ""; }
-$("upDate").onchange = showName; showName();
+const TMON = ["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జూలై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"];
+const TDAY = ["ఆదివారం","సోమవారం","మంగళవారం","బుధవారం","గురువారం","శుక్రవారం","శనివారం"];
+const KINDS = {
+  daily:   { tab: "t-epaper",  dir: "public/epaper/papers",  viewer: "/epaper/",      name: "దినపత్రిక (E-Paper)", unit: "పత్రిక", input: "date",  label: "పత్రిక తేదీ",
+             re: /^(\d{2})-(\d{2})-(\d{4})\.pdf$/, keyOf: v => { const p = v.split("-"); return p[2] + "-" + p[1] + "-" + p[0]; } },
+  monthly: { tab: "t-monthly", dir: "public/epaper/monthly", viewer: "/masapatrika/", name: "మాసపత్రిక", unit: "మాసపత్రిక", input: "month", label: "నెల",
+             re: /^(\d{2})-(\d{4})\.pdf$/, keyOf: v => { const p = v.split("-"); return p[1] + "-" + p[0]; } }
+};
+const PAPERS = { daily: null, monthly: null }, PUB = { daily: {}, monthly: {} };
+const sortK = k => k.split("-").reverse().join("");
+function niceKey(kind, k){
+  const p = k.split("-");
+  if (kind === "monthly") return TMON[+p[0] - 1] + " " + p[1];
+  const d = new Date(+p[2], +p[1] - 1, +p[0]);
+  return TDAY[d.getDay()] + ", " + (+p[0]) + " " + TMON[+p[1] - 1] + " " + p[2];
+}
+const paperLink = (kind, k) => location.origin + KINDS[kind].viewer + "?date=" + k;
+const shareMsg = (kind, k) => (kind === "monthly" ? "తెలంగాణ సురక్ష మాసపత్రిక - " : "తెలంగాణ సురక్ష ఈ-పేపర్ - ") + niceKey(kind, k) + "\n" + paperLink(kind, k);
+
+function buildPanel(kind){
+  const K = KINDS[kind], el = $(K.tab), id = x => kind + "_" + x;
+  const now = new Date(), val = K.input === "date" ? now.getFullYear() + "-" + p2(now.getMonth() + 1) + "-" + p2(now.getDate()) : now.getFullYear() + "-" + p2(now.getMonth() + 1);
+  el.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <h2>⬆ కొత్త ${K.unit} Upload</h2>
+      <div class="ep-steps"><span class="ep-step"><b>1</b>Upload</span><span class="ep-step"><b>2</b>✏ Map (Crop డబ్బాలు)</span><span class="ep-step"><b>3</b>🚀 Publish → Link</span></div>
+      <div class="ep-up">
+        <label class="f"><span>${K.label}</span><input class="in" type="${K.input}" id="${id("date")}" value="${val}"></label>
+        <label class="ep-drop" id="${id("drop")}"><span class="ic">📄</span><span style="min-width:0"><div class="nm" id="${id("fname")}">PDF file ఎంచుకోండి</div><div class="hn">ఇక్కడ click చేయండి లేదా PDF ను ఇక్కడికి లాగి వదలండి · 25 MB లోపు</div></span><input type="file" id="${id("file")}" accept="application/pdf,.pdf"></label>
+        <button class="btn green" id="${id("go")}">⬆ Upload</button>
+      </div>
+      <div class="ep-bar" id="${id("bar")}"><i></i></div>
+      <div class="msg" id="${id("msg")}"></div>
+      <div class="ep-done" id="${id("done")}"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><h2 style="margin:0">📚 ${K.name}లు</h2><span class="spacer"></span>
+        <a class="btn sm" href="${K.viewer}" target="_blank">🌐 Site లో చూడండి</a><button class="btn sm" id="${id("ref")}">↻ Refresh</button></div>
+      <div class="msg" id="${id("lmsg")}"></div>
+      <div class="ep-list" id="${id("list")}"></div>
+    </div>`;
+  const file = $(id("file")), drop = $(id("drop"));
+  const showFile = () => { const f = file.files[0]; $(id("fname")).textContent = f ? f.name + "  ·  " + (f.size / 1048576).toFixed(1) + " MB" : "PDF file ఎంచుకోండి"; };
+  file.onchange = showFile;
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files.length) { file.files = e.dataTransfer.files; showFile(); } };
+  $(id("go")).onclick = () => upload(kind);
+  $(id("ref")).onclick = () => loadPapers(kind);
+  $(id("list")).onclick = e => listClick(kind, e);
+  $(id("done")).onclick = e => listClick(kind, e);
+}
 
 async function gh(path, opts = {}){
-  if (!GH.repo || !GH.token) throw new Error("ముందు కింద GitHub కనెక్షన్ (Repository, token) Save చేయండి");
+  if (!GH.repo || !GH.token) throw new Error("ముందు E-Paper tab కింద GitHub కనెక్షన్ (Repository, token) Save చేయండి");
   const r = await fetch("https://api.github.com/repos/" + GH.repo + "/contents/" + path, {
     method: opts.method || "GET",
     headers: { "Authorization": "Bearer " + GH.token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
-    body: opts.body ? JSON.stringify(opts.body) : undefined
+    body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store"
   });
   if (r.status === 404 && opts.allow404) return null;
   const d = await r.json().catch(() => ({}));
@@ -279,47 +351,106 @@ async function gh(path, opts = {}){
 }
 const fileB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("File చదవడం కుదరలేదు")); fr.readAsDataURL(f); });
 
-$("upGo").onclick = async () => {
-  const f = $("upFile").files[0], name = upFileName();
-  if (!name) return showMsg($("umsg2"), "తేదీ ఎంచుకోండి");
-  if (!f) return showMsg($("umsg2"), "PDF file ఎంచుకోండి");
-  if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return showMsg($("umsg2"), "PDF file మాత్రమే");
-  if (f.size > 25 * 1024 * 1024) return showMsg($("umsg2"), "PDF 25 MB లోపు ఉండాలి (ఇది " + (f.size / 1048576).toFixed(1) + " MB). InDesign లో Smallest File Size తో export చేయండి.");
-  const path = "public/epaper/papers/" + name;
-  $("upGo").disabled = true;
+async function upload(kind){
+  const K = KINDS[kind], id = x => kind + "_" + x, f = $(id("file")).files[0], v = $(id("date")).value;
+  const msg = $(id("msg"));
+  if (!v) return showMsg(msg, K.label + " ఎంచుకోండి");
+  if (!f) return showMsg(msg, "PDF file ఎంచుకోండి");
+  if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return showMsg(msg, "PDF file మాత్రమే");
+  if (f.size > 25 * 1024 * 1024) return showMsg(msg, "PDF 25 MB లోపు ఉండాలి (ఇది " + (f.size / 1048576).toFixed(1) + " MB). InDesign లో Smallest File Size తో export చేయండి.");
+  const key = K.keyOf(v), path = K.dir + "/" + key + ".pdf";
+  $(id("go")).disabled = true; $(id("bar")).style.display = "block"; $(id("done")).classList.remove("show");
   try {
-    $("umsg2").textContent = "Upload అవుతోంది… (" + (f.size / 1048576).toFixed(1) + " MB) దయచేసి ఈ పేజీ మూసేయకండి"; $("umsg2").className = "msg show good";
+    msg.textContent = "Upload అవుతోంది… దయచేసి ఈ పేజీ మూసేయకండి"; msg.className = "msg show good";
     const old = await gh(path, { allow404: true });
-    if (old && !confirm(name + " ఇప్పటికే ఉంది. కొత్త PDF తో మార్చాలా?")) { $("umsg2").className = "msg"; $("upGo").disabled = false; return; }
+    if (old && !confirm(niceKey(kind, key) + " ఇప్పటికే ఉంది. కొత్త PDF తో మార్చాలా?")) { msg.className = "msg"; return; }
     const content = await fileB64(f);
-    await gh(path, { method: "PUT", body: { message: "E-Paper " + name, content, ...(old && old.sha ? { sha: old.sha } : {}) } });
-    $("umsg2").textContent = "✓ " + name + " upload అయింది. 1–2 నిమిషాల్లో site లో వస్తుంది."; $("umsg2").className = "msg show good";
-    $("upFile").value = "";
-    loadPapers();
-  } catch (x) { showMsg($("umsg2"), x.message); }
-  $("upGo").disabled = false;
-};
-
-async function loadPapers(){
-  if (!GH.repo || !GH.token){ $("pl").innerHTML = ""; $("plMsg").textContent = "GitHub కనెక్షన్ Save చేశాక ఇక్కడ పత్రికల జాబితా వస్తుంది."; return; }
-  $("plMsg").textContent = "లోడ్ అవుతోంది…";
-  try {
-    const list = (await gh("public/epaper/papers", { allow404: true })) || [];
-    const key = n => { const m = n.match(/^(\d{2})-(\d{2})-(\d{4})\.pdf$/); return m ? m[3] + m[2] + m[1] : ""; };
-    const files = list.filter(x => x.type === "file" && key(x.name)).sort((a, b) => key(b.name).localeCompare(key(a.name)));
-    $("pl").innerHTML = files.map(x => `<tr><td><b>${esc(x.name.replace(".pdf", ""))}</b></td><td>${(x.size / 1048576).toFixed(1)} MB</td>
-      <td style="white-space:nowrap"><a class="btn sm" href="/epaper/?date=${esc(x.name.replace(".pdf", ""))}" target="_blank">చూడండి</a>
-      <button class="btn sm" data-pdel="${esc(x.name)}" data-sha="${esc(x.sha)}">Delete</button></td></tr>`).join("");
-    $("plMsg").textContent = files.length ? files.length + " పత్రికలు" : "ఇంకా పత్రికలు లేవు";
-  } catch (x) { $("plMsg").textContent = x.message; }
+    await gh(path, { method: "PUT", body: { message: (kind === "monthly" ? "Monthly " : "E-Paper ") + key, content, ...(old && old.sha ? { sha: old.sha } : {}) } });
+    msg.className = "msg";
+    $(id("file")).value = ""; $(id("fname")).textContent = "PDF file ఎంచుకోండి";
+    $(id("done")).innerHTML = `<h3>✓ ${esc(niceKey(kind, key))} upload అయింది</h3>
+      <div class="small">1–2 నిమిషాల్లో site లోకి వస్తుంది. పాఠకులకు ఇంకా కనిపించదు. ఇప్పుడు <b>Map</b> చేసి, తర్వాత <b>Publish</b> నొక్కండి.</div>
+      <div class="ep-link"><a class="btn red" href="/mapper.html?key=${esc(key)}">✏ Map చేయండి</a><button class="btn pubbtn" data-pub="${esc(key)}">🚀 Publish</button><a class="btn" href="${esc(paperLink(kind, key))}" target="_blank">👁 Preview</a></div>`;
+    $(id("done")).classList.add("show");
+    loadPapers(kind);
+  } catch (x) { showMsg(msg, x.message); }
+  finally { $(id("go")).disabled = false; $(id("bar")).style.display = "none"; }
 }
-$("listBtn").onclick = loadPapers;
-$("pl").onclick = async e => {
-  const b = e.target.closest("[data-pdel]"); if (!b) return;
-  if (!confirm(b.dataset.pdel + " పత్రికను site నుండి తీసేయాలా?")) return;
-  try { await gh("public/epaper/papers/" + b.dataset.pdel, { method: "DELETE", body: { message: "Delete " + b.dataset.pdel, sha: b.dataset.sha } }); loadPapers(); }
-  catch (x) { alert(x.message); }
-};
+
+async function loadPapers(kind){
+  const K = KINDS[kind], id = x => kind + "_" + x, list = $(id("list")), lmsg = $(id("lmsg"));
+  if (!GH.repo || !GH.token){ list.innerHTML = '<div class="ep-empty">E-Paper tab కింద GitHub కనెక్షన్ Save చేశాక ఇక్కడ జాబితా వస్తుంది.</div>'; return; }
+  list.innerHTML = '<div class="ep-empty">లోడ్ అవుతోంది…</div>';
+  try {
+    const [files, pub] = await Promise.all([gh(K.dir, { allow404: true }), api("/api/editions?kind=" + kind)]);
+    PUB[kind] = {}; (pub.keys || []).forEach(k => PUB[kind][k] = 1);
+    PAPERS[kind] = (files || []).filter(x => x.type === "file" && K.re.test(x.name)).map(x => ({ key: x.name.replace(".pdf", ""), size: x.size, sha: x.sha }))
+      .sort((a, b) => sortK(b.key).localeCompare(sortK(a.key)));
+    renderPapers(kind);
+  } catch (x) { list.innerHTML = ""; showMsg(lmsg, x.message); }
+}
+function renderPapers(kind){
+  const K = KINDS[kind], list = $(kind + "_list"), items = PAPERS[kind] || [];
+  if (!items.length){ list.innerHTML = `<div class="ep-empty">ఇంకా ${K.unit}లు upload కాలేదు.</div>`; return; }
+  list.innerHTML = items.map(x => {
+    const p = x.key.split("-"), pub = !!PUB[kind][x.key];
+    const cal = kind === "monthly" ? `<div class="ep-cal"><div class="m">నెల</div><div class="d">${+p[0]}</div><div class="y">${p[1]}</div></div>`
+                                   : `<div class="ep-cal"><div class="m">${TMON[+p[1] - 1]}</div><div class="d">${+p[0]}</div><div class="y">${p[2]}</div></div>`;
+    return `<div class="ep-item ${pub ? "pub" : "draft"}">${cal}
+      <div class="ep-info"><div class="t">${esc(niceKey(kind, x.key))}</div>
+        <div class="s"><span class="pill ${pub ? "good" : "warn"}">${pub ? "🟢 Published" : "🟡 Publish కాలేదు"}</span> &nbsp;${(x.size / 1048576).toFixed(1)} MB</div></div>
+      <div class="ep-acts">
+        <a class="btn sm" href="${esc(paperLink(kind, x.key))}" target="_blank">👁 చూడండి</a>
+        <a class="btn sm" href="/mapper.html?key=${esc(x.key)}">✏ Map</a>
+        ${pub ? `<button class="btn sm" data-copy="${esc(x.key)}">🔗 Link copy</button><button class="btn sm wa" data-wa="${esc(x.key)}">WhatsApp</button><button class="btn sm" data-unpub="${esc(x.key)}">⏸ Unpublish</button>`
+              : `<button class="btn sm pubbtn" data-pub="${esc(x.key)}">🚀 Publish</button>`}
+        <button class="btn sm" data-pdel="${esc(x.key)}" data-sha="${esc(x.sha)}">🗑</button>
+      </div></div>`;
+  }).join("");
+}
+function copyText(t){
+  const ok = () => alert("Link copy అయింది ✓\n\n" + t + "\n\nWhatsApp లేదా ఎక్కడైనా paste చేయండి.");
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => prompt("ఈ link copy చేసుకోండి:", t));
+  else prompt("ఈ link copy చేసుకోండి:", t);
+}
+async function listClick(kind, e){
+  const K = KINDS[kind], b = e.target.closest("[data-pub],[data-unpub],[data-copy],[data-wa],[data-pdel]"); if (!b) return;
+  try {
+    if (b.dataset.copy) return copyText(paperLink(kind, b.dataset.copy));
+    if (b.dataset.wa) return window.open("https://wa.me/?text=" + encodeURIComponent(shareMsg(kind, b.dataset.wa)), "_blank");
+    if (b.dataset.pub){
+      const k = b.dataset.pub;
+      if (!confirm(niceKey(kind, k) + " ను Publish చేయాలా?\n\nవార్తల Map పూర్తి చేశారా? Publish చేయగానే అందరికీ కనిపిస్తుంది.")) return;
+      b.disabled = true;
+      await api("/api/editions", { method: "PUT", body: { kind, key: k, published: true } });
+      PUB[kind][k] = 1; renderPapers(kind);
+      const link = paperLink(kind, k), d = $(kind + "_done");
+      d.innerHTML = `<h3>🚀 ${esc(niceKey(kind, k))} Publish అయింది</h3>
+        <div class="small">ఈ link ను WhatsApp లేదా ఎక్కడైనా paste చేస్తే నేరుగా ఈ ${K.unit} తెరుచుకుంటుంది:</div>
+        <div class="ep-link"><input readonly value="${esc(link)}" onclick="this.select()"><button class="btn navy" data-copy="${esc(k)}">🔗 Link copy</button><button class="btn wa" data-wa="${esc(k)}">WhatsApp లో పంపండి</button></div>`;
+      d.classList.add("show"); d.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (b.dataset.unpub){
+      const k = b.dataset.unpub;
+      if (!confirm(niceKey(kind, k) + " ను పాఠకులకు కనిపించకుండా ఆపాలా? (file తీసేయదు, తర్వాత మళ్ళీ Publish చేయవచ్చు)")) return;
+      await api("/api/editions", { method: "PUT", body: { kind, key: k, published: false } });
+      delete PUB[kind][k]; renderPapers(kind); return;
+    }
+    if (b.dataset.pdel){
+      const k = b.dataset.pdel;
+      if (!confirm(niceKey(kind, k) + " ను site నుండి పూర్తిగా తీసేయాలా?")) return;
+      await api("/api/editions", { method: "PUT", body: { kind, key: k, published: false } });
+      await gh(K.dir + "/" + k + ".pdf", { method: "DELETE", body: { message: "Delete " + k, sha: b.dataset.sha } });
+      delete PUB[kind][k]; loadPapers(kind);
+    }
+  } catch (x) { alert(x.message); b.disabled = false; }
+}
+const shown = {};
+function showPapers(kind){
+  if (kind === "daily") $("t-epaper").appendChild($("ghCardWrap").firstElementChild || document.createElement("span"));
+  if (!shown[kind]) { shown[kind] = 1; loadPapers(kind); }
+}
 
 $("ghSave").onclick = async () => {
   const body = { gh_repo: $("ghRepo").value.trim() };
@@ -328,8 +459,8 @@ $("ghSave").onclick = async () => {
     await api("/api/settings", { method: "PUT", body });
     GH.repo = body.gh_repo; if (body.gh_token) GH.token = body.gh_token;
     $("ghToken").value = ""; $("ghToken").placeholder = GH.token ? "token save అయింది ✓ (మార్చాలంటే కొత్తది పెట్టండి)" : "github_pat_...";
-    await gh("public/epaper/papers", { allow404: true });
-    showMsg($("emsg"), "Save అయింది, GitHub కనెక్షన్ పనిచేస్తోంది ✓", true); loadPapers();
+    await gh("public/epaper", { allow404: true });
+    showMsg($("emsg"), "Save అయింది, GitHub కనెక్షన్ పనిచేస్తోంది ✓", true); loadPapers("daily"); if (shown.monthly) loadPapers("monthly");
   } catch (x) { showMsg($("emsg"), x.message); }
 };
 function setGH(st){
@@ -337,6 +468,7 @@ function setGH(st){
   $("ghRepo").value = GH.repo;
   $("ghToken").placeholder = GH.token ? "token save అయింది ✓ (మార్చాలంటే కొత్తది పెట్టండి)" : "github_pat_...";
 }
+buildPanel("daily"); buildPanel("monthly");
 
 /* ---------- settings ---------- */
 $("pBtn").onclick = async () => {
@@ -352,7 +484,6 @@ $("pBtn").onclick = async () => {
   await loadUsers();
   await loadSubs();
   setGH(await api("/api/settings"));
-  document.querySelector('[data-tab="epaper"]').addEventListener("click", () => loadPapers(), { once: true });
 })().catch(e => { if (e.message !== "Login అవ్వండి") alert(e.message); });
 </script>
 </body>

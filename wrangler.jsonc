@@ -8,7 +8,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/c/*"]
+    "run_worker_first": ["/api/*", "/c/*", "/epaper/papers/*", "/epaper/monthly/*", "/masapatrika", "/masapatrika/*"]
   },
   "d1_databases": [
     {

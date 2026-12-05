@@ -41,6 +41,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS article_maps (
       date TEXT NOT NULL, page INTEGER NOT NULL, boxes TEXT NOT NULL, updated_at TEXT,
       PRIMARY KEY (date, page))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS editions (
+      kind TEXT NOT NULL, key TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_at TEXT,
+      PRIMARY KEY (kind, key))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS ta_docs (
       coll TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT,
       PRIMARY KEY (coll, id))`),
@@ -105,6 +108,12 @@ function cleanSubscriber(body) {
   return s;
 }
 
+/* ---------- పత్రికల గుర్తులు: దినపత్రిక DD-MM-YYYY, మాసపత్రిక MM-YYYY ---------- */
+const DAILY_RE = /^\d{2}-\d{2}-\d{4}$/, MONTHLY_RE = /^\d{2}-\d{4}$/;
+const validKey = k => DAILY_RE.test(k) || MONTHLY_RE.test(k);
+const kindOf = k => DAILY_RE.test(k) ? "daily" : MONTHLY_RE.test(k) ? "monthly" : null;
+const sortKey = k => { const p = k.split("-"); return p.length === 3 ? p[2] + p[1] + p[0] : p[1] + p[0]; };
+
 /* ---------- API ---------- */
 async function handleApi(req, env, url) {
   const db = env.DB;
@@ -140,7 +149,7 @@ async function handleApi(req, env, url) {
     const buf = new Uint8Array(await req.arrayBuffer());
     if (buf.length < 2000 || buf.length > 1400000 || buf[0] !== 0xFF || buf[1] !== 0xD8) return err("Image సరిగా లేదు");
     const date = url.searchParams.get("date") || "", page = parseInt(url.searchParams.get("page"), 10) || 1;
-    if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) return err("తేదీ సరిగా లేదు");
+    if (!validKey(date)) return err("తేదీ సరిగా లేదు");
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const id = randToken(6);
     await db.batch([
@@ -154,10 +163,18 @@ async function handleApi(req, env, url) {
   // e-paper వార్తల map - అందరికీ (login లేకుండా) చదవడానికి
   if (path === "/api/maps" && method === "GET") {
     const date = url.searchParams.get("date") || "";
-    if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) return err("తేదీ సరిగా లేదు");
+    if (!validKey(date)) return err("తేదీ సరిగా లేదు");
     const r = await db.prepare("SELECT page, boxes FROM article_maps WHERE date = ?").bind(date).all();
     const pages = {}; for (const x of r.results || []) { try { pages[x.page] = JSON.parse(x.boxes); } catch (e) {} }
     return json({ date, pages });
+  }
+
+  // Publish చేసిన పత్రికల జాబితా - అందరికీ
+  if (path === "/api/editions" && method === "GET") {
+    const kind = url.searchParams.get("kind") === "monthly" ? "monthly" : "daily";
+    const r = await db.prepare("SELECT key FROM editions WHERE kind = ? AND published = 1").bind(kind).all();
+    const keys = (r.results || []).map(x => x.key).filter(k => kindOf(k) === kind).sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
+    return json({ kind, keys });
   }
 
   if (path === "/api/login" && method === "POST") {
@@ -303,19 +320,35 @@ async function handleApi(req, env, url) {
   if (path === "/api/maps" && method === "PUT") {
     const b = await readJson(req);
     const date = cleanStr(b.date), page = parseInt(b.page, 10);
-    if (!/^\d{2}-\d{2}-\d{4}$/.test(date) || !(page >= 1 && page <= 200)) return err("తేదీ / పేజీ సరిగా లేదు");
+    if (!validKey(date) || !(page >= 1 && page <= 200)) return err("తేదీ / పేజీ సరిగా లేదు");
     if (!Array.isArray(b.boxes) || b.boxes.length > 80) return err("డబ్బాలు సరిగా లేవు");
     const n = v => Math.max(0, Math.min(1, Math.round(Number(v) * 10000) / 10000));
     const boxes = [];
     for (const x of b.boxes) {
       const o = { l: n(x.l), t: n(x.t), r: n(x.r), b: n(x.b) };
       if ([o.l, o.t, o.r, o.b].some(v => Number.isNaN(v)) || o.r - o.l < 0.01 || o.b - o.t < 0.01) continue;
+      if (typeof x.id === "string" && /^[a-z0-9]{4,10}$/.test(x.id)) o.id = x.id;
+      // కొనసాగింపు: ఈ వార్త మిగతా భాగం వేరే పేజీలో ఏ డబ్బాలో ఉందో
+      if (o.id && x.cont && typeof x.cont.id === "string" && /^[a-z0-9]{4,10}$/.test(x.cont.id)) {
+        const cp = parseInt(x.cont.p, 10);
+        if (cp >= 1 && cp <= 200 && cp !== page) o.cont = { p: cp, id: x.cont.id };
+      }
       boxes.push(o);
     }
     if (!boxes.length) await db.prepare("DELETE FROM article_maps WHERE date = ? AND page = ?").bind(date, page).run();
     else await db.prepare("INSERT INTO article_maps (date, page, boxes, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(date, page) DO UPDATE SET boxes = excluded.boxes, updated_at = excluded.updated_at")
       .bind(date, page, JSON.stringify(boxes), now()).run();
     return json({ ok: true, saved: boxes.length });
+  }
+
+  // Publish / Unpublish (admin)
+  if (path === "/api/editions" && method === "PUT") {
+    const b = await readJson(req);
+    const key = cleanStr(b.key), kind = kindOf(key);
+    if (!kind || (b.kind && b.kind !== kind)) return err("తేదీ సరిగా లేదు");
+    if (b.published) await db.prepare("INSERT INTO editions (kind, key, published, published_at) VALUES (?, ?, 1, ?) ON CONFLICT(kind, key) DO UPDATE SET published = 1, published_at = excluded.published_at").bind(kind, key, now()).run();
+    else await db.prepare("DELETE FROM editions WHERE kind = ? AND key = ?").bind(kind, key).run();
+    return json({ ok: true, kind, key, published: !!b.published });
   }
 
   /* ---- TA register (admin మాత్రమే): data అంతా D1 ta_docs లో ---- */
@@ -379,8 +412,9 @@ async function handleClip(req, env, url) {
     return new Response(out, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
   }
   const img = url.origin + "/c/" + row.id + ".jpg";
-  const full = url.origin + "/epaper/?date=" + encodeURIComponent(row.date) + "&page=" + row.page;
-  const title = "తెలంగాణ సురక్ష ఈ-పేపర్ - " + row.date;
+  const monthly = MONTHLY_RE.test(row.date);
+  const full = url.origin + (monthly ? "/masapatrika/" : "/epaper/") + "?date=" + encodeURIComponent(row.date) + "&page=" + row.page;
+  const title = (monthly ? "తెలంగాణ సురక్ష మాసపత్రిక - " : "తెలంగాణ సురక్ష ఈ-పేపర్ - ") + row.date;
   const html = `<!DOCTYPE html><html lang="te"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(title)}</title>
 <meta property="og:type" content="article"><meta property="og:site_name" content="తెలంగాణ సురక్ష">
@@ -406,6 +440,33 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       try { return await handleApi(req, env, url); }
       catch (e) { return err(e && e.message === "bad content type" ? "Bad request" : "Server లో సమస్య: " + (e && e.message || e), e && e.message === "bad content type" ? 400 : 500); }
+    }
+    // PDF లు: Publish చేసినవి అందరికీ, Publish కానివి Admin కి మాత్రమే
+    const pm = url.pathname.match(/^\/epaper\/(papers|monthly)\/(\d{2}-\d{2}-\d{4}|\d{2}-\d{4})\.pdf$/);
+    if (pm) {
+      try {
+        const kind = pm[1] === "papers" ? "daily" : "monthly";
+        if (kindOf(pm[2]) !== kind || !env.DB) return notFound(req, env, url);
+        await ensureSchema(env.DB);
+        const pub = await env.DB.prepare("SELECT 1 AS ok FROM editions WHERE kind = ? AND key = ? AND published = 1").bind(kind, pm[2]).first();
+        if (!pub) {
+          const me = await currentUser(req, env.DB);
+          if (!me || me.role !== "admin") return notFound(req, env, url);
+        }
+        const r = await env.ASSETS.fetch(req);
+        const h = new Headers(r.headers); h.set("cache-control", pub ? "public, max-age=300" : "private, no-store");
+        return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+      } catch (e) { return new Response("Server error", { status: 500 }); }
+    }
+    if (url.pathname.startsWith("/epaper/papers/") || url.pathname.startsWith("/epaper/monthly/")) return notFound(req, env, url);
+    // మాసపత్రిక: అదే e-paper పేజీ, నెలల వారీగా
+    if (url.pathname === "/masapatrika") return Response.redirect(url.origin + "/masapatrika/" + url.search, 301);
+    if (url.pathname === "/masapatrika/" || url.pathname === "/masapatrika/index.html") {
+      const r = await env.ASSETS.fetch(new Request(new URL("/epaper/", url), { headers: req.headers }));
+      if (!r.ok) return r;
+      let html = await r.text();
+      html = html.replace("<head>", '<head>\n<base href="/epaper/"><script>window.EP_KIND="monthly";</script>');
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     }
     return env.ASSETS.fetch(req);
   },

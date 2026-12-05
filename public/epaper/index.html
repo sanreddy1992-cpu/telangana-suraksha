@@ -253,8 +253,10 @@ import { textRegions, refineEdges as refineE } from "./detect.js";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "./lib/pdf.worker.min.js";
 
 /* ===== అమరికలు ===== */
-const LOOKBACK_DAYS = 60;       // జాబితాలో ఇన్ని రోజులు; పాతవి "పాత పత్రిక" calendar తో
-const PAPER_DIR = "papers/";    // PDF లు ఉండే folder - పేరు: DD-MM-YYYY.pdf
+const KIND = window.EP_KIND === "monthly" ? "monthly" : "daily";   // /masapatrika/ = మాసపత్రిక
+const MONTHLY = KIND === "monthly";
+const PAPER_DIR = MONTHLY ? "monthly/" : "papers/";    // PDF లు: papers/DD-MM-YYYY.pdf, monthly/MM-YYYY.pdf
+const PAPER_NAME = MONTHLY ? "సురక్ష మాసపత్రిక" : "సురక్ష ఈ-పేపర్";
 
 const MONTHS = ["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జూలై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"];
 const DAYS = ["ఆదివారం","సోమవారం","మంగళవారం","బుధవారం","గురువారం","శుక్రవారం","శనివారం"];
@@ -271,8 +273,10 @@ let pageCanvas = null, curPage = null, curText = null, MAPS = {};
 
 const pad2 = n => String(n).padStart(2, "0");
 const toKey = d => pad2(d.getDate()) + "-" + pad2(d.getMonth() + 1) + "-" + d.getFullYear();
-const keyToDate = k => { const p = k.split("-"); return new Date(+p[2], +p[1] - 1, +p[0]); };
-const teluguDate = k => { const d = keyToDate(k); return DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); };
+const keyToDate = k => { const p = k.split("-"); return p.length === 2 ? new Date(+p[1], +p[0] - 1, 1) : new Date(+p[2], +p[1] - 1, +p[0]); };
+const teluguDate = k => { const d = keyToDate(k); return MONTHLY ? MONTHS[d.getMonth()] + " " + d.getFullYear() : DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); };
+const KEY_RE = MONTHLY ? /^\d{2}-\d{4}$/ : /^\d{2}-\d{2}-\d{4}$/;
+let PREVIEW = {};      // Admin మాత్రమే చూస్తున్న (ఇంకా Publish కాని) పత్రికలు
 const pdfUrl = k => PAPER_DIR + k + ".pdf";
 
 async function exists(k){
@@ -282,22 +286,18 @@ async function exists(k){
   } catch(e){ return false; }
 }
 
+// Admin "Publish" నొక్కిన పత్రికలు మాత్రమే
 async function findEditions(){
-  const keys = [], today = new Date();
-  for (let i = -1; i < LOOKBACK_DAYS; i++){ const d = new Date(today); d.setDate(d.getDate() - i); keys.push(toKey(d)); }
-  const found = [];
-  for (let i = 0; i < keys.length; i += 30){
-    const part = keys.slice(i, i + 30);
-    const ok = await Promise.all(part.map(exists));
-    part.forEach((k, j) => { if (ok[j]) found.push(k); });
-    if (i === 0 && found.length) { EDS = found.slice(); } // మొదటి వరుసలోనే దొరికితే వెంటనే చూపించు
-  }
-  return found;
+  try {
+    const r = await fetch("/api/editions?kind=" + KIND, { cache: "no-store" });
+    const d = await r.json();
+    return Array.isArray(d.keys) ? d.keys : [];
+  } catch(e){ return []; }
 }
 
 function buildDates(){
   const sel = $("datePick"); sel.innerHTML = "";
-  EDS.forEach((k, i) => { const o = document.createElement("option"); o.value = i; o.textContent = k; sel.appendChild(o); });
+  EDS.forEach((k, i) => { const o = document.createElement("option"); o.value = i; o.textContent = (MONTHLY ? teluguDate(k) : k) + (PREVIEW[k] ? " (Preview)" : ""); sel.appendChild(o); });
   sel.value = edIdx;
 }
 
@@ -323,10 +323,10 @@ async function openEdition(i, page){
   edIdx = i; pgIdx = page || 0;
   const k = EDS[edIdx], token = ++loadToken;
   $("datePick").value = edIdx;
-  $("edDate").textContent = teluguDate(k);
+  $("edDate").textContent = teluguDate(k) + (PREVIEW[k] ? "  ·  ఇంకా Publish కాలేదు (Admin preview)" : "");
   $("prevEd").disabled = edIdx >= EDS.length - 1;
   $("nextEd").disabled = edIdx === 0;
-  $("dlPdf").href = pdfUrl(k); $("dlPdf").setAttribute("download", "Suraksha_" + k + ".pdf");
+  $("dlPdf").href = pdfUrl(k); $("dlPdf").setAttribute("download", (MONTHLY ? "Suraksha_Monthly_" : "Suraksha_") + k + ".pdf");
   $("thumbs").innerHTML = "";
   $("pageWrap").innerHTML = '<div class="msg">పత్రిక లోడ్ అవుతోంది…</div>';
   setLoading(true);
@@ -611,6 +611,10 @@ async function selectArticleAt(clientX, clientY){
     const hit = mapped.filter(m => fx >= m.l && fx <= m.r && fy >= m.t && fy <= m.b).sort((a, c) => (a.r - a.l) * (a.b - a.t) - (c.r - c.l) * (c.b - c.t));
     if (hit.length) mb = { ...hit[0] };
   }
+  if (mb && direct){
+    const parts = articleParts(EDS[edIdx], pgIdx + 1, mb);
+    if (parts.length > 1){ setLoading(true); try { await doCrop(parts); } finally { setLoading(false); } return; }
+  }
   const b = mb || (await detectByText(fx, fy)) || detectArticle(fx, fy) || { l: Math.max(0, fx - 0.12), r: Math.min(1, fx + 0.12), t: Math.max(0, fy - 0.08), b: Math.min(1, fy + 0.08) };
   if (direct){
     rect = { x: b.l, y: b.t, w: b.r - b.l, h: b.b - b.t };
@@ -643,6 +647,7 @@ async function selectArticleAt(clientX, clientY){
 /* ===== crop పైన: ఆ రోజు పత్రిక 1వ పేజీ పైభాగం (logo + పక్క panels + తేదీ పట్టీ) ===== */
 const HEAD = {};
 async function getHeader(){
+  if (MONTHLY) return null;      // మాసపత్రిక 1వ పేజీ cover కాబట్టి పైన logo మాత్రమే
   const k = EDS[edIdx]; if (k in HEAD) return HEAD[k];
   try {
     const page = await pdf.getPage(1);
@@ -671,13 +676,56 @@ async function getHeader(){
   } catch(e){ return (HEAD[k] = null); }
 }
 
-async function doCrop(){
-  const im = pageCanvas; if (!rect || !im) return;
+/* "మిగతా 2వ పేజీలో" ఉన్న వార్తలు: Admin Map లో కలిపిన డబ్బాల వరుస (మొదటి భాగం నుండి చివరి వరకు) */
+function articleParts(k, page, box){
+  const pages = MAPS[k] || {}, find = (p, id) => (pages[p] || []).find(x => x.id === id);
+  let cur = { page, box }, guard = 0;
+  // వెనక్కి: ఈ డబ్బాను కొనసాగింపుగా చూపే డబ్బా ఉంటే అదే మొదటి భాగం
+  while (cur.box.id && guard++ < 6){
+    let prev = null;
+    for (const p of Object.keys(pages)) { const x = (pages[p] || []).find(b => b.cont && b.cont.p === cur.page && b.cont.id === cur.box.id); if (x) { prev = { page: +p, box: x }; break; } }
+    if (!prev || prev.page === page && prev.box.id === box.id) break;
+    cur = prev;
+  }
+  const out = [cur], seen = { [cur.page + "/" + cur.box.id]: 1 };
+  while (cur.box.cont && out.length < 6){
+    const nx = find(cur.box.cont.p, cur.box.cont.id); if (!nx) break;
+    const key = cur.box.cont.p + "/" + nx.id; if (seen[key]) break; seen[key] = 1;
+    cur = { page: cur.box.cont.p, box: nx }; out.push(cur);
+  }
+  return out;
+}
+const PAGE_IMG = {};
+async function pageImage(n){
+  if (n === pgIdx + 1 && pageCanvas) return pageCanvas;
+  const key = EDS[edIdx] + "/" + n + "/" + pageCanvas.width;
+  if (PAGE_IMG[key]) return PAGE_IMG[key];
+  const page = await pdf.getPage(n), vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: pageCanvas.width / vp0.width });
+  const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+  Object.keys(PAGE_IMG).forEach(x => delete PAGE_IMG[x]);   // memory కోసం ఒక్కటే ఉంచుతాం
+  return (PAGE_IMG[key] = cv);
+}
+
+async function doCrop(parts){
+  if (!pageCanvas) return;
+  if (!parts){ if (!rect) return; parts = [{ page: pgIdx + 1, box: { l: rect.x, t: rect.y, r: rect.x + rect.w, b: rect.y + rect.h } }]; }
   const head = await getHeader();
-  const k = EDS[edIdx], W = im.width, H = im.height;
-  const sx = Math.round(rect.x * W), sy = Math.round(rect.y * H), sw = Math.max(1, Math.round(rect.w * W)), sh = Math.max(1, Math.round(rect.h * H));
+  const k = EDS[edIdx];
+  // ప్రతి భాగాన్ని దాని పేజీ నుండి కత్తిరించు
+  const cuts = [];
+  for (const pt of parts){
+    const im = await pageImage(pt.page), W = im.width, H = im.height, b = pt.box;
+    const sx = Math.round(b.l * W), sy = Math.round(b.t * H), sw = Math.max(1, Math.round((b.r - b.l) * W)), sh = Math.max(1, Math.round((b.b - b.t) * H));
+    const c1 = document.createElement("canvas"); c1.width = sw; c1.height = sh;
+    c1.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    cuts.push({ c: c1, page: pt.page });
+  }
+  const sw = Math.max(...cuts.map(x => x.c.width));
   const OW = Math.max(sw, 760);
   const band = Math.max(46, Math.round(OW * 0.055)), pad = Math.round(band * 0.35);
+  const sep = cuts.length > 1 ? Math.round(band * 0.6) : 0;
+  const sh = cuts.reduce((a, x) => a + x.c.height, 0) + sep * (cuts.length - 1);
   const hasLogo = !head && LOGO.complete && LOGO.naturalWidth > 0;
   const lw = Math.round(OW * 0.62), lh = hasLogo ? Math.round(lw * LOGO.naturalHeight / LOGO.naturalWidth) : 0;
   const hh = head ? Math.round(OW * head.height / head.width) : 0;
@@ -690,11 +738,27 @@ async function doCrop(){
     g.drawImage(LOGO, Math.round((OW - lw) / 2), pad, lw, lh);
     const t = Math.max(3, Math.round(pad * 0.25)); g.fillStyle = "#3b3f8f"; g.fillRect(0, top - t, OW, t);
   }
-  g.drawImage(im, sx, sy, sw, sh, Math.round((OW - sw) / 2), top, sw, sh);
+  let y = top;
+  cuts.forEach((x, i) => {
+    if (i){   // భాగాల మధ్య: "కొనసాగింపు - పేజీ N"
+      const my = y + sep / 2;
+      g.strokeStyle = "#9aa3b2"; g.lineWidth = 2; g.setLineDash([10, 8]);
+      g.beginPath(); g.moveTo(pad, my); g.lineTo(OW - pad, my); g.stroke(); g.setLineDash([]);
+      const txt = "కొనసాగింపు · పేజీ " + x.page;
+      g.font = "bold " + Math.round(sep * 0.5) + "px Mandali, 'Noto Sans Telugu', sans-serif";
+      const tw = g.measureText(txt).width + pad;
+      g.fillStyle = "#fff"; g.fillRect((OW - tw) / 2, my - sep * 0.4, tw, sep * 0.8);
+      g.fillStyle = "#555"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, OW / 2, my);
+      y += sep;
+    }
+    g.drawImage(x.c, Math.round((OW - x.c.width) / 2), y);
+    y += x.c.height;
+  });
+  const pagesTxt = [...new Set(cuts.map(x => x.page))].join(", ");
   const by = top + sh + pad;
   g.fillStyle = "#b3121c"; g.fillRect(0, by, OW, band);
   g.fillStyle = "#fff"; g.textBaseline = "middle";
-  const leftTxt = teluguDate(k) + "  |  పేజీ " + (pgIdx + 1);
+  const leftTxt = teluguDate(k) + "  |  పేజీ " + pagesTxt;
   let fs = Math.round(band * 0.42);
   do {
     g.font = "bold " + fs + "px Mandali, 'Noto Sans Telugu', sans-serif";
@@ -703,11 +767,11 @@ async function doCrop(){
   } while (fs > 10);
   g.textAlign = "left"; g.fillText(leftTxt, pad, by + band / 2);
   g.textAlign = "right"; g.fillText(SITE, OW - pad, by + band / 2);
-  lastName = "Suraksha_" + k + "_P" + (pgIdx + 1) + "_" + Date.now().toString().slice(-4) + ".jpg";
+  lastName = (MONTHLY ? "Suraksha_Monthly_" : "Suraksha_") + k + "_P" + cuts[0].page + "_" + Date.now().toString().slice(-4) + ".jpg";
   c.toBlob(b => {
     if (!b){ alert("కట్ చేయడం కుదరలేదు."); return; }
     lastBlob = b; lastClip = null;
-    clipPromise = uploadClip(b, EDS[edIdx], pgIdx + 1);
+    clipPromise = uploadClip(b, EDS[edIdx], cuts[0].page, c);
     const url = URL.createObjectURL(b);
     $("cropImg").src = url; $("mDownload").href = url; $("mDownload").setAttribute("download", lastName);
     $("cropModal").classList.add("show");
@@ -716,8 +780,16 @@ async function doCrop(){
 }
 /* ===== crop image ను site లో దాచి, share link తయారు (WhatsApp / Facebook లో image preview) ===== */
 let lastClip = null, clipPromise = null;
-async function uploadClip(blob, date, page){
+const toJpeg = (cv, q) => new Promise(res => cv.toBlob(res, "image/jpeg", q));
+async function uploadClip(blob, date, page, cv){
   try {
+    // రెండు పేజీల వార్త పెద్దగా ఉంటే: share link కోసం కొంచెం చిన్నది చేసి పంపుతాం (మీకు వచ్చే image మారదు)
+    for (let tries = 0; cv && blob && blob.size > 1300000 && tries < 5; tries++){
+      const sc = tries < 2 ? 1 : 0.8, c2 = document.createElement("canvas");
+      c2.width = Math.round(cv.width * sc); c2.height = Math.round(cv.height * sc);
+      c2.getContext("2d").drawImage(cv, 0, 0, c2.width, c2.height);
+      cv = c2; blob = await toJpeg(cv, tries ? 0.7 : 0.8);
+    }
     const r = await fetch("/api/clips?date=" + encodeURIComponent(date) + "&page=" + page, { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
     if (!r.ok) return null;
     const d = await r.json();
@@ -746,7 +818,7 @@ function shareTo(kind, text, url, win, body){
     else prompt("ఈ link copy చేసుకోండి:", url);
   }
 }
-const shareText = () => "సురక్ష ఈ-పేపర్ " + EDS[edIdx] + " - పేజీ " + (pgIdx + 1);
+const shareText = () => PAPER_NAME + " " + (MONTHLY ? teluguDate(EDS[edIdx]) : EDS[edIdx]) + " - పేజీ " + (pgIdx + 1);
 function buildShareButtons(box, withImage){
   let h = "";
   if (withImage) h += `<button class="sh nt" data-sh="img"><span class="bi">📤</span>Image Share చేయండి</button>`;
@@ -790,7 +862,7 @@ function shareCrop(){
 }
 $("cropBtn").onclick = $("cropBtnTop").onclick = () => setCropping(!cropping);
 $("cropCancel").onclick = () => setCropping(false);
-$("cropOk").onclick = doCrop;
+$("cropOk").onclick = () => doCrop();
 $("mClose").onclick = () => $("cropModal").classList.remove("show");
 $("cropModal").onclick = e => { if (e.target === $("cropModal")) $("cropModal").classList.remove("show"); };
 
@@ -805,12 +877,8 @@ $("anyDate").closest("label").onclick = e => { const inp = $("anyDate"); if (e.t
 $("anyDate").onchange = async () => {
   const v = $("anyDate").value; if (!v) return;
   const p = v.split("-"), k = p[2] + "-" + p[1] + "-" + p[0];
-  let i = EDS.indexOf(k);
-  if (i < 0){
-    setLoading(true); const ok = await exists(k); setLoading(false);
-    if (!ok){ alert(k + " తేదీ పత్రిక అందుబాటులో లేదు."); return; }
-    EDS.push(k); EDS.sort((a, b) => keyToDate(b) - keyToDate(a)); buildDates(); i = EDS.indexOf(k);
-  }
+  const i = EDS.indexOf(k);
+  if (i < 0){ alert(k + " తేదీ పత్రిక అందుబాటులో లేదు."); return; }
   openEdition(i);
 };
 document.addEventListener("keydown", e => { if (e.target.tagName === "SELECT") return; if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); });
@@ -823,6 +891,13 @@ $("viewer").addEventListener("touchend", e => {
 });
 
 /* ===== మొదలు ===== */
+if (MONTHLY){
+  document.title = "సురక్ష మాసపత్రిక | Suraksha Monthly";
+  $("prevEd").title = "Previous Month"; $("nextEd").title = "Next Month";
+  $("anyDate").closest("label").style.display = "none";      // నెలలన్నీ జాబితాలోనే ఉంటాయి
+  $("datePick").setAttribute("aria-label", "నెల ఎంచుకోండి");
+  document.querySelector("footer").firstChild.textContent = "© సురక్ష మాసపత్రిక · అన్ని హక్కులు రిజర్వ్ చేయబడ్డాయి";
+}
 (async function start(){
   if (location.protocol === "file:"){
     $("pageWrap").innerHTML = '<div class="msg">ఈ site ను internet లో (మీ domain / Cloudflare link) తెరవండి. కంప్యూటర్‌లో file నేరుగా తెరిస్తే పనిచేయదు.</div>';
@@ -830,10 +905,11 @@ $("viewer").addEventListener("touchend", e => {
   }
   const q = new URLSearchParams(location.search), wantDate = q.get("date"), wantPage = Math.max(0, (parseInt(q.get("page"), 10) || 1) - 1);
   EDS = await findEditions();
-  if (wantDate && /^\d{2}-\d{2}-\d{4}$/.test(wantDate) && !EDS.includes(wantDate) && await exists(wantDate)){
-    EDS.push(wantDate); EDS.sort((a, b) => keyToDate(b) - keyToDate(a));
+  // Admin preview: Publish కాని పత్రిక (Admin login ఉంటేనే PDF తెరుచుకుంటుంది)
+  if (wantDate && KEY_RE.test(wantDate) && !EDS.includes(wantDate) && await exists(wantDate)){
+    PREVIEW[wantDate] = 1; EDS.push(wantDate); EDS.sort((a, b) => keyToDate(b) - keyToDate(a));
   }
-  if (!EDS.length){ $("pageWrap").innerHTML = '<div class="msg">ఇంకా ఏ పత్రికా అప్‌లోడ్ కాలేదు.</div>'; $("edDate").textContent = ""; return; }
+  if (!EDS.length){ $("pageWrap").innerHTML = '<div class="msg">ఇంకా ఏ ' + (MONTHLY ? "మాసపత్రికా" : "పత్రికా") + ' Publish కాలేదు.</div>'; $("edDate").textContent = ""; return; }
   const i = wantDate ? Math.max(0, EDS.indexOf(wantDate)) : 0;
   buildDates();
   openEdition(i, wantDate && EDS[i] === wantDate ? wantPage : 0);

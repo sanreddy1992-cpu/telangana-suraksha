@@ -37,7 +37,8 @@ header.mast{background:#fff}
 .btn.navy:hover{background:var(--navy-dark);color:#fff}
 .btn.sm{height:32px;padding:0 12px;font-size:14px}
 .btn.light{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.35);color:#fff}
-.btn.light:hover{background:rgba(255,255,255,.25);color:#fff}
+.btn.light:hover{background:#fff;border-color:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.btn.light:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 label.f{display:flex;flex-direction:column;gap:5px;font-size:15px;font-weight:bold;color:#33353d}
 label.f .req{color:var(--red)}
@@ -92,3 +93,21 @@ table.t tr:hover td{background:#fafbfd}
   .lc .ad{color:#44464f;font-size:15px;margin:4px 0 8px;line-height:1.5}
 }
 footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 34px}
+
+/* ---------- Appearance themes (Admin → Settings → Appearance; saved on this device) ---------- */
+html[data-theme="ocean"]{--navy:#0b4f6c;--navy-dark:#083a50;--red:#0e9aa7;--red-dark:#0b7a84;--bg:#eaf3f6}
+html[data-theme="forest"]{--navy:#1f5f3f;--navy-dark:#164530;--red:#d97706;--red-dark:#b45309;--bg:#edf3ee}
+html[data-theme="royal"]{--navy:#4b2a8a;--navy-dark:#36206a;--red:#d6336c;--red-dark:#a61e4d;--bg:#f1eef8}
+html[data-theme="maroon"]{--navy:#7a1f2b;--navy-dark:#5a1520;--red:#c9a227;--red-dark:#a6841c;--bg:#f6efe9}
+html[data-theme="slate"]{--navy:#334155;--navy-dark:#1e293b;--red:#2563eb;--red-dark:#1d4ed8;--bg:#eef1f5}
+html[data-theme="dark"]{--navy:#3b4bb0;--navy-dark:#26307a;--red:#ff5a6e;--red-dark:#e0475a;--ink:#e6ebf3;--muted:#9aa6b8;--bg:#0f141c;--card:#18202c;--line:#2a3443;color-scheme:dark}
+html[data-theme="dark"] header.mast{background:#18202c}
+html[data-theme="dark"] .btn:not(.red):not(.green):not(.navy):not(.light):not(.pubbtn):not(.wa){background:#202a38;color:var(--ink)}
+html[data-theme="dark"] input.in,html[data-theme="dark"] select.in,html[data-theme="dark"] textarea.in{background:#121821;color:var(--ink)}
+html[data-theme="dark"] table.t th,html[data-theme="dark"] .tabs{background:#141b25}
+html[data-theme="dark"] table.t tr:hover td{background:#1d2633}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.theme{border:2px solid var(--line);border-radius:14px;background:var(--card);padding:10px;cursor:pointer;text-align:left;color:var(--ink);font-weight:bold;transition:transform .12s,border-color .12s,box-shadow .12s}
+.theme:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.theme[aria-pressed="true"]{border-color:var(--navy);box-shadow:0 0 0 3px color-mix(in srgb,var(--navy) 25%,transparent)}
+.theme .sw{display:block;height:46px;border-radius:9px;margin-bottom:8px;border:1px solid rgba(0,0,0,.08)}

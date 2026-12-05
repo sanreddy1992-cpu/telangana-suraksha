@@ -1,3 +1,5 @@
+// Appearance theme (chosen in Admin → Settings), saved on this device
+(function(){ try { var t = localStorage.getItem("suraksha-theme"); if (t && t !== "classic") document.documentElement.setAttribute("data-theme", t); } catch(e){} })();
 // అన్ని పేజీలు వాడే సహాయకాలు
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

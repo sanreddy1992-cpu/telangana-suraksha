@@ -11,7 +11,7 @@
     if (body !== undefined) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body); }
     return fetch(url, o).then(function (r) {
       if (r.status === 401) { goLogin(); throw new Error('login'); }
-      if (r.status === 403) { alert('You do not have Roll Call access. Ask the Admin.'); location.href = '/'; throw new Error('access'); }
+      if (r.status === 403) { alert('You do not have Statement access. Ask the Admin.'); location.href = '/'; throw new Error('access'); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     });
@@ -89,9 +89,14 @@
   };
   api.ready = Promise.all([fetchAll(), req('GET', '/api/me')]).then(function (r) {
     api.data = docs['rollcall/state'] || null; api.me = r[1].user;
-    // header link: Admin page for the admin, home for a Roll Call user
-    var a = document.getElementById('rcAdmin');
-    if (a && api.me && api.me.role !== 'admin'){ a.textContent = api.me.username + ' · Logout'; a.href = '#'; a.onclick = function (e) { e.preventDefault(); fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }).finally(function () { location.href = '/'; }); }; }
+    // header buttons: Home, Admin (admin only), Logout
+    var nav = document.getElementById('topNav');
+    if (nav && api.me){
+      nav.hidden = false;
+      document.getElementById('topWho').textContent = api.me.role === 'admin' ? 'Admin · ' + api.me.username : api.me.username;
+      document.getElementById('rcAdmin').hidden = api.me.role !== 'admin';
+      document.getElementById('rcLogout').onclick = function () { fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }).finally(function () { location.href = '/'; }); };
+    }
   });
   window.RC_SITE = api;
 })();

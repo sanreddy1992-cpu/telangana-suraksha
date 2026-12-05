@@ -311,7 +311,7 @@ async function handleApi(req, env, url) {
   /* --- admin మాత్రమే --- */
   /* ---- Roll Call: Admin + users given "Roll Call access". TA register itself stays Admin only. ---- */
   if (path === "/api/rc" || path.startsWith("/api/rc/")) {
-    if (!isAdmin && !me.rollcall) return err("No Roll Call access", 403);
+    if (!isAdmin && !me.rollcall) return err("No Statement access", 403);
     if (path === "/api/rc" && method === "GET") {
       const r = await db.prepare("SELECT coll, id, data FROM ta_docs WHERE (coll = 'rollcall' AND id = 'state') OR (coll = 'store' AND id = 'members') OR (coll = 'entries' AND id LIKE 'rc!_%' ESCAPE '!')").all();
       const out = { state: null, members: [], ta: {} };

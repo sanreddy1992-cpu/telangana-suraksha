@@ -73,7 +73,7 @@
     <button class="tab" data-tab="monthly">📘 Monthly</button>
     <button class="tab" data-tab="settings">Settings</button>
     <a class="tab" href="/ta/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">📋 TA Register</a>
-    <a class="tab" href="/rollcall/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">🪖 Roll Call</a>
+    <a class="tab" href="/rollcall/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">🗒 Statement</a>
   </div>
 
   <!-- చిరునామాలు -->
@@ -111,13 +111,13 @@
         <label class="f"><span>User ID <span class="req">*</span></span><input class="in" id="uName" autocapitalize="none" placeholder="e.g. nalgonda"></label>
         <label class="f"><span>Password <span class="req">*</span></span><div class="row" style="flex-wrap:nowrap"><input class="in" id="uPass" autocomplete="off"><button class="btn sm" id="genBtn" type="button" title="Make a password">🎲</button></div></label>
       </div>
-      <label class="row" style="margin-top:12px;gap:8px;cursor:pointer;align-items:center"><input type="checkbox" id="uRc" style="width:20px;height:20px"> <b>🪖 Roll Call access</b> <span class="muted small">(Roll Call entries, Parade / Roll Call statements. The TA register stays Admin only. For a Roll Call-only user, leave District empty.)</span></label>
+      <label class="row" style="margin-top:12px;gap:8px;cursor:pointer;align-items:center"><input type="checkbox" id="uRc" style="width:20px;height:20px"> <b>🗒 Statement access</b> <span class="muted small">(Leave / duty entries, Parade and Roll Call statements. The TA register stays Admin only. For a Statement-only user, leave District empty.)</span></label>
       <div class="msg" id="umsg"></div>
       <div class="row" style="margin-top:14px"><button class="btn green" id="uAdd">+ Add user</button><span class="muted small">User ID: small English letters and numbers only (no spaces)</span></div>
     </div>
     <div class="card">
       <h2>Users</h2>
-      <div class="tscroll"><table class="t"><thead><tr><th>District</th><th>User ID</th><th>Addresses</th><th>Roll Call</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+      <div class="tscroll"><table class="t"><thead><tr><th>District</th><th>User ID</th><th>Addresses</th><th>Statement</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
     </div>
   </section>
 
@@ -140,8 +140,13 @@
   <!-- settings -->
   <section id="t-settings" style="display:none">
     <div class="card" style="margin-bottom:16px">
+      <h2>🎨 Appearance</h2>
+      <p class="muted small">Choose a look for the Admin, Statement and user pages. Saved on this device.</p>
+      <div class="themes" id="themes"></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
       <h2>🗄 Automatic backups</h2>
-      <p class="muted small">Every change is saved in the site database at once. In addition, a full copy of all data — TA register, Roll Call / statements, addresses, e-paper maps and publish status — is kept automatically every 10 seconds while changes are made. Kept: the last 180 copies, one per hour for 7 days, one per day for 120 days.</p>
+      <p class="muted small">Every change is saved in the site database at once. In addition, a full copy of all data — TA register, Statement entries, addresses, e-paper maps and publish status — is kept automatically every 10 seconds while changes are made. Kept: the last 180 copies, one per hour for 7 days, one per day for 120 days.</p>
       <div class="row" style="margin:10px 0"><a class="btn navy" href="/api/backups/now">⬇ Download everything now</a><button class="btn" id="bkRef">↻ Refresh</button></div>
       <div class="msg" id="bkMsg"></div>
       <div class="tscroll" style="max-height:340px"><table class="t"><thead><tr><th>Time</th><th>Size</th><th></th></tr></thead><tbody id="bkList"></tbody></table></div>
@@ -269,7 +274,7 @@ $("uAdd").onclick = async () => {
   const body = { district: $("uDist").value, username: $("uName").value.trim().toLowerCase(), password: $("uPass").value, rollcall: $("uRc").checked };
   try {
     await api("/api/users", { method: "POST", body });
-    $("umsg").textContent = `Added ✓  User ID: ${body.username}  ·  Password: ${body.password}` + (body.rollcall ? "  ·  Roll Call access" : "") + (body.district ? `  (send these to ${body.district})` : "");
+    $("umsg").textContent = `Added ✓  User ID: ${body.username}  ·  Password: ${body.password}` + (body.rollcall ? "  ·  Statement access" : "") + (body.district ? `  (send these to ${body.district})` : "");
     $("umsg").className = "msg show good";
     $("uDist").value = $("uName").value = $("uPass").value = ""; $("uRc").checked = false;
     await loadUsers();
@@ -487,6 +492,24 @@ function setGH(st){
 buildPanel("daily"); buildPanel("monthly");
 
 /* ---------- settings ---------- */
+/* ---------- appearance ---------- */
+const THEMES = [["classic","Classic","#2f3a8f","#c8102e","#eef0f4"],["ocean","Ocean","#0b4f6c","#0e9aa7","#eaf3f6"],["forest","Forest","#1f5f3f","#d97706","#edf3ee"],
+  ["royal","Royal","#4b2a8a","#d6336c","#f1eef8"],["maroon","Maroon & Gold","#7a1f2b","#c9a227","#f6efe9"],["slate","Slate","#334155","#2563eb","#eef1f5"],["dark","Dark","#18202c","#ff5a6e","#0f141c"]];
+function curTheme(){ try { return localStorage.getItem("suraksha-theme") || "classic"; } catch(e){ return "classic"; } }
+function renderThemes(){
+  const c = curTheme();
+  $("themes").innerHTML = THEMES.map(([k, n, a, b, bg]) => `<button type="button" class="theme" data-theme-pick="${k}" aria-pressed="${c === k}">
+    <span class="sw" style="background:linear-gradient(135deg,${a} 0 55%,${b} 55% 70%,${bg} 70%)"></span>${n}${c === k ? " ✓" : ""}</button>`).join("");
+}
+$("themes").onclick = e => {
+  const b = e.target.closest("[data-theme-pick]"); if (!b) return;
+  const k = b.dataset.themePick;
+  try { localStorage.setItem("suraksha-theme", k); } catch(x){}
+  if (k === "classic") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", k);
+  renderThemes();
+};
+renderThemes();
+
 /* ---------- backups ---------- */
 async function loadBackups() {
   try {
@@ -500,7 +523,7 @@ $("bkRef").onclick = loadBackups;
 $("bkList").onclick = async e => {
   const b = e.target.closest("[data-restore]"); if (!b) return;
   const when = new Date(b.dataset.at).toLocaleString("en-IN");
-  if (!confirm("Restore the copy of " + when + "?\n\nTA register, Roll Call, addresses and e-paper maps will go back to that time. (The data of now is kept as a copy first.)")) return;
+  if (!confirm("Restore the copy of " + when + "?\n\nTA register, Statement entries, addresses and e-paper maps will go back to that time. (The data of now is kept as a copy first.)")) return;
   if (!confirm("Are you sure? This replaces the current data.")) return;
   try { await api("/api/backups/" + b.dataset.restore + "/restore", { method: "POST", body: {} }); showMsg($("bkMsg"), "Restored the copy of " + when + " ✓", true); loadBackups(); }
   catch (x) { showMsg($("bkMsg"), x.message); }

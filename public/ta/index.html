@@ -215,6 +215,9 @@ tfoot td{font-weight:700;background:var(--surface-2);border-top:1px solid var(--
 .btn.big{min-height:46px;font-size:16px;padding:10px 22px;width:100%}
 .top{background:var(--head,var(--accent));color:#fff;border-radius:var(--r);padding:14px 18px;box-shadow:0 2px 10px rgba(20,30,60,.12)}
 .top .eyebrow{color:#fff;opacity:.8}
+.tnav{display:flex;gap:8px;align-items:center}
+.tbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:14px;text-decoration:none;transition:background .15s,color .15s,box-shadow .15s}
+.tbtn:hover{background:#fff;color:var(--accent);border-color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .top .status{color:#fff;opacity:.85}
 .top .status.warn{color:#fff;opacity:1;font-weight:700}
 .monthnav select,.top .step{color:var(--ink)}
@@ -337,7 +340,7 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
 <div class="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">TA register &middot; <a href="/" style="color:inherit">🏠 Home</a> &middot; <a href="/admin.html" style="color:inherit">Admin</a></div>
+      <div class="eyebrow">TA register</div>
       <h1 id="unitName">Battalion</h1>
     </div>
     <div class="monthnav">
@@ -348,6 +351,7 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="status" id="saveStatus" aria-live="polite"></div>
+    <nav class="tnav"><a class="tbtn" href="/">🏠 Home</a><a class="tbtn" href="/admin.html">Admin</a></nav>
   </header>
 
   <nav class="tabs" role="tablist" id="tabs">

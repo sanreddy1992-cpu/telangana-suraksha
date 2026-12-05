@@ -112,12 +112,15 @@
         <label class="f"><span>Password <span class="req">*</span></span><div class="row" style="flex-wrap:nowrap"><input class="in" id="uPass" autocomplete="off"><button class="btn sm" id="genBtn" type="button" title="Make a password">🎲</button></div></label>
       </div>
       <label class="row" style="margin-top:12px;gap:8px;cursor:pointer;align-items:center"><input type="checkbox" id="uRc" style="width:20px;height:20px"> <b>🗒 Statement access</b> <span class="muted small">(Leave / duty entries, Parade and Roll Call statements. The TA register stays Admin only. For a Statement-only user, leave District empty.)</span></label>
+      <div class="row" id="uRcLockRow" style="margin-top:8px;gap:10px;align-items:center;display:none"><b>Statement settings:</b>
+        <label style="cursor:pointer"><input type="radio" name="uRcLock" value="0" checked> 🔓 Open (user can change)</label>
+        <label style="cursor:pointer"><input type="radio" name="uRcLock" value="1"> 🔒 Locked (needs the settings password)</label></div>
       <div class="msg" id="umsg"></div>
       <div class="row" style="margin-top:14px"><button class="btn green" id="uAdd">+ Add user</button><span class="muted small">User ID: small English letters and numbers only (no spaces)</span></div>
     </div>
     <div class="card">
       <h2>Users</h2>
-      <div class="tscroll"><table class="t"><thead><tr><th>District</th><th>User ID</th><th>Addresses</th><th>Statement</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+      <div class="tscroll"><table class="t"><thead><tr><th>District</th><th>User ID</th><th>Addresses</th><th>Statement</th><th>Settings</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
     </div>
   </section>
 
@@ -143,6 +146,15 @@
       <h2>🎨 Appearance</h2>
       <p class="muted small">Choose a look for the Admin, Statement and user pages. Saved on this device.</p>
       <div class="themes" id="themes"></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>🔒 Statement settings password</h2>
+      <p class="muted small">Users whose Statement settings are <b>Locked</b> (Users tab) can open Statement → Settings only after typing this password. The Admin password also works. <span id="rlState"></span></p>
+      <div class="row" style="margin-top:10px;gap:10px;align-items:flex-end">
+        <label class="f" style="flex:0 1 260px"><span>New settings password</span><input class="in" type="password" id="rlPass" autocomplete="new-password" placeholder="at least 4 characters"></label>
+        <button class="btn navy" id="rlSave">Save password</button><button class="btn" id="rlClear">Remove (Admin password only)</button>
+      </div>
+      <div class="msg" id="rlMsg"></div>
     </div>
     <div class="card" style="margin-bottom:16px">
       <h2>🗄 Automatic backups</h2>
@@ -259,9 +271,10 @@ $("lblBtn").onclick = () => { const l = filtered(); if (!l.length) return alert(
 async function loadUsers() {
   users = (await api("/api/users")).items;
   $("ub").innerHTML = users.map(u => u.role === "admin"
-    ? `<tr><td><b>Admin</b></td><td>${esc(u.username)}</td><td></td><td>✓</td><td><span class="pill good">Admin</span></td><td></td></tr>`
+    ? `<tr><td><b>Admin</b></td><td>${esc(u.username)}</td><td></td><td>✓</td><td>🔓 Open</td><td><span class="pill good">Admin</span></td><td></td></tr>`
     : `<tr><td><b>${esc(u.district || "—")}</b></td><td>${esc(u.username)}</td><td>${u.district ? esc(u.entries) : ""}</td>
        <td><label style="cursor:pointer;white-space:nowrap"><input type="checkbox" data-rc="${u.id}" ${u.rollcall ? "checked" : ""}> Access</label></td>
+       <td>${u.rollcall ? `<button class="btn sm ${u.rc_lock ? "navy" : ""}" data-lock="${u.id}" title="Click to ${u.rc_lock ? "open" : "lock"}">${u.rc_lock ? "🔒 Locked" : "🔓 Open"}</button>` : ""}</td>
        <td><span class="pill ${u.active ? "good" : "bad"}">${u.active ? "Active" : "Disabled"}</span></td>
        <td style="white-space:nowrap"><button class="btn sm" data-pw="${u.id}">Change password</button>
        <button class="btn sm" data-act="${u.id}">${u.active ? "Disable" : "Enable"}</button>
@@ -271,23 +284,26 @@ async function loadUsers() {
 function genPass() { const c = "abcdefghjkmnpqrstuvwxyz23456789"; const a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map(x => c[x % c.length]).join(""); }
 $("genBtn").onclick = () => { $("uPass").value = genPass(); };
 $("uAdd").onclick = async () => {
-  const body = { district: $("uDist").value, username: $("uName").value.trim().toLowerCase(), password: $("uPass").value, rollcall: $("uRc").checked };
+  const lk = document.querySelector('input[name="uRcLock"]:checked');
+  const body = { district: $("uDist").value, username: $("uName").value.trim().toLowerCase(), password: $("uPass").value, rollcall: $("uRc").checked, rc_lock: $("uRc").checked && !!lk && lk.value === "1" };
   try {
     await api("/api/users", { method: "POST", body });
-    $("umsg").textContent = `Added ✓  User ID: ${body.username}  ·  Password: ${body.password}` + (body.rollcall ? "  ·  Statement access" : "") + (body.district ? `  (send these to ${body.district})` : "");
+    $("umsg").textContent = `Added ✓  User ID: ${body.username}  ·  Password: ${body.password}` + (body.rollcall ? "  ·  Statement access" + (body.rc_lock ? " (settings locked)" : "") : "") + (body.district ? `  (send these to ${body.district})` : "");
     $("umsg").className = "msg show good";
-    $("uDist").value = $("uName").value = $("uPass").value = ""; $("uRc").checked = false;
+    $("uDist").value = $("uName").value = $("uPass").value = ""; $("uRc").checked = false; $("uRcLockRow").style.display = "none";
     await loadUsers();
   } catch (x) { showMsg($("umsg"), x.message); }
 };
+$("uRc").onchange = () => { $("uRcLockRow").style.display = $("uRc").checked ? "flex" : "none"; };
 $("ub").onchange = async e => {
   const c = e.target.closest("[data-rc]"); if (!c) return;
   try { await api("/api/users/" + c.dataset.rc, { method: "PUT", body: { rollcall: c.checked } }); await loadUsers(); }
   catch (x) { alert(x.message); c.checked = !c.checked; }
 };
 $("ub").onclick = async e => {
-  const pw = e.target.closest("[data-pw]"), act = e.target.closest("[data-act]"), del = e.target.closest("[data-udel]");
+  const pw = e.target.closest("[data-pw]"), act = e.target.closest("[data-act]"), del = e.target.closest("[data-udel]"), lock = e.target.closest("[data-lock]");
   try {
+    if (lock) { const u = users.find(x => x.id == lock.dataset.lock); await api("/api/users/" + u.id, { method: "PUT", body: { rc_lock: !u.rc_lock } }); await loadUsers(); return; }
     if (pw) {
       const u = users.find(x => x.id == pw.dataset.pw); const np = prompt("New password for " + u.username + " (at least 6):", genPass());
       if (np) { await api("/api/users/" + u.id, { method: "PUT", body: { password: np } }); alert("Changed. New password: " + np); }
@@ -536,6 +552,14 @@ $("themes").onclick = e => {
   renderThemes();
 };
 renderThemes();
+
+/* ---------- Statement settings password ---------- */
+async function loadRl(){ try { const r = await api("/api/rc-lock-pass"); $("rlState").textContent = r.set ? "A settings password is set ✓" : "No settings password yet — only the Admin password opens locked settings."; } catch(e){} }
+$("rlSave").onclick = async () => { const v = $("rlPass").value; if (v.length < 4) return showMsg($("rlMsg"), "At least 4 characters");
+  try { await api("/api/rc-lock-pass", { method: "PUT", body: { password: v } }); $("rlPass").value = ""; $("rlMsg").textContent = "Saved ✓"; $("rlMsg").className = "msg show good"; loadRl(); } catch (x) { showMsg($("rlMsg"), x.message); } };
+$("rlClear").onclick = async () => { if (!confirm("Remove the settings password? Then only the Admin password opens locked settings.")) return;
+  try { await api("/api/rc-lock-pass", { method: "PUT", body: { password: "" } }); $("rlMsg").textContent = "Removed ✓"; $("rlMsg").className = "msg show good"; loadRl(); } catch (x) { showMsg($("rlMsg"), x.message); } };
+loadRl();
 
 /* ---------- backups ---------- */
 async function loadBackups() {

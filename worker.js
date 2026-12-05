@@ -51,6 +51,8 @@ async function ensureSchema(db) {
       PRIMARY KEY (coll, id))`),
   ]);
   try { await db.prepare("ALTER TABLE users ADD COLUMN rollcall INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
+  try { await db.prepare("ALTER TABLE users ADD COLUMN rc_lock INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
+  try { await db.prepare("ALTER TABLE sessions ADD COLUMN rc_unlocked INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
   schemaReady = true;
 }
 
@@ -85,12 +87,13 @@ const sessionCookie = (token, maxAge) => `sid=${token}; HttpOnly; Secure; SameSi
 async function currentUser(req, db) {
   const token = getCookie(req, "sid");
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const row = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, s.expires
+  const row = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.rc_lock, s.expires, s.rc_unlocked, s.token
       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`).bind(token).first();
   if (!row || !row.active || row.expires < Date.now()) return null;
   return row;
 }
-const publicUser = u => ({ id: u.id, username: u.username, display_name: u.display_name, district: u.district, role: u.role, rollcall: u.role === "admin" || !!u.rollcall });
+const publicUser = u => ({ id: u.id, username: u.username, display_name: u.display_name, district: u.district, role: u.role, rollcall: u.role === "admin" || !!u.rollcall,
+  settingsLocked: u.role !== "admin" && !!u.rc_lock, settingsUnlocked: u.role === "admin" || !u.rc_lock || !!u.rc_unlocked });
 
 async function readJson(req) {
   const ct = req.headers.get("content-type") || "";
@@ -171,7 +174,7 @@ function scheduleBackup(db) {
     .catch(() => { bkPending = null; });
   return bkPending;
 }
-const BK_PATHS = /^\/api\/(subscribers|rc|maps|editions|ta\/doc)(\/|$)/;
+const BK_PATHS = /^\/api\/(subscribers|rc\/(state|ta)|maps|editions|ta\/doc)(\/|$)/;
 
 /* ---------- API ---------- */
 async function handleApi(req, env, url) {
@@ -342,6 +345,32 @@ async function handleApi(req, env, url) {
       }
       return json(out);
     }
+    // Settings lock: a locked user opens Statement → Settings only with the settings password (or an admin password)
+    if (path === "/api/rc/unlock" && method === "POST") {
+      const ip = "unlock:" + (req.headers.get("cf-connecting-ip") || "x");
+      const f = await db.prepare("SELECT count, until FROM login_fail WHERE ip = ?").bind(ip).first();
+      if (f && f.until > Date.now()) return err("Too many wrong passwords. Try again after 10 minutes.", 429);
+      const b = await readJson(req), pw = String(b.password || "");
+      let ok = false;
+      const st = await db.prepare("SELECT value FROM settings WHERE key = 'rc_lock_pass'").first();
+      if (st && st.value) { const [salt, hash] = st.value.split(":"); ok = safeEqual(await hashPassword(pw, salt), hash); }
+      if (!ok) {
+        const admins = await db.prepare("SELECT pass_hash, salt FROM users WHERE role = 'admin' AND active = 1").all();
+        for (const a of admins.results || []) if (safeEqual(await hashPassword(pw, a.salt), a.pass_hash)) { ok = true; break; }
+      }
+      if (!ok) {
+        const n = (f ? f.count : 0) + 1;
+        await db.prepare("INSERT INTO login_fail (ip, count, until) VALUES (?, ?, ?) ON CONFLICT(ip) DO UPDATE SET count = excluded.count, until = excluded.until").bind(ip, n, n >= 5 ? Date.now() + 600000 : 0).run();
+        return err("Wrong password", 403);
+      }
+      await db.prepare("DELETE FROM login_fail WHERE ip = ?").bind(ip).run();
+      await db.prepare("UPDATE sessions SET rc_unlocked = 1 WHERE token = ?").bind(me.token).run();
+      return json({ ok: true });
+    }
+    if (path === "/api/rc/lock" && method === "POST") {
+      await db.prepare("UPDATE sessions SET rc_unlocked = 0 WHERE token = ?").bind(me.token).run();
+      return json({ ok: true });
+    }
     if (path === "/api/rc/state" && method === "PUT") {
       const ct = req.headers.get("content-type") || "";
       if (!ct.includes("application/json")) return err("bad content type");
@@ -349,6 +378,11 @@ async function handleApi(req, env, url) {
       if (text.length > 900000) return err("Data is too large", 413);
       let obj; try { obj = JSON.parse(text); } catch (e) { return err("JSON is not valid"); }
       if (!obj || typeof obj !== "object" || !Array.isArray(obj.members)) return err("JSON is not valid");
+      if (!isAdmin && me.rc_lock && !me.rc_unlocked) {
+        // settings are locked for this user: keep the saved settings, leave/duty types and teams as they are
+        const old = await db.prepare("SELECT data FROM ta_docs WHERE coll = 'rollcall' AND id = 'state'").first();
+        if (old) { const o = JSON.parse(old.data); ["settings", "types", "teams"].forEach(k => { if (o[k] !== undefined) obj[k] = o[k]; }); }
+      }
       await db.prepare("INSERT INTO ta_docs (coll, id, data, updated_at) VALUES ('rollcall', 'state', ?, ?) ON CONFLICT(coll, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(JSON.stringify(obj), now()).run();
       return json({ ok: true });
     }
@@ -371,8 +405,20 @@ async function handleApi(req, env, url) {
 
   if (!isAdmin) return err("Not allowed", 403);
 
+  if (path === "/api/rc-lock-pass" && method === "GET") {
+    const st = await db.prepare("SELECT value FROM settings WHERE key = 'rc_lock_pass'").first();
+    return json({ set: !!(st && st.value) });
+  }
+  if (path === "/api/rc-lock-pass" && method === "PUT") {
+    const b = await readJson(req), pw = String(b.password || "");
+    if (!pw) { await db.prepare("DELETE FROM settings WHERE key = 'rc_lock_pass'").run(); return json({ ok: true, set: false }); }
+    if (pw.length < 4) return err("Settings password: at least 4 characters");
+    const salt = randToken(16);
+    await db.prepare("INSERT INTO settings (key, value) VALUES ('rc_lock_pass', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(salt + ":" + await hashPassword(pw, salt)).run();
+    return json({ ok: true, set: true });
+  }
   if (path === "/api/users" && method === "GET") {
-    const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.created_at,
+    const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.rc_lock, u.created_at,
         (SELECT COUNT(*) FROM subscribers s WHERE s.district = u.district) AS entries
         FROM users u ORDER BY u.role, u.district, u.username`).all();
     return json({ items: r.results || [] });
@@ -387,8 +433,8 @@ async function handleApi(req, env, url) {
     const ex = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
     if (ex) return err("This User ID already exists");
     const salt = randToken(16);
-    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at, rollcall) VALUES (?, ?, ?, 'user', ?, ?, 1, ?, ?)")
-      .bind(username, display || district || username, district, await hashPassword(password, salt), salt, now(), rc).run();
+    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at, rollcall, rc_lock) VALUES (?, ?, ?, 'user', ?, ?, 1, ?, ?, ?)")
+      .bind(username, display || district || username, district, await hashPassword(password, salt), salt, now(), rc, rc && b.rc_lock ? 1 : 0).run();
     return json({ ok: true });
   }
   m = path.match(/^\/api\/users\/(\d+)$/);
@@ -408,6 +454,10 @@ async function handleApi(req, env, url) {
       }
       if (b.rollcall !== undefined && u.role !== "admin") {
         await db.prepare("UPDATE users SET rollcall = ? WHERE id = ?").bind(b.rollcall ? 1 : 0, id).run();
+      }
+      if (b.rc_lock !== undefined && u.role !== "admin") {
+        await db.batch([db.prepare("UPDATE users SET rc_lock = ? WHERE id = ?").bind(b.rc_lock ? 1 : 0, id),
+          db.prepare("UPDATE sessions SET rc_unlocked = 0 WHERE user_id = ?").bind(id)]);
       }
       if (b.active !== undefined && u.role !== "admin") {
         await db.prepare("UPDATE users SET active = ? WHERE id = ?").bind(b.active ? 1 : 0, id).run();

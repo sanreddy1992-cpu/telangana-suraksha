@@ -152,6 +152,25 @@ async function backupNow(db, forceNew) {
       AND id NOT IN (SELECT MAX(id) FROM backups WHERE ts > ? GROUP BY substr(at, 1, 10))`).bind(t - 7 * 864e5, t - 120 * 864e5).run();
   return r.meta && r.meta.last_row_id;
 }
+// Publish status: ఒకే isolate లో 60s cache (ప్రతి PDF chunk కి D1 అడగకుండా)
+const PUB_CACHE = new Map();
+async function isPublished(db, kind, key) {
+  const k = kind + "/" + key, c = PUB_CACHE.get(k);
+  if (c && Date.now() - c.t < 60000) return c.pub;
+  const r = await db.prepare("SELECT 1 AS ok FROM editions WHERE kind = ? AND key = ? AND published = 1").bind(kind, key).first();
+  PUB_CACHE.set(k, { pub: !!r, t: Date.now() });
+  return !!r;
+}
+// Backup: ఒకటికి మించి writes వస్తే ఒక్క backup మాత్రమే (10s లో ఒకసారి)
+let bkLast = 0, bkPending = null;
+function scheduleBackup(db) {
+  if (bkPending) return bkPending;
+  const wait = Math.max(1500, 10000 - (Date.now() - bkLast));
+  bkPending = new Promise(r => setTimeout(r, wait))
+    .then(() => { bkPending = null; bkLast = Date.now(); return backupNow(db); })
+    .catch(() => { bkPending = null; });
+  return bkPending;
+}
 const BK_PATHS = /^\/api\/(subscribers|rc|maps|editions|ta\/doc)(\/|$)/;
 
 /* ---------- API ---------- */
@@ -432,6 +451,7 @@ async function handleApi(req, env, url) {
     const b = await readJson(req);
     const key = cleanStr(b.key), kind = kindOf(key);
     if (!kind || (b.kind && b.kind !== kind)) return err("Date is not valid");
+    PUB_CACHE.delete(kind + "/" + key);
     if (b.published) await db.prepare("INSERT INTO editions (kind, key, published, published_at) VALUES (?, ?, 1, ?) ON CONFLICT(kind, key) DO UPDATE SET published = 1, published_at = excluded.published_at").bind(kind, key, now()).run();
     else await db.prepare("DELETE FROM editions WHERE kind = ? AND key = ?").bind(kind, key).run();
     return json({ ok: true, kind, key, published: !!b.published });
@@ -557,7 +577,7 @@ export default {
       try { res = await handleApi(req, env, url); }
       catch (e) { return err(e && e.message === "bad content type" ? "Bad request" : "Server problem: " + (e && e.message || e), e && e.message === "bad content type" ? 400 : 500); }
       if (res.ok && env.DB) {
-        const job = backupNow(env.DB).catch(() => {});
+        const job = scheduleBackup(env.DB);
         if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
       }
       return res;
@@ -576,13 +596,13 @@ export default {
         const kind = pm[1] === "papers" ? "daily" : "monthly";
         if (kindOf(pm[2]) !== kind || !env.DB) return notFound(req, env, url);
         await ensureSchema(env.DB);
-        const pub = await env.DB.prepare("SELECT 1 AS ok FROM editions WHERE kind = ? AND key = ? AND published = 1").bind(kind, pm[2]).first();
+        const pub = await isPublished(env.DB, kind, pm[2]);
         if (!pub) {
           const me = await currentUser(req, env.DB);
           if (!me || me.role !== "admin") return notFound(req, env, url);
         }
         const r = await env.ASSETS.fetch(req);
-        const h = new Headers(r.headers); h.set("cache-control", pub ? "public, max-age=300" : "private, no-store");
+        const h = new Headers(r.headers); h.set("cache-control", pub ? "public, max-age=900, stale-while-revalidate=86400" : "private, no-store");
         return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
       } catch (e) { return new Response("Server error", { status: 500 }); }
     }

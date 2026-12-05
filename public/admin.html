@@ -331,7 +331,7 @@ function buildPanel(kind){
       <div class="ep-steps"><span class="ep-step"><b>1</b>Upload</span><span class="ep-step"><b>2</b>✏ Map (crop boxes)</span><span class="ep-step"><b>3</b>🚀 Publish → Link</span></div>
       <div class="ep-up">
         <label class="f"><span>${K.label}</span><input class="in" type="${K.input}" id="${id("date")}" value="${val}"></label>
-        <label class="ep-drop" id="${id("drop")}"><span class="ic">📄</span><span style="min-width:0"><div class="nm" id="${id("fname")}">Choose a PDF file</div><div class="hn">Click here or drag the PDF here · up to 25 MB</div></span><input type="file" id="${id("file")}" accept="application/pdf,.pdf"></label>
+        <label class="ep-drop" id="${id("drop")}"><span class="ic">📄</span><span style="min-width:0"><div class="nm" id="${id("fname")}">Choose a PDF file</div><div class="hn">Click here or drag the PDF here · big PDFs are made lighter automatically</div></span><input type="file" id="${id("file")}" accept="application/pdf,.pdf"></label>
         <button class="btn green" id="${id("go")}">⬆ Upload</button>
       </div>
       <div class="ep-bar" id="${id("bar")}"><i></i></div>
@@ -370,6 +370,8 @@ async function gh(path, opts = {}){
   if (!r.ok) throw new Error("GitHub: " + (d.message || r.status));
   return d;
 }
+const loadScript = src => new Promise((res, rej) => { if (document.querySelector('script[src="' + src + '"]')) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s); });
+const bytesB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
 const fileB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("Could not read the file")); fr.readAsDataURL(f); });
 
 async function upload(kind){
@@ -378,18 +380,32 @@ async function upload(kind){
   if (!v) return showMsg(msg, "Choose the " + K.label.toLowerCase());
   if (!f) return showMsg(msg, "Choose a PDF file");
   if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return showMsg(msg, "PDF files only");
-  if (f.size > 25 * 1024 * 1024) return showMsg(msg, "The PDF must be under 25 MB (this one is " + (f.size / 1048576).toFixed(1) + " MB). Export from InDesign with Smallest File Size.");
+  if (f.size > 120 * 1024 * 1024) return showMsg(msg, "This PDF is too big (" + (f.size / 1048576).toFixed(1) + " MB).");
   const key = K.keyOf(v), path = K.dir + "/" + key + ".pdf";
   $(id("go")).disabled = true; $(id("bar")).style.display = "block"; $(id("done")).classList.remove("show");
   try {
     msg.textContent = "Uploading… please do not close this page"; msg.className = "msg show good";
     const old = await gh(path, { allow404: true });
     if (old && !confirm(niceKey(kind, key) + " already exists. Replace it with the new PDF?")) { msg.className = "msg"; return; }
-    const content = await fileB64(f);
+    // Make photos lighter (150 ppi) - text and fonts stay exactly the same
+    let content = null, sizeNote = "";
+    if (f.size > 1.5 * 1048576){
+      try {
+        msg.textContent = "Making the PDF lighter for the website… (text stays sharp)";
+        await loadScript("/epaper/lib/shrink.js");
+        const r = await window.SurakshaShrink.shrink(f, (i, n) => { msg.textContent = "Making the PDF lighter… photo " + i + " / " + n; });
+        if (r){ content = bytesB64(r.bytes); sizeNote = (f.size / 1048576).toFixed(1) + " MB → " + (r.bytes.length / 1048576).toFixed(1) + " MB"; }
+      } catch (e) { console.warn("shrink failed, uploading the original", e); }
+    }
+    if (!content){
+      if (f.size > 25 * 1024 * 1024) throw new Error("The PDF must be under 25 MB (this one is " + (f.size / 1048576).toFixed(1) + " MB). Export from InDesign with Smallest File Size.");
+      content = await fileB64(f);
+    } else if (content.length * 0.75 > 25 * 1024 * 1024) throw new Error("Even after making it lighter the PDF is over 25 MB. Export from InDesign with Smallest File Size.");
+    msg.textContent = "Uploading… please do not close this page";
     await gh(path, { method: "PUT", body: { message: (kind === "monthly" ? "Monthly " : "E-Paper ") + key, content, ...(old && old.sha ? { sha: old.sha } : {}) } });
     msg.className = "msg";
     $(id("file")).value = ""; $(id("fname")).textContent = "Choose a PDF file";
-    $(id("done")).innerHTML = `<h3>✓ ${esc(niceKey(kind, key))} uploaded</h3>
+    $(id("done")).innerHTML = `<h3>✓ ${esc(niceKey(kind, key))} uploaded${sizeNote ? ' <span class="small" style="font-weight:600;color:#15803d">· made lighter: ' + esc(sizeNote) + '</span>' : ''}</h3>
       <div class="small">It reaches the site in 1–2 minutes. Readers cannot see it yet. Now do the <b>Map</b>, then press <b>Publish</b>.</div>
       <div class="ep-link"><a class="btn red" href="/mapper.html?key=${esc(key)}">✏ Map it</a><button class="btn pubbtn" data-pub="${esc(key)}">🚀 Publish</button><a class="btn" href="${esc(paperLink(kind, key))}" target="_blank">👁 Preview</a></div>`;
     $(id("done")).classList.add("show");

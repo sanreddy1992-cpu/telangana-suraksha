@@ -47,8 +47,9 @@
 </style>
 </head>
 <body>
+<div id="adminNav" data-current="epaper" hidden style="padding:10px 10px 0"></div>
 <div class="bar2"><div class="bar2-in">
-  <a class="btn sm" href="/">🏠 Home</a> <a class="btn sm" href="/admin.html">← Admin</a> <button class="btn sm" type="button" onclick="logout()">Logout</button>
+  <a class="btn sm" href="/">🏠 Home</a> <a class="btn sm" href="/admin.html#epaper">← Admin</a> <button class="btn sm" type="button" onclick="logout()">Logout</button>
   <select class="in" id="kind"><option value="daily">Daily paper</option><option value="monthly">Monthly journal</option></select>
   <input class="in" type="date" id="date">
   <input class="in" type="month" id="month" style="display:none">
@@ -316,5 +317,6 @@ window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e
   await loadDate();
 })().catch(e => { if (e.message !== "Please log in") alert(e.message); });
 </script>
+<script src="/adminnav.js"></script>
 </body>
 </html>

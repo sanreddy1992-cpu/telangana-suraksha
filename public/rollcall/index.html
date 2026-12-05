@@ -226,6 +226,7 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
     <span class="stat" id="topStat"></span>
     <nav class="topnav" id="topNav" hidden><span class="who" id="topWho"></span><a class="tbtn" href="/">🏠 Home</a><a class="tbtn" id="rcAdmin" href="/admin.html" hidden>Admin</a><button class="tbtn" type="button" id="rcLogout">Logout</button></nav>
   </header>
+  <div id="adminNav" data-current="statement" hidden></div>
   <div class="warnbar" id="storeWarn" hidden>⚠ Data is not saved in this preview: entries will be lost when the page is closed. Download the file and open it in <b>Chrome</b>, or use Settings → Backup → <b>Save backup</b> after your work.</div>
   <div class="warnbar" id="abWarn" hidden>Automatic backup file is paused (the browser asks again after a restart). <button class="btn sm" type="button" id="abRe">Reconnect</button></div>
   <nav class="tabs" id="tabs">
@@ -1782,5 +1783,6 @@ else boot();
 })();
 
 </script>
+<script src="/adminnav.js"></script>
 </body>
 </html>

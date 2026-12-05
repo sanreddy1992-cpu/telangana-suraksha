@@ -66,15 +66,7 @@
 </header>
 
 <div class="wrap">
-  <div class="tabs">
-    <button class="tab on" data-tab="epaper">📰 E-Paper</button>
-    <button class="tab" data-tab="monthly">📘 Monthly Magazine</button>
-    <a class="tab" href="/rollcall/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">🗒 Statement</a>
-    <a class="tab" href="/ta/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">📋 TA Register</a>
-    <button class="tab" data-tab="subs">🏠 Addresses</button>
-    <button class="tab" data-tab="users">👥 Users</button>
-    <button class="tab" data-tab="settings">⚙ Settings</button>
-  </div>
+  <div id="adminNav" data-manual="1"></div>
 
   <!-- చిరునామాలు -->
   <section id="t-subs" style="display:none">
@@ -186,16 +178,24 @@
 <footer>© Telangana Suraksha · Admin</footer>
 
 <script src="/app.js"></script>
+<script src="/adminnav.js"></script>
 <script>
 let items = [], users = [], editId = null;
 
-/* tabs */
-document.querySelectorAll(".tab[data-tab]").forEach(t => t.onclick = () => {
-  document.querySelectorAll(".tab[data-tab]").forEach(x => x.classList.toggle("on", x === t));
-  ["subs", "users", "epaper", "monthly", "settings"].forEach(n => $("t-" + n).style.display = n === t.dataset.tab ? "" : "none");
-  if (t.dataset.tab === "users") loadUsers();
-  if (t.dataset.tab === "epaper" || t.dataset.tab === "monthly") showPapers(t.dataset.tab === "monthly" ? "monthly" : "daily");
-});
+/* tabs: the same admin menu as on the Statement and TA pages; #epaper, #users … in the address open that part */
+SurakshaAdminNav.build($("adminNav"), "epaper");
+const PANES = ["subs", "users", "epaper", "monthly", "settings"];
+function showPane(k){
+  if (PANES.indexOf(k) < 0) k = "epaper";
+  document.querySelectorAll("#adminNav [data-k]").forEach(a => { const on = a.dataset.k === k; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  PANES.forEach(n => $("t-" + n).style.display = n === k ? "" : "none");
+  if (k === "users") loadUsers();
+  if (k === "epaper" || k === "monthly") showPapers(k === "monthly" ? "monthly" : "daily");
+  if (k === "settings" && typeof loadBackups === "function") loadBackups();
+  if (location.hash !== "#" + k) history.replaceState(null, "", "#" + k);
+}
+$("adminNav").addEventListener("click", e => { const a = e.target.closest("a[data-k]"); if (!a || PANES.indexOf(a.dataset.k) < 0) return; e.preventDefault(); showPane(a.dataset.k); });
+window.addEventListener("hashchange", () => showPane(location.hash.slice(1)));
 
 /* ---------- చిరునామాలు ---------- */
 function districts() {
@@ -579,7 +579,7 @@ $("bkList").onclick = async e => {
   try { await api("/api/backups/" + b.dataset.restore + "/restore", { method: "POST", body: {} }); showMsg($("bkMsg"), "Restored the copy of " + when + " ✓", true); loadBackups(); }
   catch (x) { showMsg($("bkMsg"), x.message); }
 };
-document.querySelector('[data-tab="settings"]').addEventListener("click", loadBackups);
+
 $("pBtn").onclick = async () => {
   if ($("pNew").value !== $("pNew2").value) return showMsg($("pmsg"), "The two new passwords do not match");
   try { await api("/api/me/password", { method: "PUT", body: { old: $("pOld").value, new: $("pNew").value } }); showMsg($("pmsg"), "Password changed ✓", true); $("pOld").value = $("pNew").value = $("pNew2").value = ""; }
@@ -595,8 +595,8 @@ $("pBtn").onclick = async () => {
   setGH(await api("/api/settings"));
 })().catch(e => { if (e.message !== "Please log in") alert(e.message); });
 
-// E-Paper opens first
-(() => { const t = document.querySelector('.tab[data-tab="epaper"]'); if (t) t.click(); })();
+// open the part named in the address (#users …), else E-Paper
+showPane(location.hash.slice(1) || "epaper");
 </script>
 </body>
 </html>

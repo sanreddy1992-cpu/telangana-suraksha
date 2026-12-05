@@ -34,6 +34,16 @@
   .login .tabs{width:100%}
   .login .tab{flex:1}
   .login form{display:flex;flex-direction:column;gap:14px}
+  .hmast{max-width:1400px;display:grid;grid-template-columns:1fr minmax(0,560px) 1fr;align-items:center;gap:18px}
+  .hmast .logo{justify-self:center}
+  .hmast .badge{width:100%;max-width:330px;height:auto;display:block}
+  .hmast .bl{justify-self:end}
+  .hmast .br{justify-self:start}
+  @media (max-width:900px){
+    .hmast{grid-template-columns:1fr 1fr;gap:10px}
+    .hmast .logo{grid-column:1 / -1;grid-row:1}
+    .hmast .bl,.hmast .br{grid-row:2;justify-self:center;max-width:260px}
+  }
   .home{grid-template-columns:1fr}
   .topacts{display:flex;align-items:center;gap:8px}
   .topacts #topWho{font-weight:bold;opacity:.95;margin-right:2px}
@@ -61,7 +71,11 @@
 </svg>
 
 <header class="mast">
-  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a></div>
+  <div class="mast-inner hmast">
+    <img class="badge bl" src="/dgp.png" alt="ప్రధాన సంపాదకులు సి.వి.ఆనంద్, IPS, డైరెక్టర్ జనరల్ ఆఫ్ పోలీసు, తెలంగాణ">
+    <a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a>
+    <img class="badge br" src="/cp.png" alt="కార్యనిర్వాహక సంపాదకులు డా॥ యం.రమేష్, IPS, కమిషనర్ ఆఫ్ పోలీసు, సైబరాబాద్">
+  </div>
   <div class="infobar"><div class="infobar-inner"><span id="today"></span><span class="spacer"></span><span id="site" class="hidem"></span>
     <span class="topacts" id="topOut"><button class="btn sm light" type="button" id="openLogin">🔐 Login</button></span>
     <span class="topacts" id="topIn" style="display:none"><span id="topWho" class="hidem"></span><a class="btn sm light" id="topDash" href="#">Dashboard</a><button class="btn sm light" type="button" onclick="logout()">Logout</button></span>

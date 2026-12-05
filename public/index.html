@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>తెలంగాణ సురక్ష | Telangana Suraksha</title>
-<meta name="description" content="తెలంగాణ సురక్ష - పోలీసు తెలుగు దినపత్రిక. ఈ-పేపర్ చదవండి.">
-<meta property="og:title" content="తెలంగాణ సురక్ష - ఈ-పేపర్">
+<title>Telangana Suraksha</title>
+<meta name="description" content="Telangana Suraksha - Telugu police daily. Read the E-Paper.">
+<meta property="og:title" content="Telangana Suraksha - E-Paper">
 <meta property="og:image" content="/logo.jpg">
 <link rel="icon" href="/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +45,7 @@
 </svg>
 
 <header class="mast">
-  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="తెలంగాణ సురక్ష - పోలీసు తెలుగు దినపత్రిక"></a></div>
+  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a></div>
   <div class="infobar"><div class="infobar-inner"><span id="today"></span><span class="spacer"></span><span id="site"></span></div></div>
 </header>
 
@@ -67,7 +67,7 @@
     <div class="card login" id="loginCard">
       <h2><svg class="ic"><use href="#i-lock"/></svg>Login</h2>
       <div class="tabs" role="tablist">
-        <button class="tab on" data-role="user" type="button">జిల్లా User</button>
+        <button class="tab on" data-role="user" type="button">District User</button>
         <button class="tab" data-role="admin" type="button">Admin</button>
       </div>
       <form id="loginForm" autocomplete="on">
@@ -75,35 +75,35 @@
         <label class="f"><span>Password</span><input class="in" id="lp" type="password" autocomplete="current-password" required></label>
         <div class="msg" id="lmsg"></div>
         <button class="btn navy" type="submit" id="lbtn">Login</button>
-        <div class="muted small" id="lhelp">జిల్లా User ID, password కోసం admin ను సంప్రదించండి.</div>
+        <div class="muted small" id="lhelp">For a User ID and password, contact the admin.</div>
       </form>
     </div>
 
     <div class="card login" id="setupCard" style="display:none">
-      <h2><svg class="ic"><use href="#i-lock"/></svg>మొదటిసారి: Admin తయారీ</h2>
-      <p class="muted small">ఈ site కి ఇంకా admin లేరు. మీ Admin User ID, password పెట్టుకోండి. ఇది ఒక్కసారి మాత్రమే వస్తుంది.</p>
+      <h2><svg class="ic"><use href="#i-lock"/></svg>First time: create the Admin</h2>
+      <p class="muted small">This site has no admin yet. Set your Admin User ID and password. This appears only once.</p>
       <form id="setupForm">
-        <label class="f"><span>Admin User ID</span><input class="in" id="su" autocapitalize="none" placeholder="ఉదా: admin" required></label>
-        <label class="f"><span>Password (కనీసం 8 అక్షరాలు)</span><input class="in" id="sp" type="password" autocomplete="new-password" required></label>
-        <label class="f"><span>Password మళ్ళీ</span><input class="in" id="sp2" type="password" autocomplete="new-password" required></label>
+        <label class="f"><span>Admin User ID</span><input class="in" id="su" autocapitalize="none" placeholder="e.g. admin" required></label>
+        <label class="f"><span>Password (at least 8 characters)</span><input class="in" id="sp" type="password" autocomplete="new-password" required></label>
+        <label class="f"><span>Password again</span><input class="in" id="sp2" type="password" autocomplete="new-password" required></label>
         <div class="msg" id="smsg"></div>
-        <button class="btn red" type="submit">Admin తయారుచేయండి</button>
+        <button class="btn red" type="submit">Create Admin</button>
       </form>
     </div>
 
     <div class="card login" id="inCard" style="display:none">
-      <h2>మీరు login అయ్యారు</h2>
+      <h2>You are logged in</h2>
       <p id="inWho" class="muted"></p>
-      <div class="row"><a class="btn navy" id="inGo" href="#">Dashboard కి వెళ్ళండి</a><button class="btn" onclick="logout()">Logout</button></div>
+      <div class="row"><a class="btn navy" id="inGo" href="#">Go to Dashboard</a><button class="btn" onclick="logout()">Logout</button></div>
     </div>
   </div>
 </div>
-<footer>© తెలంగాణ సురక్ష - పోలీసు తెలుగు దినపత్రిక</footer>
+<footer>© Telangana Suraksha - Telugu police daily</footer>
 
 <script src="/app.js"></script>
 <script>
-const MONTHS = ["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జూలై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"];
-const DAYS = ["ఆదివారం","సోమవారం","మంగళవారం","బుధవారం","గురువారం","శుక్రవారం","శనివారం"];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const d = new Date();
 $("today").textContent = DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
 $("site").textContent = location.hostname.replace(/^www\./, "");
@@ -128,7 +128,7 @@ $("loginForm").onsubmit = async e => {
 };
 $("setupForm").onsubmit = async e => {
   e.preventDefault();
-  if ($("sp").value !== $("sp2").value) return showMsg($("smsg"), "రెండు passwords ఒకేలా లేవు");
+  if ($("sp").value !== $("sp2").value) return showMsg($("smsg"), "The two passwords do not match");
   try {
     await api("/api/setup", { method: "POST", body: { username: $("su").value, password: $("sp").value }, noRedirect: true });
     const r = await api("/api/login", { method: "POST", body: { username: $("su").value, password: $("sp").value }, noRedirect: true });
@@ -140,7 +140,7 @@ $("setupForm").onsubmit = async e => {
   try {
     const me = await api("/api/me", { noRedirect: true });
     $("loginCard").style.display = "none"; $("inCard").style.display = "";
-    $("inWho").textContent = me.user.role === "admin" ? "Admin: " + me.user.username : me.user.district + " జిల్లా: " + me.user.username;
+    $("inWho").textContent = me.user.role === "admin" ? "Admin: " + me.user.username : (me.user.district ? me.user.district + ": " : "User: ") + me.user.username;
     $("inGo").href = dash(me.user); return;
   } catch (e) {}
   try {

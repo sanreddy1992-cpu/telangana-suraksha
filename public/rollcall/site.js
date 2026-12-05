@@ -90,7 +90,7 @@
   api.ready = Promise.all([fetchAll(), req('GET', '/api/me')]).then(function (r) {
     api.data = docs['rollcall/state'] || null; api.me = r[1].user;
     // header link: Admin page for the admin, home for a Roll Call user
-    var a = document.querySelector('.top .sub a');
+    var a = document.getElementById('rcAdmin');
     if (a && api.me && api.me.role !== 'admin'){ a.textContent = api.me.username + ' · Logout'; a.href = '#'; a.onclick = function (e) { e.preventDefault(); fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }).finally(function () { location.href = '/'; }); }; }
   });
   window.RC_SITE = api;

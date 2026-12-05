@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin | తెలంగాణ సురక్ష</title>
+<title>Admin | Telangana Suraksha</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
@@ -56,9 +56,10 @@
 </head>
 <body>
 <header class="mast">
-  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="తెలంగాణ సురక్ష"></a></div>
+  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a></div>
   <div class="infobar"><div class="infobar-inner">
     <span class="who"><span id="who">Admin</span></span><span class="spacer"></span>
+    <a class="btn sm light" href="/">🏠 Home</a>
     <a class="btn sm light" href="/epaper/">E-Paper</a>
     <button class="btn sm light" onclick="logout()">Logout</button>
   </div></div>
@@ -66,10 +67,10 @@
 
 <div class="wrap">
   <div class="tabs">
-    <button class="tab on" data-tab="subs">చిరునామాలు</button>
-    <button class="tab" data-tab="users">జిల్లా Users</button>
+    <button class="tab on" data-tab="subs">Addresses</button>
+    <button class="tab" data-tab="users">Users</button>
     <button class="tab" data-tab="epaper">📰 E-Paper</button>
-    <button class="tab" data-tab="monthly">📘 మాసపత్రిక</button>
+    <button class="tab" data-tab="monthly">📘 Monthly</button>
     <button class="tab" data-tab="settings">Settings</button>
     <a class="tab" href="/ta/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">📋 TA Register</a>
     <a class="tab" href="/rollcall/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">🪖 Roll Call</a>
@@ -78,45 +79,45 @@
   <!-- చిరునామాలు -->
   <section id="t-subs">
     <div class="stats">
-      <div class="stat"><b id="sCount">0</b><span>మొత్తం చందాదారులు</span></div>
-      <div class="stat"><b id="sDist">0</b><span>జిల్లాలు</span></div>
-      <div class="stat"><b id="sCopies">0</b><span>మొత్తం కాపీలు</span></div>
-      <div class="stat"><b id="sExp">0</b><span>గడువు దగ్గర / ముగిసినవి</span></div>
+      <div class="stat"><b id="sCount">0</b><span>Total subscribers</span></div>
+      <div class="stat"><b id="sDist">0</b><span>Districts</span></div>
+      <div class="stat"><b id="sCopies">0</b><span>Total copies</span></div>
+      <div class="stat"><b id="sExp">0</b><span>Expiring / expired</span></div>
     </div>
     <div class="card">
       <div class="row" style="margin-bottom:12px">
-        <select class="in" id="fDist" style="width:auto;min-width:170px"><option value="">అన్ని జిల్లాలు</option></select>
-        <select class="in" id="fStat" style="width:auto"><option value="">అన్నీ</option><option value="warn">గడువు దగ్గర (30 రోజులు)</option><option value="bad">గడువు ముగిసినవి</option></select>
-        <input class="in" id="q" placeholder="పేరు / గ్రామం / ఫోన్ / PIN" style="flex:1;min-width:180px">
+        <select class="in" id="fDist" style="width:auto;min-width:170px"><option value="">All districts</option></select>
+        <select class="in" id="fStat" style="width:auto"><option value="">All</option><option value="warn">Expiring (30 days)</option><option value="bad">Expired</option></select>
+        <input class="in" id="q" placeholder="Name / village / phone / PIN" style="flex:1;min-width:180px">
       </div>
       <div class="row" style="margin-bottom:14px">
         <span class="muted small" id="shown"></span><span class="spacer"></span>
         <button class="btn" id="csvBtn">⬇ Excel</button>
         <button class="btn navy" id="lblBtn">🖨 Labels print</button>
-        <button class="btn green" id="addBtn">+ కొత్త చిరునామా</button>
+        <button class="btn green" id="addBtn">+ New address</button>
       </div>
-      <div class="tscroll cardify"><table class="t"><thead><tr><th>#</th><th>జిల్లా</th><th>పేరు</th><th>చిరునామా</th><th>ఫోన్</th><th>కాపీలు</th><th>చందా</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="tscroll cardify"><table class="t"><thead><tr><th>#</th><th>District</th><th>Name</th><th>Address</th><th>Phone</th><th>Copies</th><th>Subscription</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
       <div class="list-cards" id="lc"></div>
-      <p class="muted small" id="empty" style="display:none">చిరునామాలు లేవు.</p>
+      <p class="muted small" id="empty" style="display:none">No addresses.</p>
     </div>
   </section>
 
   <!-- users -->
   <section id="t-users" style="display:none">
     <div class="card" style="margin-bottom:16px">
-      <h2>కొత్త జిల్లా User</h2>
+      <h2>New user</h2>
       <div class="grid">
-        <label class="f"><span>జిల్లా పేరు <span class="req">*</span></span><input class="in" id="uDist" placeholder="ఉదా: నల్గొండ"></label>
-        <label class="f"><span>User ID <span class="req">*</span></span><input class="in" id="uName" autocapitalize="none" placeholder="ఉదా: nalgonda"></label>
-        <label class="f"><span>Password <span class="req">*</span></span><div class="row" style="flex-wrap:nowrap"><input class="in" id="uPass" autocomplete="off"><button class="btn sm" id="genBtn" type="button" title="Password తయారుచేయి">🎲</button></div></label>
+        <label class="f"><span>District</span><input class="in" id="uDist" placeholder="e.g. Nalgonda"></label>
+        <label class="f"><span>User ID <span class="req">*</span></span><input class="in" id="uName" autocapitalize="none" placeholder="e.g. nalgonda"></label>
+        <label class="f"><span>Password <span class="req">*</span></span><div class="row" style="flex-wrap:nowrap"><input class="in" id="uPass" autocomplete="off"><button class="btn sm" id="genBtn" type="button" title="Make a password">🎲</button></div></label>
       </div>
-      <label class="row" style="margin-top:12px;gap:8px;cursor:pointer;align-items:center"><input type="checkbox" id="uRc" style="width:20px;height:20px"> <b>🪖 Roll Call access</b> <span class="muted small">(Roll Call entries, Parade / Roll Call statement. TA register Admin కి మాత్రమే. Roll Call మాత్రమే అయితే జిల్లా ఖాళీగా వదలవచ్చు)</span></label>
+      <label class="row" style="margin-top:12px;gap:8px;cursor:pointer;align-items:center"><input type="checkbox" id="uRc" style="width:20px;height:20px"> <b>🪖 Roll Call access</b> <span class="muted small">(Roll Call entries, Parade / Roll Call statements. The TA register stays Admin only. For a Roll Call-only user, leave District empty.)</span></label>
       <div class="msg" id="umsg"></div>
-      <div class="row" style="margin-top:14px"><button class="btn green" id="uAdd">+ User చేర్చండి</button><span class="muted small">User ID: చిన్న English అక్షరాలు, అంకెలు మాత్రమే (ఖాళీ లేకుండా)</span></div>
+      <div class="row" style="margin-top:14px"><button class="btn green" id="uAdd">+ Add user</button><span class="muted small">User ID: small English letters and numbers only (no spaces)</span></div>
     </div>
     <div class="card">
       <h2>Users</h2>
-      <div class="tscroll"><table class="t"><thead><tr><th>జిల్లా</th><th>User ID</th><th>చిరునామాలు</th><th>Roll Call</th><th>స్థితి</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+      <div class="tscroll"><table class="t"><thead><tr><th>District</th><th>User ID</th><th>Addresses</th><th>Roll Call</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
     </div>
   </section>
 
@@ -126,7 +127,7 @@
   <section id="t-monthly" style="display:none"></section>
   <div id="ghCardWrap" style="display:none">
     <div class="card ep-gh">
-      <h2>⚙ GitHub కనెక్షన్ <span class="muted small" style="font-weight:normal">(ఒక్కసారి చేస్తే చాలు)</span></h2>
+      <h2>⚙ GitHub connection <span class="muted small" style="font-weight:normal">(needed only once)</span></h2>
       <div class="grid">
         <label class="f"><span>Repository</span><input class="in" id="ghRepo" placeholder="sanreddy1992-cpu/telangana-suraksha" autocapitalize="none"></label>
         <label class="f"><span>GitHub token</span><input class="in" id="ghToken" type="password" placeholder="github_pat_..." autocomplete="off"></label>
@@ -138,27 +139,34 @@
 
   <!-- settings -->
   <section id="t-settings" style="display:none">
+    <div class="card" style="margin-bottom:16px">
+      <h2>🗄 Automatic backups</h2>
+      <p class="muted small">Every change is saved in the site database at once. In addition, a full copy of all data — TA register, Roll Call / statements, addresses, e-paper maps and publish status — is kept automatically every 10 seconds while changes are made. Kept: the last 180 copies, one per hour for 7 days, one per day for 120 days.</p>
+      <div class="row" style="margin:10px 0"><a class="btn navy" href="/api/backups/now">⬇ Download everything now</a><button class="btn" id="bkRef">↻ Refresh</button></div>
+      <div class="msg" id="bkMsg"></div>
+      <div class="tscroll" style="max-height:340px"><table class="t"><thead><tr><th>Time</th><th>Size</th><th></th></tr></thead><tbody id="bkList"></tbody></table></div>
+    </div>
     <div class="card" style="max-width:520px">
-      <h2>Admin Password మార్చండి</h2>
+      <h2>Change Admin password</h2>
       <div style="display:flex;flex-direction:column;gap:12px">
-        <label class="f"><span>పాత Password</span><input class="in" id="pOld" type="password" autocomplete="current-password"></label>
-        <label class="f"><span>కొత్త Password (కనీసం 8)</span><input class="in" id="pNew" type="password" autocomplete="new-password"></label>
-        <label class="f"><span>కొత్త Password మళ్ళీ</span><input class="in" id="pNew2" type="password" autocomplete="new-password"></label>
+        <label class="f"><span>Old password</span><input class="in" id="pOld" type="password" autocomplete="current-password"></label>
+        <label class="f"><span>New password (at least 8)</span><input class="in" id="pNew" type="password" autocomplete="new-password"></label>
+        <label class="f"><span>New password again</span><input class="in" id="pNew2" type="password" autocomplete="new-password"></label>
       </div>
       <div class="msg" id="pmsg"></div>
-      <div style="margin-top:12px"><button class="btn red" id="pBtn">Password మార్చండి</button></div>
+      <div style="margin-top:12px"><button class="btn red" id="pBtn">Change password</button></div>
     </div>
   </section>
 </div>
 
 <div class="modal" id="m">
   <div class="modal-card">
-    <div class="modal-head"><span id="mt">కొత్త చిరునామా</span><span class="spacer"></span><button class="btn sm" onclick="closeM()">✕</button></div>
+    <div class="modal-head"><span id="mt">New address</span><span class="spacer"></span><button class="btn sm" onclick="closeM()">✕</button></div>
     <div class="modal-body"><div class="grid" id="fbox"></div><div class="msg" id="fmsg"></div></div>
     <div class="modal-foot"><button class="btn red" onclick="closeM()">Cancel</button><button class="btn green" id="saveBtn">Save</button></div>
   </div>
 </div>
-<footer>© తెలంగాణ సురక్ష · Admin</footer>
+<footer>© Telangana Suraksha · Admin</footer>
 
 <script src="/app.js"></script>
 <script>
@@ -190,7 +198,7 @@ function view() {
   $("sDist").textContent = new Set(items.map(i => i.district)).size;
   $("sCopies").textContent = items.reduce((a, s) => a + (+s.copies || 0), 0);
   $("sExp").textContent = items.filter(s => { const x = subStatus(s); return x && x.cls !== "good"; }).length;
-  $("shown").textContent = list.length + " చిరునామాలు చూపిస్తున్నాయి · " + list.reduce((a, s) => a + (+s.copies || 0), 0) + " కాపీలు";
+  $("shown").textContent = list.length + " addresses shown · " + list.reduce((a, s) => a + (+s.copies || 0), 0) + " copies";
   $("empty").style.display = list.length ? "none" : "";
   $("tb").innerHTML = list.map((s, i) => {
     const x = subStatus(s);
@@ -201,13 +209,13 @@ function view() {
   $("lc").innerHTML = list.map(s => {
     const x = subStatus(s);
     return `<div class="lc"><div class="row"><span class="nm">${esc(s.name)}</span><span class="spacer"></span><span class="pill">${esc(s.district)}</span></div>
-      <div class="ad">${addrLines(s).map(esc).join("<br>")}${s.phone ? "<br>ఫోన్: " + esc(s.phone) : ""}<br>కాపీలు: ${esc(s.copies)} ${x ? `<span class="pill ${x.cls}">${esc(x.t)}</span>` : ""}</div>
+      <div class="ad">${addrLines(s).map(esc).join("<br>")}${s.phone ? "<br>Phone: " + esc(s.phone) : ""}<br>Copies: ${esc(s.copies)} ${x ? `<span class="pill ${x.cls}">${esc(x.t)}</span>` : ""}</div>
       <div class="row"><button class="btn sm" data-edit="${s.id}">Edit</button><button class="btn sm" data-del="${s.id}">Delete</button></div></div>`;
   }).join("");
 }
 function fillDistFilter() {
   const cur = $("fDist").value;
-  $("fDist").innerHTML = '<option value="">అన్ని జిల్లాలు</option>' + districts().map(d => `<option>${esc(d)}</option>`).join("");
+  $("fDist").innerHTML = '<option value="">All districts</option>' + districts().map(d => `<option>${esc(d)}</option>`).join("");
   $("fDist").value = cur;
 }
 async function loadSubs() { items = (await api("/api/subscribers")).items; fillDistFilter(); view(); }
@@ -217,13 +225,13 @@ document.addEventListener("click", async e => {
   const de = e.target.closest("[data-del]");
   if (de) {
     const s = items.find(x => x.id == de.dataset.del);
-    if (!confirm(`"${s.name}" (${s.district}) చిరునామా తీసేయాలా?`)) return;
+    if (!confirm(`Delete the address of "${s.name}" (${s.district})?`)) return;
     try { await api("/api/subscribers/" + s.id, { method: "DELETE" }); await loadSubs(); } catch (x) { alert(x.message); }
   }
 });
 function openM(item) {
   editId = item ? item.id : null;
-  $("mt").textContent = item ? "చిరునామా మార్చండి" : "కొత్త చిరునామా";
+  $("mt").textContent = item ? "Edit address" : "New address";
   renderForm($("fbox"), true, districts());
   fillForm($("fbox"), item || null);
   if (!item && $("fDist").value) $("fbox").querySelector('[name="district"]').value = $("fDist").value;
@@ -239,8 +247,8 @@ $("saveBtn").onclick = async () => {
 $("addBtn").onclick = () => openM(null);
 ["fDist", "fStat"].forEach(id => $(id).onchange = view);
 $("q").oninput = view;
-$("csvBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("చిరునామాలు లేవు"); downloadCSV(l, "Suraksha_Addresses_" + new Date().toISOString().slice(0, 10) + ".csv"); };
-$("lblBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("చిరునామాలు లేవు"); printLabels(l); };
+$("csvBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("No addresses"); downloadCSV(l, "Suraksha_Addresses_" + new Date().toISOString().slice(0, 10) + ".csv"); };
+$("lblBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("No addresses"); printLabels(l); };
 
 /* ---------- users ---------- */
 async function loadUsers() {
@@ -249,9 +257,9 @@ async function loadUsers() {
     ? `<tr><td><b>Admin</b></td><td>${esc(u.username)}</td><td></td><td>✓</td><td><span class="pill good">Admin</span></td><td></td></tr>`
     : `<tr><td><b>${esc(u.district || "—")}</b></td><td>${esc(u.username)}</td><td>${u.district ? esc(u.entries) : ""}</td>
        <td><label style="cursor:pointer;white-space:nowrap"><input type="checkbox" data-rc="${u.id}" ${u.rollcall ? "checked" : ""}> Access</label></td>
-       <td><span class="pill ${u.active ? "good" : "bad"}">${u.active ? "Active" : "ఆపివేయబడింది"}</span></td>
-       <td style="white-space:nowrap"><button class="btn sm" data-pw="${u.id}">Password మార్చు</button>
-       <button class="btn sm" data-act="${u.id}">${u.active ? "ఆపివేయి" : "మళ్ళీ ప్రారంభించు"}</button>
+       <td><span class="pill ${u.active ? "good" : "bad"}">${u.active ? "Active" : "Disabled"}</span></td>
+       <td style="white-space:nowrap"><button class="btn sm" data-pw="${u.id}">Change password</button>
+       <button class="btn sm" data-act="${u.id}">${u.active ? "Disable" : "Enable"}</button>
        <button class="btn sm" data-udel="${u.id}">Delete</button></td></tr>`).join("");
   fillDistFilter();
 }
@@ -261,7 +269,7 @@ $("uAdd").onclick = async () => {
   const body = { district: $("uDist").value, username: $("uName").value.trim().toLowerCase(), password: $("uPass").value, rollcall: $("uRc").checked };
   try {
     await api("/api/users", { method: "POST", body });
-    $("umsg").textContent = `చేర్చాం ✓  User ID: ${body.username}  ·  Password: ${body.password}` + (body.rollcall ? "  ·  Roll Call access ఉంది" : "") + (body.district ? `  (ఇవి ${body.district} కి పంపండి)` : "");
+    $("umsg").textContent = `Added ✓  User ID: ${body.username}  ·  Password: ${body.password}` + (body.rollcall ? "  ·  Roll Call access" : "") + (body.district ? `  (send these to ${body.district})` : "");
     $("umsg").className = "msg show good";
     $("uDist").value = $("uName").value = $("uPass").value = ""; $("uRc").checked = false;
     await loadUsers();
@@ -276,13 +284,13 @@ $("ub").onclick = async e => {
   const pw = e.target.closest("[data-pw]"), act = e.target.closest("[data-act]"), del = e.target.closest("[data-udel]");
   try {
     if (pw) {
-      const u = users.find(x => x.id == pw.dataset.pw); const np = prompt(u.username + " కి కొత్త password (కనీసం 6):", genPass());
-      if (np) { await api("/api/users/" + u.id, { method: "PUT", body: { password: np } }); alert("మార్చాం. కొత్త password: " + np); }
+      const u = users.find(x => x.id == pw.dataset.pw); const np = prompt("New password for " + u.username + " (at least 6):", genPass());
+      if (np) { await api("/api/users/" + u.id, { method: "PUT", body: { password: np } }); alert("Changed. New password: " + np); }
     }
     if (act) { const u = users.find(x => x.id == act.dataset.act); await api("/api/users/" + u.id, { method: "PUT", body: { active: !u.active } }); await loadUsers(); }
     if (del) {
       const u = users.find(x => x.id == del.dataset.udel);
-      if (confirm(u.username + " (" + u.district + ") user ను తీసేయాలా? (వాళ్ళు నింపిన చిరునామాలు అలాగే ఉంటాయి)")) { await api("/api/users/" + u.id, { method: "DELETE" }); await loadUsers(); }
+      if (confirm("Delete user " + u.username + (u.district ? " (" + u.district + ")" : "") + "? (Addresses they entered stay.)")) { await api("/api/users/" + u.id, { method: "DELETE" }); await loadUsers(); }
     }
   } catch (x) { alert(x.message); }
 };
@@ -290,12 +298,12 @@ $("ub").onclick = async e => {
 /* ---------- E-Paper / మాసపత్రిక: Upload → Map → Publish ---------- */
 let GH = { repo: "", token: "" };
 const p2 = n => String(n).padStart(2, "0");
-const TMON = ["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జూలై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"];
-const TDAY = ["ఆదివారం","సోమవారం","మంగళవారం","బుధవారం","గురువారం","శుక్రవారం","శనివారం"];
+const TMON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const TDAY = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const KINDS = {
-  daily:   { tab: "t-epaper",  dir: "public/epaper/papers",  viewer: "/epaper/",      name: "దినపత్రిక (E-Paper)", unit: "పత్రిక", input: "date",  label: "పత్రిక తేదీ",
+  daily:   { tab: "t-epaper",  dir: "public/epaper/papers",  viewer: "/epaper/",      name: "E-Paper", unit: "paper", input: "date",  label: "Paper date",
              re: /^(\d{2})-(\d{2})-(\d{4})\.pdf$/, keyOf: v => { const p = v.split("-"); return p[2] + "-" + p[1] + "-" + p[0]; } },
-  monthly: { tab: "t-monthly", dir: "public/epaper/monthly", viewer: "/masapatrika/", name: "మాసపత్రిక", unit: "మాసపత్రిక", input: "month", label: "నెల",
+  monthly: { tab: "t-monthly", dir: "public/epaper/monthly", viewer: "/masapatrika/", name: "Monthly journal", unit: "monthly journal", input: "month", label: "Month",
              re: /^(\d{2})-(\d{4})\.pdf$/, keyOf: v => { const p = v.split("-"); return p[1] + "-" + p[0]; } }
 };
 const PAPERS = { daily: null, monthly: null }, PUB = { daily: {}, monthly: {} };
@@ -307,18 +315,18 @@ function niceKey(kind, k){
   return TDAY[d.getDay()] + ", " + (+p[0]) + " " + TMON[+p[1] - 1] + " " + p[2];
 }
 const paperLink = (kind, k) => location.origin + KINDS[kind].viewer + "?date=" + k;
-const shareMsg = (kind, k) => (kind === "monthly" ? "తెలంగాణ సురక్ష మాసపత్రిక - " : "తెలంగాణ సురక్ష ఈ-పేపర్ - ") + niceKey(kind, k) + "\n" + paperLink(kind, k);
+const shareMsg = (kind, k) => (kind === "monthly" ? "Telangana Suraksha Monthly - " : "Telangana Suraksha E-Paper - ") + niceKey(kind, k) + "\n" + paperLink(kind, k);
 
 function buildPanel(kind){
   const K = KINDS[kind], el = $(K.tab), id = x => kind + "_" + x;
   const now = new Date(), val = K.input === "date" ? now.getFullYear() + "-" + p2(now.getMonth() + 1) + "-" + p2(now.getDate()) : now.getFullYear() + "-" + p2(now.getMonth() + 1);
   el.innerHTML = `
     <div class="card" style="margin-bottom:16px">
-      <h2>⬆ కొత్త ${K.unit} Upload</h2>
-      <div class="ep-steps"><span class="ep-step"><b>1</b>Upload</span><span class="ep-step"><b>2</b>✏ Map (Crop డబ్బాలు)</span><span class="ep-step"><b>3</b>🚀 Publish → Link</span></div>
+      <h2>⬆ Upload a new ${K.unit}</h2>
+      <div class="ep-steps"><span class="ep-step"><b>1</b>Upload</span><span class="ep-step"><b>2</b>✏ Map (crop boxes)</span><span class="ep-step"><b>3</b>🚀 Publish → Link</span></div>
       <div class="ep-up">
         <label class="f"><span>${K.label}</span><input class="in" type="${K.input}" id="${id("date")}" value="${val}"></label>
-        <label class="ep-drop" id="${id("drop")}"><span class="ic">📄</span><span style="min-width:0"><div class="nm" id="${id("fname")}">PDF file ఎంచుకోండి</div><div class="hn">ఇక్కడ click చేయండి లేదా PDF ను ఇక్కడికి లాగి వదలండి · 25 MB లోపు</div></span><input type="file" id="${id("file")}" accept="application/pdf,.pdf"></label>
+        <label class="ep-drop" id="${id("drop")}"><span class="ic">📄</span><span style="min-width:0"><div class="nm" id="${id("fname")}">Choose a PDF file</div><div class="hn">Click here or drag the PDF here · up to 25 MB</div></span><input type="file" id="${id("file")}" accept="application/pdf,.pdf"></label>
         <button class="btn green" id="${id("go")}">⬆ Upload</button>
       </div>
       <div class="ep-bar" id="${id("bar")}"><i></i></div>
@@ -326,13 +334,13 @@ function buildPanel(kind){
       <div class="ep-done" id="${id("done")}"></div>
     </div>
     <div class="card">
-      <div class="row" style="margin-bottom:12px"><h2 style="margin:0">📚 ${K.name}లు</h2><span class="spacer"></span>
-        <a class="btn sm" href="${K.viewer}" target="_blank">🌐 Site లో చూడండి</a><button class="btn sm" id="${id("ref")}">↻ Refresh</button></div>
+      <div class="row" style="margin-bottom:12px"><h2 style="margin:0">📚 Uploaded: ${K.name}</h2><span class="spacer"></span>
+        <a class="btn sm" href="${K.viewer}" target="_blank">🌐 View on site</a><button class="btn sm" id="${id("ref")}">↻ Refresh</button></div>
       <div class="msg" id="${id("lmsg")}"></div>
       <div class="ep-list" id="${id("list")}"></div>
     </div>`;
   const file = $(id("file")), drop = $(id("drop"));
-  const showFile = () => { const f = file.files[0]; $(id("fname")).textContent = f ? f.name + "  ·  " + (f.size / 1048576).toFixed(1) + " MB" : "PDF file ఎంచుకోండి"; };
+  const showFile = () => { const f = file.files[0]; $(id("fname")).textContent = f ? f.name + "  ·  " + (f.size / 1048576).toFixed(1) + " MB" : "Choose a PDF file"; };
   file.onchange = showFile;
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");
@@ -344,7 +352,7 @@ function buildPanel(kind){
 }
 
 async function gh(path, opts = {}){
-  if (!GH.repo || !GH.token) throw new Error("ముందు E-Paper tab కింద GitHub కనెక్షన్ (Repository, token) Save చేయండి");
+  if (!GH.repo || !GH.token) throw new Error("First save the GitHub connection (repository, token) at the bottom of the E-Paper tab");
   const r = await fetch("https://api.github.com/repos/" + GH.repo + "/contents/" + path, {
     method: opts.method || "GET",
     headers: { "Authorization": "Bearer " + GH.token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
@@ -352,33 +360,33 @@ async function gh(path, opts = {}){
   });
   if (r.status === 404 && opts.allow404) return null;
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401) throw new Error("GitHub token తప్పు లేదా గడువు ముగిసింది. కొత్త token పెట్టండి.");
-  if (r.status === 403) throw new Error("GitHub token కి అనుమతి లేదు (Contents: Read and write ఇవ్వాలి).");
+  if (r.status === 401) throw new Error("GitHub token is wrong or expired. Enter a new token.");
+  if (r.status === 403) throw new Error("The GitHub token has no permission (it needs Contents: Read and write).");
   if (!r.ok) throw new Error("GitHub: " + (d.message || r.status));
   return d;
 }
-const fileB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("File చదవడం కుదరలేదు")); fr.readAsDataURL(f); });
+const fileB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = () => rej(new Error("Could not read the file")); fr.readAsDataURL(f); });
 
 async function upload(kind){
   const K = KINDS[kind], id = x => kind + "_" + x, f = $(id("file")).files[0], v = $(id("date")).value;
   const msg = $(id("msg"));
-  if (!v) return showMsg(msg, K.label + " ఎంచుకోండి");
-  if (!f) return showMsg(msg, "PDF file ఎంచుకోండి");
-  if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return showMsg(msg, "PDF file మాత్రమే");
-  if (f.size > 25 * 1024 * 1024) return showMsg(msg, "PDF 25 MB లోపు ఉండాలి (ఇది " + (f.size / 1048576).toFixed(1) + " MB). InDesign లో Smallest File Size తో export చేయండి.");
+  if (!v) return showMsg(msg, "Choose the " + K.label.toLowerCase());
+  if (!f) return showMsg(msg, "Choose a PDF file");
+  if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return showMsg(msg, "PDF files only");
+  if (f.size > 25 * 1024 * 1024) return showMsg(msg, "The PDF must be under 25 MB (this one is " + (f.size / 1048576).toFixed(1) + " MB). Export from InDesign with Smallest File Size.");
   const key = K.keyOf(v), path = K.dir + "/" + key + ".pdf";
   $(id("go")).disabled = true; $(id("bar")).style.display = "block"; $(id("done")).classList.remove("show");
   try {
-    msg.textContent = "Upload అవుతోంది… దయచేసి ఈ పేజీ మూసేయకండి"; msg.className = "msg show good";
+    msg.textContent = "Uploading… please do not close this page"; msg.className = "msg show good";
     const old = await gh(path, { allow404: true });
-    if (old && !confirm(niceKey(kind, key) + " ఇప్పటికే ఉంది. కొత్త PDF తో మార్చాలా?")) { msg.className = "msg"; return; }
+    if (old && !confirm(niceKey(kind, key) + " already exists. Replace it with the new PDF?")) { msg.className = "msg"; return; }
     const content = await fileB64(f);
     await gh(path, { method: "PUT", body: { message: (kind === "monthly" ? "Monthly " : "E-Paper ") + key, content, ...(old && old.sha ? { sha: old.sha } : {}) } });
     msg.className = "msg";
-    $(id("file")).value = ""; $(id("fname")).textContent = "PDF file ఎంచుకోండి";
-    $(id("done")).innerHTML = `<h3>✓ ${esc(niceKey(kind, key))} upload అయింది</h3>
-      <div class="small">1–2 నిమిషాల్లో site లోకి వస్తుంది. పాఠకులకు ఇంకా కనిపించదు. ఇప్పుడు <b>Map</b> చేసి, తర్వాత <b>Publish</b> నొక్కండి.</div>
-      <div class="ep-link"><a class="btn red" href="/mapper.html?key=${esc(key)}">✏ Map చేయండి</a><button class="btn pubbtn" data-pub="${esc(key)}">🚀 Publish</button><a class="btn" href="${esc(paperLink(kind, key))}" target="_blank">👁 Preview</a></div>`;
+    $(id("file")).value = ""; $(id("fname")).textContent = "Choose a PDF file";
+    $(id("done")).innerHTML = `<h3>✓ ${esc(niceKey(kind, key))} uploaded</h3>
+      <div class="small">It reaches the site in 1–2 minutes. Readers cannot see it yet. Now do the <b>Map</b>, then press <b>Publish</b>.</div>
+      <div class="ep-link"><a class="btn red" href="/mapper.html?key=${esc(key)}">✏ Map it</a><button class="btn pubbtn" data-pub="${esc(key)}">🚀 Publish</button><a class="btn" href="${esc(paperLink(kind, key))}" target="_blank">👁 Preview</a></div>`;
     $(id("done")).classList.add("show");
     loadPapers(kind);
   } catch (x) { showMsg(msg, x.message); }
@@ -387,8 +395,8 @@ async function upload(kind){
 
 async function loadPapers(kind){
   const K = KINDS[kind], id = x => kind + "_" + x, list = $(id("list")), lmsg = $(id("lmsg"));
-  if (!GH.repo || !GH.token){ list.innerHTML = '<div class="ep-empty">E-Paper tab కింద GitHub కనెక్షన్ Save చేశాక ఇక్కడ జాబితా వస్తుంది.</div>'; return; }
-  list.innerHTML = '<div class="ep-empty">లోడ్ అవుతోంది…</div>';
+  if (!GH.repo || !GH.token){ list.innerHTML = '<div class="ep-empty">The list appears here after the GitHub connection is saved (bottom of the E-Paper tab).</div>'; return; }
+  list.innerHTML = '<div class="ep-empty">Loading…</div>';
   try {
     const [files, pub] = await Promise.all([gh(K.dir, { allow404: true }), api("/api/editions?kind=" + kind)]);
     PUB[kind] = {}; (pub.keys || []).forEach(k => PUB[kind][k] = 1);
@@ -399,16 +407,16 @@ async function loadPapers(kind){
 }
 function renderPapers(kind){
   const K = KINDS[kind], list = $(kind + "_list"), items = PAPERS[kind] || [];
-  if (!items.length){ list.innerHTML = `<div class="ep-empty">ఇంకా ${K.unit}లు upload కాలేదు.</div>`; return; }
+  if (!items.length){ list.innerHTML = `<div class="ep-empty">No ${K.unit} uploaded yet.</div>`; return; }
   list.innerHTML = items.map(x => {
     const p = x.key.split("-"), pub = !!PUB[kind][x.key];
-    const cal = kind === "monthly" ? `<div class="ep-cal"><div class="m">నెల</div><div class="d">${+p[0]}</div><div class="y">${p[1]}</div></div>`
+    const cal = kind === "monthly" ? `<div class="ep-cal"><div class="m">Month</div><div class="d">${+p[0]}</div><div class="y">${p[1]}</div></div>`
                                    : `<div class="ep-cal"><div class="m">${TMON[+p[1] - 1]}</div><div class="d">${+p[0]}</div><div class="y">${p[2]}</div></div>`;
     return `<div class="ep-item ${pub ? "pub" : "draft"}">${cal}
       <div class="ep-info"><div class="t">${esc(niceKey(kind, x.key))}</div>
-        <div class="s"><span class="pill ${pub ? "good" : "warn"}">${pub ? "🟢 Published" : "🟡 Publish కాలేదు"}</span> &nbsp;${(x.size / 1048576).toFixed(1)} MB</div></div>
+        <div class="s"><span class="pill ${pub ? "good" : "warn"}">${pub ? "🟢 Published" : "🟡 Not published"}</span> &nbsp;${(x.size / 1048576).toFixed(1)} MB</div></div>
       <div class="ep-acts">
-        <a class="btn sm" href="${esc(paperLink(kind, x.key))}" target="_blank">👁 చూడండి</a>
+        <a class="btn sm" href="${esc(paperLink(kind, x.key))}" target="_blank">👁 View</a>
         <a class="btn sm" href="/mapper.html?key=${esc(x.key)}">✏ Map</a>
         ${pub ? `<button class="btn sm" data-copy="${esc(x.key)}">🔗 Link copy</button><button class="btn sm wa" data-wa="${esc(x.key)}">WhatsApp</button><button class="btn sm" data-unpub="${esc(x.key)}">⏸ Unpublish</button>`
               : `<button class="btn sm pubbtn" data-pub="${esc(x.key)}">🚀 Publish</button>`}
@@ -417,9 +425,9 @@ function renderPapers(kind){
   }).join("");
 }
 function copyText(t){
-  const ok = () => alert("Link copy అయింది ✓\n\n" + t + "\n\nWhatsApp లేదా ఎక్కడైనా paste చేయండి.");
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => prompt("ఈ link copy చేసుకోండి:", t));
-  else prompt("ఈ link copy చేసుకోండి:", t);
+  const ok = () => alert("Link copied ✓\n\n" + t + "\n\nPaste it in WhatsApp or anywhere.");
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => prompt("Copy this link:", t));
+  else prompt("Copy this link:", t);
 }
 async function listClick(kind, e){
   const K = KINDS[kind], b = e.target.closest("[data-pub],[data-unpub],[data-copy],[data-wa],[data-pdel]"); if (!b) return;
@@ -428,26 +436,26 @@ async function listClick(kind, e){
     if (b.dataset.wa) return window.open("https://wa.me/?text=" + encodeURIComponent(shareMsg(kind, b.dataset.wa)), "_blank");
     if (b.dataset.pub){
       const k = b.dataset.pub;
-      if (!confirm(niceKey(kind, k) + " ను Publish చేయాలా?\n\nవార్తల Map పూర్తి చేశారా? Publish చేయగానే అందరికీ కనిపిస్తుంది.")) return;
+      if (!confirm("Publish " + niceKey(kind, k) + "?\n\nIs the news Map done? Everyone can see it once it is published.")) return;
       b.disabled = true;
       await api("/api/editions", { method: "PUT", body: { kind, key: k, published: true } });
       PUB[kind][k] = 1; renderPapers(kind);
       const link = paperLink(kind, k), d = $(kind + "_done");
-      d.innerHTML = `<h3>🚀 ${esc(niceKey(kind, k))} Publish అయింది</h3>
-        <div class="small">ఈ link ను WhatsApp లేదా ఎక్కడైనా paste చేస్తే నేరుగా ఈ ${K.unit} తెరుచుకుంటుంది:</div>
-        <div class="ep-link"><input readonly value="${esc(link)}" onclick="this.select()"><button class="btn navy" data-copy="${esc(k)}">🔗 Link copy</button><button class="btn wa" data-wa="${esc(k)}">WhatsApp లో పంపండి</button></div>`;
+      d.innerHTML = `<h3>🚀 ${esc(niceKey(kind, k))} published</h3>
+        <div class="small">Paste this link in WhatsApp or anywhere; it opens this ${K.unit} directly:</div>
+        <div class="ep-link"><input readonly value="${esc(link)}" onclick="this.select()"><button class="btn navy" data-copy="${esc(k)}">🔗 Link copy</button><button class="btn wa" data-wa="${esc(k)}">Send on WhatsApp</button></div>`;
       d.classList.add("show"); d.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     if (b.dataset.unpub){
       const k = b.dataset.unpub;
-      if (!confirm(niceKey(kind, k) + " ను పాఠకులకు కనిపించకుండా ఆపాలా? (file తీసేయదు, తర్వాత మళ్ళీ Publish చేయవచ్చు)")) return;
+      if (!confirm("Hide " + niceKey(kind, k) + " from readers? (The file stays; you can publish it again later.)")) return;
       await api("/api/editions", { method: "PUT", body: { kind, key: k, published: false } });
       delete PUB[kind][k]; renderPapers(kind); return;
     }
     if (b.dataset.pdel){
       const k = b.dataset.pdel;
-      if (!confirm(niceKey(kind, k) + " ను site నుండి పూర్తిగా తీసేయాలా?")) return;
+      if (!confirm("Delete " + niceKey(kind, k) + " from the site completely?")) return;
       await api("/api/editions", { method: "PUT", body: { kind, key: k, published: false } });
       await gh(K.dir + "/" + k + ".pdf", { method: "DELETE", body: { message: "Delete " + k, sha: b.dataset.sha } });
       delete PUB[kind][k]; loadPapers(kind);
@@ -466,22 +474,41 @@ $("ghSave").onclick = async () => {
   try {
     await api("/api/settings", { method: "PUT", body });
     GH.repo = body.gh_repo; if (body.gh_token) GH.token = body.gh_token;
-    $("ghToken").value = ""; $("ghToken").placeholder = GH.token ? "token save అయింది ✓ (మార్చాలంటే కొత్తది పెట్టండి)" : "github_pat_...";
+    $("ghToken").value = ""; $("ghToken").placeholder = GH.token ? "token saved ✓ (enter a new one to change it)" : "github_pat_...";
     await gh("public/epaper", { allow404: true });
-    showMsg($("emsg"), "Save అయింది, GitHub కనెక్షన్ పనిచేస్తోంది ✓", true); loadPapers("daily"); if (shown.monthly) loadPapers("monthly");
+    showMsg($("emsg"), "Saved — the GitHub connection works ✓", true); loadPapers("daily"); if (shown.monthly) loadPapers("monthly");
   } catch (x) { showMsg($("emsg"), x.message); }
 };
 function setGH(st){
   GH.repo = st.gh_repo || "sanreddy1992-cpu/telangana-suraksha"; GH.token = st.gh_token || "";
   $("ghRepo").value = GH.repo;
-  $("ghToken").placeholder = GH.token ? "token save అయింది ✓ (మార్చాలంటే కొత్తది పెట్టండి)" : "github_pat_...";
+  $("ghToken").placeholder = GH.token ? "token saved ✓ (enter a new one to change it)" : "github_pat_...";
 }
 buildPanel("daily"); buildPanel("monthly");
 
 /* ---------- settings ---------- */
+/* ---------- backups ---------- */
+async function loadBackups() {
+  try {
+    const items = (await api("/api/backups")).items;
+    $("bkList").innerHTML = items.length ? items.map(b => `<tr><td>${esc(new Date(b.at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }))}</td><td>${(b.size / 1024).toFixed(0)} KB</td>
+      <td style="white-space:nowrap"><a class="btn sm" href="/api/backups/${b.id}">⬇ Download</a> <button class="btn sm" data-restore="${b.id}" data-at="${esc(b.at)}">↺ Restore</button></td></tr>`).join("")
+      : '<tr><td colspan="3" class="muted">No copies yet. The first copy is made at the next change.</td></tr>';
+  } catch (x) { showMsg($("bkMsg"), x.message); }
+}
+$("bkRef").onclick = loadBackups;
+$("bkList").onclick = async e => {
+  const b = e.target.closest("[data-restore]"); if (!b) return;
+  const when = new Date(b.dataset.at).toLocaleString("en-IN");
+  if (!confirm("Restore the copy of " + when + "?\n\nTA register, Roll Call, addresses and e-paper maps will go back to that time. (The data of now is kept as a copy first.)")) return;
+  if (!confirm("Are you sure? This replaces the current data.")) return;
+  try { await api("/api/backups/" + b.dataset.restore + "/restore", { method: "POST", body: {} }); showMsg($("bkMsg"), "Restored the copy of " + when + " ✓", true); loadBackups(); }
+  catch (x) { showMsg($("bkMsg"), x.message); }
+};
+document.querySelector('[data-tab="settings"]').addEventListener("click", loadBackups);
 $("pBtn").onclick = async () => {
-  if ($("pNew").value !== $("pNew2").value) return showMsg($("pmsg"), "రెండు కొత్త passwords ఒకేలా లేవు");
-  try { await api("/api/me/password", { method: "PUT", body: { old: $("pOld").value, new: $("pNew").value } }); showMsg($("pmsg"), "Password మారింది ✓", true); $("pOld").value = $("pNew").value = $("pNew2").value = ""; }
+  if ($("pNew").value !== $("pNew2").value) return showMsg($("pmsg"), "The two new passwords do not match");
+  try { await api("/api/me/password", { method: "PUT", body: { old: $("pOld").value, new: $("pNew").value } }); showMsg($("pmsg"), "Password changed ✓", true); $("pOld").value = $("pNew").value = $("pNew2").value = ""; }
   catch (x) { showMsg($("pmsg"), x.message); }
 };
 
@@ -492,7 +519,7 @@ $("pBtn").onclick = async () => {
   await loadUsers();
   await loadSubs();
   setGH(await api("/api/settings"));
-})().catch(e => { if (e.message !== "Login అవ్వండి") alert(e.message); });
+})().catch(e => { if (e.message !== "Please log in") alert(e.message); });
 </script>
 </body>
 </html>

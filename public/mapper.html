@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>వార్తల Map | తెలంగాణ సురక్ష Admin</title>
+<title>News Map | Telangana Suraksha Admin</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
@@ -48,54 +48,54 @@
 </head>
 <body>
 <div class="bar2"><div class="bar2-in">
-  <a class="btn sm" href="/admin.html">← Admin</a>
-  <select class="in" id="kind"><option value="daily">దినపత్రిక</option><option value="monthly">మాసపత్రిక</option></select>
+  <a class="btn sm" href="/">🏠 Home</a> <a class="btn sm" href="/admin.html">← Admin</a>
+  <select class="in" id="kind"><option value="daily">Daily paper</option><option value="monthly">Monthly journal</option></select>
   <input class="in" type="date" id="date">
   <input class="in" type="month" id="month" style="display:none">
-  <button class="btn sm icon" id="prev" title="ముందు పేజీ">‹</button>
+  <button class="btn sm icon" id="prev" title="Previous page">‹</button>
   <span class="pginfo" id="pginfo">–</span>
-  <button class="btn sm icon" id="next" title="తర్వాతి పేజీ">›</button>
+  <button class="btn sm icon" id="next" title="Next page">›</button>
   <span class="spacer"></span>
-  <button class="btn sm" id="autoBtn" title="ఈ పేజీలో వార్తలను దానంతటదే గుర్తించు">🔍 Auto</button>
-  <button class="btn sm" id="delBtn" title="ఎంచుకున్న డబ్బా తీసేయి">🗑 Delete</button>
+  <button class="btn sm" id="autoBtn" title="Find the news on this page automatically">🔍 Auto</button>
+  <button class="btn sm" id="delBtn" title="Delete the selected box">🗑 Delete</button>
   <button class="btn sm" id="clearBtn">Clear</button>
   <span id="state" class="small muted"></span>
   <button class="btn green" id="saveBtn">Save</button>
 </div></div>
 
 <div class="lay">
-  <div class="stage"><div id="stage"><div class="loading">తేదీ ఎంచుకోండి…</div></div></div>
+  <div class="stage"><div id="stage"><div class="loading">Choose a date…</div></div></div>
   <div class="side">
     <div class="card" style="margin-bottom:12px">
-      <h3>ఎలా చేయాలి</h3>
+      <h3>How to</h3>
       <ol>
-        <li>పైన దినపత్రిక / మాసపత్రిక, తేదీ (నెల) ఎంచుకోండి.</li>
-        <li><b>🔍 Auto</b> నొక్కండి. వార్తల చుట్టూ డబ్బాలు వస్తాయి.</li>
-        <li>తప్పుగా ఉన్న డబ్బాపై click చేసి, అంచులు లాగి సరిచేయండి. లోపల లాగితే జరుగుతుంది.</li>
-        <li>కొత్త డబ్బా: ఖాళీ చోట mouse తో గీయండి.</li>
-        <li>తీసేయాలంటే: డబ్బా ఎంచుకుని <b>Delete</b> (లేదా keyboard Delete).</li>
-        <li><b>Save</b> నొక్కి తర్వాతి పేజీకి వెళ్ళండి.</li>
-        <li>అన్ని పేజీలు అయ్యాక Admin లో <b>🚀 Publish</b> నొక్కండి. అప్పుడే పాఠకులకు కనిపిస్తుంది.</li>
-        <li>వార్త వేరే పేజీలో కొనసాగితే: ఆ పేజీలో కూడా డబ్బా గీసి Save చేయండి. తర్వాత మొదటి భాగం డబ్బా ఎంచుకుని <b>🔗 కొనసాగింపు</b> లో ఆ పేజీ, డబ్బా ఎంచుకుని <b>కలపండి</b>.</li>
+        <li>At the top, choose Daily paper / Monthly journal and the date (month).</li>
+        <li>Press <b>🔍 Auto</b>. Boxes appear around the news items.</li>
+        <li>Click a wrong box and drag its edges to fix it. Drag inside to move it.</li>
+        <li>New box: draw with the mouse on an empty area.</li>
+        <li>To remove: select the box and press <b>Delete</b> (or the Delete key).</li>
+        <li>Press <b>Save</b> and go to the next page.</li>
+        <li>When all pages are done, press <b>🚀 Publish</b> in Admin. Only then can readers see it.</li>
+        <li>If a story continues on another page: draw a box there too and Save. Then select the first part's box and, under <b>🔗 Continued</b>, choose that page and box and press <b>Link</b>.</li>
       </ol>
     </div>
     <div class="card" id="contCard" style="margin-bottom:12px;display:none">
-      <h3>🔗 కొనసాగింపు</h3>
+      <h3>🔗 Continued</h3>
       <div class="contnow" id="contNow"></div>
-      <div class="small muted" style="margin-top:6px">ఈ వార్త మిగతా భాగం ("మిగతా 2వ పేజీలో") ఏ పేజీలో, ఏ డబ్బాలో ఉంది?</div>
+      <div class="small muted" style="margin-top:6px">Where is the rest of this story ("continued on page 2")? Which page and box?</div>
       <div class="controw">
-        పేజీ <select id="contPage"></select>
-        డబ్బా <select id="contBox"></select>
+        Page <select id="contPage"></select>
+        Box <select id="contBox"></select>
       </div>
       <div class="controw">
-        <button class="btn sm green" id="contSet">🔗 కలపండి</button>
-        <button class="btn sm" id="contDel">తీసేయి</button>
+        <button class="btn sm green" id="contSet">🔗 Link</button>
+        <button class="btn sm" id="contDel">Remove</button>
       </div>
-      <div class="small muted">మిగతా భాగం ఉన్న పేజీలో ముందే డబ్బా గీసి Save చేయాలి. పాఠకులు ఏ భాగం నొక్కినా, రెండు భాగాలు కలిపి ఒకే image వస్తుంది.</div>
+      <div class="small muted">First draw and save a box on the page with the rest of the story. Whichever part readers tap, both parts come as one image.</div>
     </div>
     <div class="card">
-      <h3>పేజీలు</h3>
-      <div class="small muted">అంకె పక్కన = save చేసిన డబ్బాలు</div>
+      <h3>Pages</h3>
+      <div class="small muted">Number beside = saved boxes</div>
       <div class="pages" id="pages"></div>
       <div class="msg" id="msg"></div>
     </div>
@@ -117,7 +117,7 @@ const isMonthly = () => $("kind").value === "monthly";
 const pdfPath = k => "/epaper/" + (isMonthly() ? "monthly/" : "papers/") + k + ".pdf";
 function showKind(){ $("date").style.display = isMonthly() ? "none" : ""; $("month").style.display = isMonthly() ? "" : "none"; }
 
-function setDirty(d){ dirty = d; $("state").textContent = d ? "Save చేయలేదు" : ""; $("state").className = d ? "small dirty" : "small muted"; }
+function setDirty(d){ dirty = d; $("state").textContent = d ? "Not saved" : ""; $("state").className = d ? "small dirty" : "small muted"; }
 function pagesList(){
   if (!pdf) { $("pages").innerHTML = ""; return; }
   let h = "";
@@ -127,11 +127,11 @@ function pagesList(){
 $("pages").onclick = e => { const t = e.target.closest("[data-p]"); if (t) goPage(+t.dataset.p); };
 
 async function loadDate(){
-  if (dirty && !confirm("ఈ పేజీ మార్పులు save చేయలేదు. వదిలేయాలా?")) return;
+  if (dirty && !confirm("Changes on this page are not saved. Discard them?")) return;
   const v = isMonthly() ? $("month").value : $("date").value;
-  if (!v) { $("stage").innerHTML = '<div class="loading">' + (isMonthly() ? "నెల" : "తేదీ") + ' ఎంచుకోండి…</div>'; return; }
+  if (!v) { $("stage").innerHTML = '<div class="loading">Choose a ' + (isMonthly() ? "month" : "date") + '…</div>'; return; }
   dateKey = toKey(v); setDirty(false);
-  $("stage").innerHTML = '<div class="loading">పత్రిక లోడ్ అవుతోంది…</div>';
+  $("stage").innerHTML = '<div class="loading">Loading the paper…</div>';
   try { if (pdf) pdf.destroy(); } catch(e){}
   pdf = null; maps = {};
   try {
@@ -139,14 +139,14 @@ async function loadDate(){
     if (!head.ok || !(head.headers.get("content-type") || "").includes("pdf")) throw new Error("none");
     pdf = await pdfjsLib.getDocument({ url: pdfPath(dateKey), disableRange: true, disableStream: true }).promise;
   } catch(e){
-    $("stage").innerHTML = '<div class="loading">' + esc(dateKey) + ' తేదీ PDF ఇంకా upload కాలేదు.</div>'; pagesList(); $("pginfo").textContent = "–"; return;
+    $("stage").innerHTML = '<div class="loading">The PDF for ' + esc(dateKey) + ' is not uploaded yet.</div>'; pagesList(); $("pginfo").textContent = "–"; return;
   }
   try { maps = (await api("/api/maps?date=" + dateKey)).pages || {}; } catch(e){ maps = {}; }
   pg = 1; await showPage();
 }
 
 async function showPage(){
-  $("pginfo").textContent = "పేజీ " + pg + " / " + pdf.numPages;
+  $("pginfo").textContent = "Page " + pg + " / " + pdf.numPages;
   $("prev").disabled = pg <= 1; $("next").disabled = pg >= pdf.numPages;
   pagesList();
   const page = await pdf.getPage(pg); curPage = page;
@@ -168,7 +168,7 @@ function render(){
     d.style.left = b.l * 100 + "%"; d.style.top = b.t * 100 + "%"; d.style.width = (b.r - b.l) * 100 + "%"; d.style.height = (b.b - b.t) * 100 + "%";
     const inc = incoming(b.id);
     d.innerHTML = `<span class="no">${i + 1}</span>` + ["nw","n","ne","e","se","s","sw","w"].map(h => `<div class="h h-${h}" data-h="${h}"></div>`).join("")
-      + (b.cont ? `<span class="lk">→ పేజీ ${b.cont.p}</span>` : "") + (inc ? `<span class="lk in">← పేజీ ${inc.p}</span>` : "");
+      + (b.cont ? `<span class="lk">→ Page ${b.cont.p}</span>` : "") + (inc ? `<span class="lk in">← Page ${inc.p}</span>` : "");
     pb.appendChild(d);
   });
   contCard();
@@ -179,20 +179,20 @@ function incoming(id){
   for (const p of Object.keys(maps)) { if (+p === pg) continue; const i = (maps[p] || []).findIndex(x => x.cont && x.cont.p === pg && x.cont.id === id); if (i >= 0) return { p: +p, i }; }
   return null;
 }
-function boxLabel(p, id){ const i = (p === pg ? boxes : (maps[p] || [])).findIndex(x => x.id === id); return i >= 0 ? "పేజీ " + p + ", డబ్బా " + (i + 1) : null; }
+function boxLabel(p, id){ const i = (p === pg ? boxes : (maps[p] || [])).findIndex(x => x.id === id); return i >= 0 ? "Page " + p + ", box " + (i + 1) : null; }
 function contCard(){
   const card = $("contCard"), b = boxes[selIdx];
   if (!b || !pdf) { card.style.display = "none"; return; }
   card.style.display = "";
-  let now = "<b>డబ్బా " + (selIdx + 1) + "</b>: ";
-  if (b.cont) { const l = boxLabel(b.cont.p, b.cont.id); now += l ? "మిగతా భాగం → <b>" + l + "</b>" : "కలిపిన డబ్బా దొరకలేదు (తీసేశారా?)"; }
-  else now += "కొనసాగింపు లేదు";
+  let now = "<b>Box " + (selIdx + 1) + "</b>: ";
+  if (b.cont) { const l = boxLabel(b.cont.p, b.cont.id); now += l ? "rest of the story → <b>" + l + "</b>" : "linked box not found (deleted?)"; }
+  else now += "no continuation";
   const inc = incoming(b.id);
-  if (inc) now += "<br>ఇది <b>పేజీ " + inc.p + ", డబ్బా " + (inc.i + 1) + "</b> వార్తకు కొనసాగింపు.";
+  if (inc) now += "<br>This continues the story in <b>page " + inc.p + ", box " + (inc.i + 1) + "</b>.";
   $("contNow").innerHTML = now;
   const ps = $("contPage"), keep = ps.value;
   let h = "";
-  for (let i = 1; i <= pdf.numPages; i++) if (i !== pg) h += `<option value="${i}">${i}${(maps[i] || []).length ? "" : " (డబ్బాలు లేవు)"}</option>`;
+  for (let i = 1; i <= pdf.numPages; i++) if (i !== pg) h += `<option value="${i}">${i}${(maps[i] || []).length ? "" : " (no boxes)"}</option>`;
   ps.innerHTML = h;
   ps.value = b.cont ? String(b.cont.p) : (keep && keep !== String(pg) ? keep : String(pg < pdf.numPages ? pg + 1 : pg - 1));
   fillContBox();
@@ -207,19 +207,19 @@ $("contPage").onchange = fillContBox;
 $("contSet").onclick = async () => {
   const b = boxes[selIdx]; if (!b) return;
   const p = +$("contPage").value, i = +$("contBox").value, list = maps[p] || [];
-  if (!list[i]) { showMsg($("msg"), "పేజీ " + p + " లో ముందు డబ్బా గీసి Save చేయండి."); return; }
+  if (!list[i]) { showMsg($("msg"), "First draw a box on page " + p + " and Save."); return; }
   if (!list[i].id) {   // పాతగా save చేసిన డబ్బాలకు గుర్తు లేకపోతే ఇప్పుడు ఇచ్చి ఆ పేజీ save చేస్తాం
     const fixed = withIds(list);
     try { await api("/api/maps", { method: "PUT", body: { date: dateKey, page: p, boxes: fixed } }); maps[p] = fixed; }
     catch(e){ showMsg($("msg"), e.message); return; }
   }
   b.cont = { p, id: maps[p][i].id };
-  if (await save()) showMsg($("msg"), "కలిపాం ✓ డబ్బా " + (selIdx + 1) + " → పేజీ " + p + ", డబ్బా " + (i + 1), true);
+  if (await save()) showMsg($("msg"), "Linked ✓ box " + (selIdx + 1) + " → page " + p + ", box " + (i + 1), true);
   render();
 };
 $("contDel").onclick = async () => {
   const b = boxes[selIdx]; if (!b || !b.cont) return;
-  delete b.cont; if (await save()) showMsg($("msg"), "కొనసాగింపు తీసేశాం", true); render();
+  delete b.cont; if (await save()) showMsg($("msg"), "Continuation removed", true); render();
 };
 
 function bind(pb){
@@ -270,31 +270,31 @@ function bind(pb){
 function delSel(){ if (selIdx < 0) return; boxes.splice(selIdx, 1); selIdx = -1; setDirty(true); render(); }
 $("delBtn").onclick = delSel;
 document.addEventListener("keydown", e => { if ((e.key === "Delete" || e.key === "Backspace") && e.target.tagName !== "INPUT") { e.preventDefault(); delSel(); } });
-$("clearBtn").onclick = () => { if (boxes.length && confirm("ఈ పేజీలోని అన్ని డబ్బాలు తీసేయాలా?")) { boxes = []; selIdx = -1; setDirty(true); render(); } };
+$("clearBtn").onclick = () => { if (boxes.length && confirm("Remove all boxes on this page?")) { boxes = []; selIdx = -1; setDirty(true); render(); } };
 $("autoBtn").onclick = async () => {
   if (!curPage) return;
-  if (boxes.length && !confirm("ఇప్పుడున్న డబ్బాల స్థానంలో Auto డబ్బాలు పెట్టాలా?")) return;
+  if (boxes.length && !confirm("Replace the current boxes with Auto boxes?")) return;
   $("autoBtn").disabled = true;
   try {
     const regs = await textRegions(curPage, pdfjsLib);
     boxes = regs.map(r => ({ ...refineEdges({ ...r }, canvas), id: newId() }));
     selIdx = -1; setDirty(true); render();
-    if (!boxes.length) showMsg($("msg"), "ఈ పేజీలో వార్తలు గుర్తించలేకపోయాం. చేతితో గీయండి.");
-  } catch(e){ showMsg($("msg"), "Auto కుదరలేదు: " + e.message); }
+    if (!boxes.length) showMsg($("msg"), "Could not find news on this page. Draw boxes by hand.");
+  } catch(e){ showMsg($("msg"), "Auto failed: " + e.message); }
   $("autoBtn").disabled = false;
 };
 async function save(){
   try {
     const r = await api("/api/maps", { method: "PUT", body: { date: dateKey, page: pg, boxes } });
     maps[pg] = boxes.map(b => ({ ...b })); setDirty(false); pagesList();
-    showMsg($("msg"), "పేజీ " + pg + ": " + r.saved + " వార్తలు save అయ్యాయి ✓", true);
+    showMsg($("msg"), "Page " + pg + ": " + r.saved + " news boxes saved ✓", true);
     return true;
   } catch(e){ showMsg($("msg"), e.message); return false; }
 }
 $("saveBtn").onclick = save;
 async function goPage(n){
   if (!pdf || n < 1 || n > pdf.numPages || n === pg) return;
-  if (dirty){ if (confirm("పేజీ " + pg + " మార్పులు save చేయాలా?")) { if (!(await save())) return; } }
+  if (dirty){ if (confirm("Save the changes on page " + pg + "?")) { if (!(await save())) return; } }
   pg = n; await showPage();
 }
 $("prev").onclick = () => goPage(pg - 1);
@@ -314,7 +314,7 @@ window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e
   else if (/^\d{2}-\d{2}-\d{4}$/.test(qk)) { const p = qk.split("-"); $("date").value = p[2] + "-" + p[1] + "-" + p[0]; }
   showKind();
   await loadDate();
-})().catch(e => { if (e.message !== "Login అవ్వండి") alert(e.message); });
+})().catch(e => { if (e.message !== "Please log in") alert(e.message); });
 </script>
 </body>
 </html>

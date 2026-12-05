@@ -44,6 +44,8 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS editions (
       kind TEXT NOT NULL, key TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, published_at TEXT,
       PRIMARY KEY (kind, key))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS backups (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ts INTEGER NOT NULL, size INTEGER, data TEXT NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS ta_docs (
       coll TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT,
       PRIMARY KEY (coll, id))`),
@@ -99,11 +101,11 @@ async function readJson(req) {
 function cleanSubscriber(body) {
   const s = {};
   for (const f of SUB_FIELDS) s[f] = cleanStr(body[f]);
-  if (!s.name) throw new Error("పేరు తప్పనిసరి");
-  if (!s.village) throw new Error("గ్రామం / పట్టణం తప్పనిసరి");
-  if (s.pin && !/^\d{6}$/.test(s.pin)) throw new Error("PIN కోడ్ 6 అంకెలు ఉండాలి");
-  if (s.phone && !/^[0-9+\- ]{10,15}$/.test(s.phone)) throw new Error("ఫోన్ నంబర్ సరిగా లేదు");
-  for (const d of ["start_date", "end_date"]) if (s[d] && !/^\d{4}-\d{2}-\d{2}$/.test(s[d])) throw new Error("తేదీ సరిగా లేదు");
+  if (!s.name) throw new Error("Name is required");
+  if (!s.village) throw new Error("Village / town is required");
+  if (s.pin && !/^\d{6}$/.test(s.pin)) throw new Error("PIN code must be 6 digits");
+  if (s.phone && !/^[0-9+\- ]{10,15}$/.test(s.phone)) throw new Error("Phone number is not valid");
+  for (const d of ["start_date", "end_date"]) if (s[d] && !/^\d{4}-\d{2}-\d{2}$/.test(s[d])) throw new Error("Date is not valid");
   s.copies = s.copies ? Math.max(1, Math.min(9999, parseInt(s.copies, 10) || 1)) : 1;
   s.amount = s.amount === "" ? null : Math.max(0, Math.min(1e7, parseFloat(s.amount) || 0));
   return s;
@@ -115,10 +117,47 @@ const validKey = k => DAILY_RE.test(k) || MONTHLY_RE.test(k);
 const kindOf = k => DAILY_RE.test(k) ? "daily" : MONTHLY_RE.test(k) ? "monthly" : null;
 const sortKey = k => { const p = k.split("-"); return p.length === 3 ? p[2] + p[1] + p[0] : p[1] + p[0]; };
 
+/* ---------- automatic backups ----------
+   After every change: the whole data (TA register, Roll Call / statements, addresses, e-paper maps / publish)
+   is copied into the backups table. A new copy at most every 10 seconds; within 10 seconds the latest copy
+   is refreshed, so it always holds the newest data. Kept: last 180 copies, one per hour for 7 days, one per day for 120 days. */
+const BK_TABLES = ["ta_docs", "subscribers", "editions", "article_maps"];
+async function gz(text) {
+  const cs = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  const buf = new Uint8Array(await new Response(cs).arrayBuffer());
+  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function gunzip(b64) {
+  const bin = atob(b64), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+async function snapshotJson(db) {
+  const res = await db.batch(BK_TABLES.map(t => db.prepare("SELECT * FROM " + t)));
+  const out = { app: "telangana-suraksha-backup", version: 1, at: now() };
+  BK_TABLES.forEach((t, i) => { out[t] = res[i].results || []; });
+  return JSON.stringify(out);
+}
+async function backupNow(db, forceNew) {
+  const text = await snapshotJson(db), data = await gz(text), t = Date.now();
+  const last = await db.prepare("SELECT id, ts FROM backups ORDER BY id DESC LIMIT 1").first();
+  if (!forceNew && last && t - last.ts < 10000) {
+    await db.prepare("UPDATE backups SET data = ?, size = ? WHERE id = ?").bind(data, text.length, last.id).run();
+    return last.id;
+  }
+  const r = await db.prepare("INSERT INTO backups (at, ts, size, data) VALUES (?, ?, ?, ?)").bind(now(), t, text.length, data).run();
+  await db.prepare(`DELETE FROM backups WHERE id NOT IN (SELECT id FROM backups ORDER BY id DESC LIMIT 180)
+      AND id NOT IN (SELECT MAX(id) FROM backups WHERE ts > ? GROUP BY substr(at, 1, 13))
+      AND id NOT IN (SELECT MAX(id) FROM backups WHERE ts > ? GROUP BY substr(at, 1, 10))`).bind(t - 7 * 864e5, t - 120 * 864e5).run();
+  return r.meta && r.meta.last_row_id;
+}
+const BK_PATHS = /^\/api\/(subscribers|rc|maps|editions|ta\/doc)(\/|$)/;
+
 /* ---------- API ---------- */
 async function handleApi(req, env, url) {
   const db = env.DB;
-  if (!db) return err("Database (DB) ఇంకా కలపలేదు. setup steps చూడండి.", 500);
+  if (!db) return err("Database (DB) is not connected yet. See the setup steps.", 500);
   await ensureSchema(db);
   const path = url.pathname.replace(/\/+$/, "");
   const method = req.method;
@@ -130,11 +169,11 @@ async function handleApi(req, env, url) {
   }
   if (path === "/api/setup" && method === "POST") {
     const a = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").first();
-    if (a && a.n > 0) return err("Admin ఇప్పటికే ఉన్నారు", 403);
+    if (a && a.n > 0) return err("Admin already exists", 403);
     const b = await readJson(req);
     const username = cleanStr(b.username).toLowerCase(), password = String(b.password || "");
-    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 అక్షరాలు (a-z, 0-9, _ . -)");
-    if (password.length < 8) return err("Password కనీసం 8 అక్షరాలు ఉండాలి");
+    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 characters (a-z, 0-9, _ . -)");
+    if (password.length < 8) return err("Password must be at least 8 characters");
     const salt = randToken(16);
     await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at) VALUES (?, ?, NULL, 'admin', ?, ?, 1, ?)")
       .bind(username, "Admin", await hashPassword(password, salt), salt, now()).run();
@@ -146,11 +185,11 @@ async function handleApi(req, env, url) {
     if ((req.headers.get("content-type") || "") !== "image/jpeg") return err("Bad request");
     const ip = req.headers.get("cf-connecting-ip") || "local", hour = Math.floor(Date.now() / 3600000);
     const rl = await db.prepare("SELECT n FROM clip_rate WHERE ip = ? AND hour = ?").bind(ip, hour).first();
-    if (rl && rl.n >= 60) return err("కొద్దిసేపటి తర్వాత ప్రయత్నించండి", 429);
+    if (rl && rl.n >= 60) return err("Please try again in a little while", 429);
     const buf = new Uint8Array(await req.arrayBuffer());
-    if (buf.length < 2000 || buf.length > 1400000 || buf[0] !== 0xFF || buf[1] !== 0xD8) return err("Image సరిగా లేదు");
+    if (buf.length < 2000 || buf.length > 1400000 || buf[0] !== 0xFF || buf[1] !== 0xD8) return err("Image is not valid");
     const date = url.searchParams.get("date") || "", page = parseInt(url.searchParams.get("page"), 10) || 1;
-    if (!validKey(date)) return err("తేదీ సరిగా లేదు");
+    if (!validKey(date)) return err("Date is not valid");
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const id = randToken(6);
     await db.batch([
@@ -164,7 +203,7 @@ async function handleApi(req, env, url) {
   // e-paper వార్తల map - అందరికీ (login లేకుండా) చదవడానికి
   if (path === "/api/maps" && method === "GET") {
     const date = url.searchParams.get("date") || "";
-    if (!validKey(date)) return err("తేదీ సరిగా లేదు");
+    if (!validKey(date)) return err("Date is not valid");
     const r = await db.prepare("SELECT page, boxes FROM article_maps WHERE date = ?").bind(date).all();
     const pages = {}; for (const x of r.results || []) { try { pages[x.page] = JSON.parse(x.boxes); } catch (e) {} }
     return json({ date, pages });
@@ -181,7 +220,7 @@ async function handleApi(req, env, url) {
   if (path === "/api/login" && method === "POST") {
     const ip = req.headers.get("cf-connecting-ip") || "local";
     const f = await db.prepare("SELECT count, until FROM login_fail WHERE ip = ?").bind(ip).first();
-    if (f && f.until > Date.now()) return err("చాలా సార్లు తప్పు password. 10 నిమిషాల తర్వాత ప్రయత్నించండి.", 429);
+    if (f && f.until > Date.now()) return err("Too many wrong passwords. Try again after 10 minutes.", 429);
     const b = await readJson(req);
     const username = cleanStr(b.username).toLowerCase(), password = String(b.password || "");
     const u = await db.prepare("SELECT * FROM users WHERE username = ?").bind(username).first();
@@ -193,7 +232,7 @@ async function handleApi(req, env, url) {
       const cnt = (f ? f.count : 0) + 1;
       await db.prepare("INSERT INTO login_fail (ip, count, until) VALUES (?, ?, ?) ON CONFLICT(ip) DO UPDATE SET count = excluded.count, until = excluded.until")
         .bind(ip, cnt >= 8 ? 0 : cnt, cnt >= 8 ? Date.now() + 10 * 60 * 1000 : 0).run();
-      return err("User ID లేదా Password తప్పు", 401);
+      return err("Wrong User ID or Password", 401);
     }
     await db.prepare("DELETE FROM login_fail WHERE ip = ?").bind(ip).run();
     const token = randToken(32);
@@ -212,7 +251,7 @@ async function handleApi(req, env, url) {
 
   // ఇక్కడి నుండి login తప్పనిసరి
   const me = await currentUser(req, db);
-  if (!me) return err("Login అవ్వండి", 401);
+  if (!me) return err("Please log in", 401);
   const isAdmin = me.role === "admin";
 
   if (path === "/api/me" && method === "GET") return json({ user: publicUser(me) });
@@ -220,15 +259,15 @@ async function handleApi(req, env, url) {
   if (path === "/api/me/password" && method === "PUT") {
     const b = await readJson(req);
     const u = await db.prepare("SELECT * FROM users WHERE id = ?").bind(me.id).first();
-    if (!safeEqual(await hashPassword(String(b.old || ""), u.salt), u.pass_hash)) return err("పాత password తప్పు");
-    if (String(b.new || "").length < 8) return err("కొత్త password కనీసం 8 అక్షరాలు");
+    if (!safeEqual(await hashPassword(String(b.old || ""), u.salt), u.pass_hash)) return err("Old password is wrong");
+    if (String(b.new || "").length < 8) return err("New password must be at least 8 characters");
     const salt = randToken(16);
     await db.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(String(b.new), salt), salt, me.id).run();
     return json({ ok: true });
   }
 
   /* --- చందాదారుల చిరునామాలు --- */
-  if (path.startsWith("/api/subscribers") && !isAdmin && !me.district) return err("అనుమతి లేదు", 403);   // Roll Call-only users
+  if (path.startsWith("/api/subscribers") && !isAdmin && !me.district) return err("Not allowed", 403);   // Roll Call-only users
   if (path === "/api/subscribers" && method === "GET") {
     let sql = "SELECT * FROM subscribers", args = [];
     const where = [];
@@ -242,7 +281,7 @@ async function handleApi(req, env, url) {
   if (path === "/api/subscribers" && method === "POST") {
     let s; try { s = cleanSubscriber(await readJson(req)); } catch (e) { return err(e.message); }
     if (!isAdmin) s.district = me.district;
-    if (!s.district) return err("జిల్లా తప్పనిసరి");
+    if (!s.district) return err("District is required");
     const r = await db.prepare(`INSERT INTO subscribers (district, name, designation, address, village, mandal, pin, phone, copies, start_date, end_date, amount, notes, created_by, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(s.district, s.name, s.designation, s.address, s.village, s.mandal, s.pin, s.phone, s.copies, s.start_date, s.end_date, s.amount, s.notes, me.id, now()).run();
@@ -252,18 +291,18 @@ async function handleApi(req, env, url) {
   if (m) {
     const id = +m[1];
     const cur = await db.prepare("SELECT * FROM subscribers WHERE id = ?").bind(id).first();
-    if (!cur) return err("దొరకలేదు", 404);
-    if (!isAdmin && cur.district !== me.district) return err("అనుమతి లేదు", 403);
+    if (!cur) return err("Not found", 404);
+    if (!isAdmin && cur.district !== me.district) return err("Not allowed", 403);
     if (method === "PUT") {
       let s; try { s = cleanSubscriber(await readJson(req)); } catch (e) { return err(e.message); }
       if (!isAdmin) s.district = me.district;
-      if (!s.district) return err("జిల్లా తప్పనిసరి");
+      if (!s.district) return err("District is required");
       await db.prepare(`UPDATE subscribers SET district=?, name=?, designation=?, address=?, village=?, mandal=?, pin=?, phone=?, copies=?, start_date=?, end_date=?, amount=?, notes=?, updated_at=? WHERE id=?`)
         .bind(s.district, s.name, s.designation, s.address, s.village, s.mandal, s.pin, s.phone, s.copies, s.start_date, s.end_date, s.amount, s.notes, now(), id).run();
       return json({ ok: true });
     }
     if (method === "DELETE") {
-      if (!isAdmin) return err("తీసేయడం admin మాత్రమే చేయగలరు", 403);
+      if (!isAdmin) return err("Only the admin can delete", 403);
       await db.prepare("DELETE FROM subscribers WHERE id = ?").bind(id).run();
       return json({ ok: true });
     }
@@ -272,7 +311,7 @@ async function handleApi(req, env, url) {
   /* --- admin మాత్రమే --- */
   /* ---- Roll Call: Admin + users given "Roll Call access". TA register itself stays Admin only. ---- */
   if (path === "/api/rc" || path.startsWith("/api/rc/")) {
-    if (!isAdmin && !me.rollcall) return err("Roll Call అనుమతి లేదు", 403);
+    if (!isAdmin && !me.rollcall) return err("No Roll Call access", 403);
     if (path === "/api/rc" && method === "GET") {
       const r = await db.prepare("SELECT coll, id, data FROM ta_docs WHERE (coll = 'rollcall' AND id = 'state') OR (coll = 'store' AND id = 'members') OR (coll = 'entries' AND id LIKE 'rc!_%' ESCAPE '!')").all();
       const out = { state: null, members: [], ta: {} };
@@ -288,9 +327,9 @@ async function handleApi(req, env, url) {
       const ct = req.headers.get("content-type") || "";
       if (!ct.includes("application/json")) return err("bad content type");
       const text = await req.text();
-      if (text.length > 900000) return err("Data చాలా పెద్దది", 413);
-      let obj; try { obj = JSON.parse(text); } catch (e) { return err("JSON సరిగా లేదు"); }
-      if (!obj || typeof obj !== "object" || !Array.isArray(obj.members)) return err("JSON సరిగా లేదు");
+      if (text.length > 900000) return err("Data is too large", 413);
+      let obj; try { obj = JSON.parse(text); } catch (e) { return err("JSON is not valid"); }
+      if (!obj || typeof obj !== "object" || !Array.isArray(obj.members)) return err("JSON is not valid");
       await db.prepare("INSERT INTO ta_docs (coll, id, data, updated_at) VALUES ('rollcall', 'state', ?, ?) ON CONFLICT(coll, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(JSON.stringify(obj), now()).run();
       return json({ ok: true });
     }
@@ -298,7 +337,7 @@ async function handleApi(req, env, url) {
     if (rm && method === "PUT") {
       const b = await readJson(req);
       const ISO = /^\d{4}-\d{2}-\d{2}$/;
-      if (!b || !/^[A-Z0-9]{1,5}$/.test(b.type || "") || !ISO.test(b.from || "") || !ISO.test(b.to || "") || !Array.isArray(b.gnos) || b.gnos.length > 300) return err("Entry సరిగా లేదు");
+      if (!b || !/^[A-Z0-9]{1,5}$/.test(b.type || "") || !ISO.test(b.from || "") || !ISO.test(b.to || "") || !Array.isArray(b.gnos) || b.gnos.length > 300) return err("Entry is not valid");
       const doc = { type: b.type, from: b.from, to: b.to, place: cleanStr(b.place).slice(0, 120), nature: cleanStr(b.nature).slice(0, 120),
         gnos: b.gnos.map(g => String(g).replace(/[^0-9A-Za-z]/g, "").slice(0, 12)).filter(Boolean), createdAt: Number(b.createdAt) || 0, source: "rollcall" };
       await db.prepare("INSERT INTO ta_docs (coll, id, data, updated_at) VALUES ('entries', ?, ?, ?) ON CONFLICT(coll, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(rm[1], JSON.stringify(doc), now()).run();
@@ -308,10 +347,10 @@ async function handleApi(req, env, url) {
       await db.prepare("DELETE FROM ta_docs WHERE coll = 'entries' AND id = ?").bind(rm[1]).run();
       return json({ ok: true });
     }
-    return err("దొరకలేదు", 404);
+    return err("Not found", 404);
   }
 
-  if (!isAdmin) return err("అనుమతి లేదు", 403);
+  if (!isAdmin) return err("Not allowed", 403);
 
   if (path === "/api/users" && method === "GET") {
     const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.created_at,
@@ -322,12 +361,12 @@ async function handleApi(req, env, url) {
   if (path === "/api/users" && method === "POST") {
     const b = await readJson(req);
     const username = cleanStr(b.username).toLowerCase(), password = String(b.password || ""), district = cleanStr(b.district), display = cleanStr(b.display_name);
-    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 అక్షరాలు (a-z, 0-9, _ . -), ఖాళీ లేకుండా");
+    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 characters (a-z, 0-9, _ . -), no spaces");
     const rc = b.rollcall ? 1 : 0;
-    if (!district && !rc) return err("జిల్లా పేరు తప్పనిసరి (లేదా Roll Call access ఇవ్వండి)");
-    if (password.length < 6) return err("Password కనీసం 6 అక్షరాలు");
+    if (!district && !rc) return err("District name is required (or give Roll Call access)");
+    if (password.length < 6) return err("Password must be at least 6 characters");
     const ex = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
-    if (ex) return err("ఈ User ID ఇప్పటికే ఉంది");
+    if (ex) return err("This User ID already exists");
     const salt = randToken(16);
     await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at, rollcall) VALUES (?, ?, ?, 'user', ?, ?, 1, ?, ?)")
       .bind(username, display || district || username, district, await hashPassword(password, salt), salt, now(), rc).run();
@@ -337,11 +376,11 @@ async function handleApi(req, env, url) {
   if (m) {
     const id = +m[1];
     const u = await db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
-    if (!u) return err("దొరకలేదు", 404);
+    if (!u) return err("Not found", 404);
     if (method === "PUT") {
       const b = await readJson(req);
       if (b.password !== undefined) {
-        if (String(b.password).length < 6) return err("Password కనీసం 6 అక్షరాలు");
+        if (String(b.password).length < 6) return err("Password must be at least 6 characters");
         const salt = randToken(16);
         await db.batch([
           db.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(String(b.password), salt), salt, id),
@@ -358,7 +397,7 @@ async function handleApi(req, env, url) {
       return json({ ok: true });
     }
     if (method === "DELETE") {
-      if (u.role === "admin") return err("Admin ను తీసేయలేరు", 400);
+      if (u.role === "admin") return err("The admin cannot be deleted", 400);
       await db.batch([db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id), db.prepare("DELETE FROM users WHERE id = ?").bind(id)]);
       return json({ ok: true });
     }
@@ -367,8 +406,8 @@ async function handleApi(req, env, url) {
   if (path === "/api/maps" && method === "PUT") {
     const b = await readJson(req);
     const date = cleanStr(b.date), page = parseInt(b.page, 10);
-    if (!validKey(date) || !(page >= 1 && page <= 200)) return err("తేదీ / పేజీ సరిగా లేదు");
-    if (!Array.isArray(b.boxes) || b.boxes.length > 80) return err("డబ్బాలు సరిగా లేవు");
+    if (!validKey(date) || !(page >= 1 && page <= 200)) return err("Date / page is not valid");
+    if (!Array.isArray(b.boxes) || b.boxes.length > 80) return err("Boxes are not valid");
     const n = v => Math.max(0, Math.min(1, Math.round(Number(v) * 10000) / 10000));
     const boxes = [];
     for (const x of b.boxes) {
@@ -392,7 +431,7 @@ async function handleApi(req, env, url) {
   if (path === "/api/editions" && method === "PUT") {
     const b = await readJson(req);
     const key = cleanStr(b.key), kind = kindOf(key);
-    if (!kind || (b.kind && b.kind !== kind)) return err("తేదీ సరిగా లేదు");
+    if (!kind || (b.kind && b.kind !== kind)) return err("Date is not valid");
     if (b.published) await db.prepare("INSERT INTO editions (kind, key, published, published_at) VALUES (?, ?, 1, ?) ON CONFLICT(kind, key) DO UPDATE SET published = 1, published_at = excluded.published_at").bind(kind, key, now()).run();
     else await db.prepare("DELETE FROM editions WHERE kind = ? AND key = ?").bind(kind, key).run();
     return json({ ok: true, kind, key, published: !!b.published });
@@ -408,9 +447,9 @@ async function handleApi(req, env, url) {
     const ct = req.headers.get("content-type") || "";
     if (!ct.includes("application/json")) return err("bad content type");
     const text = await req.text();
-    if (text.length > 900000) return err("Data చాలా పెద్దది", 413);
-    let obj; try { obj = JSON.parse(text); } catch (e) { return err("JSON సరిగా లేదు"); }
-    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return err("JSON సరిగా లేదు");
+    if (text.length > 900000) return err("Data is too large", 413);
+    let obj; try { obj = JSON.parse(text); } catch (e) { return err("JSON is not valid"); }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return err("JSON is not valid");
     await db.prepare("INSERT INTO ta_docs (coll, id, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(coll, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at")
       .bind(tm[1], tm[2], JSON.stringify(obj), now()).run();
     return json({ ok: true });
@@ -418,6 +457,38 @@ async function handleApi(req, env, url) {
   if (tm && method === "DELETE") {
     await db.prepare("DELETE FROM ta_docs WHERE coll = ? AND id = ?").bind(tm[1], tm[2]).run();
     return json({ ok: true });
+  }
+
+  /* ---- backups (Admin) ---- */
+  if (path === "/api/backups" && method === "GET") {
+    const r = await db.prepare("SELECT id, at, size FROM backups ORDER BY id DESC LIMIT 120").all();
+    return json({ items: r.results || [] });
+  }
+  if (path === "/api/backups/now" && method === "GET") {
+    return new Response(await snapshotJson(db), { headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="Suraksha-Backup-' + now().slice(0, 19).replace(/[:T]/g, "-") + '.json"', "cache-control": "no-store" } });
+  }
+  m = path.match(/^\/api\/backups\/(\d+)$/);
+  if (m && method === "GET") {
+    const row = await db.prepare("SELECT at, data FROM backups WHERE id = ?").bind(+m[1]).first();
+    if (!row) return err("Not found", 404);
+    return new Response(await gunzip(row.data), { headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="Suraksha-Backup-' + row.at.slice(0, 19).replace(/[:T]/g, "-") + '.json"', "cache-control": "no-store" } });
+  }
+  m = path.match(/^\/api\/backups\/(\d+)\/restore$/);
+  if (m && method === "POST") {
+    const row = await db.prepare("SELECT at, data FROM backups WHERE id = ?").bind(+m[1]).first();
+    if (!row) return err("Not found", 404);
+    const snap = JSON.parse(await gunzip(row.data));
+    await backupNow(db, true);                       // keep today's data as a copy first
+    const stmts = [];
+    for (const t of BK_TABLES) {
+      stmts.push(db.prepare("DELETE FROM " + t));
+      for (const r of snap[t] || []) {
+        const cols = Object.keys(r).filter(c => /^[a-z_]+$/.test(c));
+        stmts.push(db.prepare("INSERT INTO " + t + " (" + cols.join(", ") + ") VALUES (" + cols.map(() => "?").join(", ") + ")").bind(...cols.map(c => r[c])));
+      }
+    }
+    for (let i = 0; i < stmts.length; i += 400) await db.batch(stmts.slice(i, i + 400));
+    return json({ ok: true, at: row.at });
   }
 
   if (path === "/api/settings" && method === "GET") {
@@ -430,9 +501,9 @@ async function handleApi(req, env, url) {
     const allowed = ["epaper_upload_url", "gh_repo", "gh_token"];
     for (const k of allowed) if (b[k] !== undefined) {
       const v = cleanStr(b[k]);
-      if (k === "epaper_upload_url" && v && !/^https:\/\//.test(v)) return err("Link https:// తో మొదలవ్వాలి");
-      if (k === "gh_repo" && v && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(v)) return err("Repository: పేరు/repository అనే రూపంలో ఉండాలి");
-      if (k === "gh_token" && v && !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) return err("Token సరిగా లేదు (github_pat_ తో మొదలవుతుంది)");
+      if (k === "epaper_upload_url" && v && !/^https:\/\//.test(v)) return err("Link must start with https://");
+      if (k === "gh_repo" && v && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(v)) return err("Repository must look like owner/repository");
+      if (k === "gh_token" && v && !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) return err("Token is not valid (it starts with github_pat_)");
       await db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(k, v).run();
     }
     return json({ ok: true });
@@ -461,11 +532,11 @@ async function handleClip(req, env, url) {
   const img = url.origin + "/c/" + row.id + ".jpg";
   const monthly = MONTHLY_RE.test(row.date);
   const full = url.origin + (monthly ? "/masapatrika/" : "/epaper/") + "?date=" + encodeURIComponent(row.date) + "&page=" + row.page;
-  const title = (monthly ? "తెలంగాణ సురక్ష మాసపత్రిక - " : "తెలంగాణ సురక్ష ఈ-పేపర్ - ") + row.date;
+  const title = (monthly ? "Telangana Suraksha Monthly - " : "Telangana Suraksha E-Paper - ") + row.date;
   const html = `<!DOCTYPE html><html lang="te"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(title)}</title>
-<meta property="og:type" content="article"><meta property="og:site_name" content="తెలంగాణ సురక్ష">
-<meta property="og:title" content="${escHtml(title)}"><meta property="og:description" content="పూర్తి పత్రిక చదవడానికి క్లిక్ చేయండి">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Telangana Suraksha">
+<meta property="og:title" content="${escHtml(title)}"><meta property="og:description" content="Click to read the full paper">
 <meta property="og:image" content="${escHtml(img)}"><meta property="og:url" content="${escHtml(url.origin + url.pathname)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${escHtml(img)}"><meta name="twitter:title" content="${escHtml(title)}">
 <link rel="icon" href="/logo.jpg"><link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
@@ -474,19 +545,29 @@ async function handleClip(req, env, url) {
 a.b{display:inline-block;margin:16px 6px 6px;padding:13px 24px;border-radius:999px;background:#c8102e;color:#fff;font-weight:bold;font-size:18px;text-decoration:none}
 a.h{background:#2f3a8f}</style></head><body><div class="w">
 <img class="c" src="${escHtml(img)}" alt="${escHtml(title)}">
-<div><a class="b" href="${escHtml(full)}">పూర్తి పత్రిక చదవండి</a><a class="b h" href="/">హోమ్</a></div></div></body></html>`;
+<div><a class="b" href="${escHtml(full)}">Read the full paper</a><a class="b h" href="/">🏠 Home</a></div></div></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/api/") && req.method !== "GET" && BK_PATHS.test(url.pathname)) {
+      let res;
+      try { res = await handleApi(req, env, url); }
+      catch (e) { return err(e && e.message === "bad content type" ? "Bad request" : "Server problem: " + (e && e.message || e), e && e.message === "bad content type" ? 400 : 500); }
+      if (res.ok && env.DB) {
+        const job = backupNow(env.DB).catch(() => {});
+        if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+      }
+      return res;
+    }
     if (url.pathname.startsWith("/c/")) {
       try { return await handleClip(req, env, url); } catch (e) { return new Response("Server error", { status: 500 }); }
     }
     if (url.pathname.startsWith("/api/")) {
       try { return await handleApi(req, env, url); }
-      catch (e) { return err(e && e.message === "bad content type" ? "Bad request" : "Server లో సమస్య: " + (e && e.message || e), e && e.message === "bad content type" ? 400 : 500); }
+      catch (e) { return err(e && e.message === "bad content type" ? "Bad request" : "Server problem: " + (e && e.message || e), e && e.message === "bad content type" ? 400 : 500); }
     }
     // PDF లు: Publish చేసినవి అందరికీ, Publish కానివి Admin కి మాత్రమే
     const pm = url.pathname.match(/^\/epaper\/(papers|monthly)\/(\d{2}-\d{2}-\d{4}|\d{2}-\d{4})\.pdf$/);

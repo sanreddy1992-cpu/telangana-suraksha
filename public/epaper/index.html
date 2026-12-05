@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>సురక్ష ఈ-పేపర్ | Suraksha E-Paper</title>
-<meta name="description" content="సురక్ష - పోలీసు తెలుగు దినపత్రిక ఈ-పేపర్. రోజువారీ పత్రిక ఆన్‌లైన్‌లో చదవండి.">
-<meta property="og:title" content="సురక్ష ఈ-పేపర్">
-<meta property="og:description" content="పోలీసు తెలుగు దినపత్రిక - ఈ-పేపర్">
+<title>Suraksha E-Paper</title>
+<meta name="description" content="Suraksha - Telugu police daily E-Paper. Read the daily paper online.">
+<meta property="og:title" content="Suraksha E-Paper">
+<meta property="og:description" content="Telugu police daily - E-Paper">
 <meta property="og:image" content="logo.jpg">
 <link rel="icon" href="logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,6 +58,7 @@
   .menu-list{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:200px;display:none;z-index:30}
   .menu.open .menu-list{display:block}
   .menu-list .btn{width:100%;justify-content:flex-start;border-radius:8px;height:40px}
+  .btn.home{background:#f4f5f8;border:1px solid var(--line);height:38px;padding:0 12px;font-weight:bold}
   .datehidden{width:0;height:0;opacity:0;position:absolute;border:0;padding:0;left:0;bottom:0}
 
   /* ---------- పేజీ ---------- */
@@ -172,7 +173,7 @@
 
 <header class="mast">
   <div class="mast-inner">
-    <a class="logo" href="/"><img src="logo.jpg" alt="సురక్ష - పోలీసు తెలుగు దినపత్రిక"></a>
+    <a class="logo" href="/"><img src="logo.jpg" alt="Suraksha - Telugu police daily"></a>
   </div>
   <div class="infobar">
     <div class="infobar-inner">
@@ -185,9 +186,10 @@
 
 <div class="bar" id="bar">
   <div class="bar-inner">
+    <a class="btn home" href="/" title="Home" aria-label="Home">🏠<span class="lbl">Home</span></a>
     <div class="grp">
       <button class="btn icon" id="prevEd" title="Previous Day"><svg class="ic"><use href="#i-l"/></svg></button>
-      <select class="date" id="datePick" aria-label="తేదీ ఎంచుకోండి"></select>
+      <select class="date" id="datePick" aria-label="Choose date"></select>
       <button class="btn icon" id="nextEd" title="Next Day"><svg class="ic"><use href="#i-r"/></svg></button>
       <label class="btn" style="position:relative" title="Old Papers"><svg class="ic"><use href="#i-cal"/></svg><span class="lbl">Old Papers</span><input type="date" id="anyDate" class="datehidden"></label>
     </div>
@@ -222,10 +224,10 @@
 <main>
   <div class="thumbs" id="thumbs"></div>
   <div class="viewer" id="viewer">
-    <div class="loading" id="loading"><span class="spin"></span>లోడ్ అవుతోంది…</div>
-    <button class="navhint l" id="navL" aria-label="ముందు పేజీ"><svg class="ic"><use href="#i-l"/></svg></button>
-    <div id="pageWrap"><div class="msg">లోడ్ అవుతోంది…</div></div>
-    <button class="navhint r" id="navR" aria-label="తర్వాతి పేజీ"><svg class="ic"><use href="#i-r"/></svg></button>
+    <div class="loading" id="loading"><span class="spin"></span>Loading…</div>
+    <button class="navhint l" id="navL" aria-label="Previous page"><svg class="ic"><use href="#i-l"/></svg></button>
+    <div id="pageWrap"><div class="msg">Loading…</div></div>
+    <button class="navhint r" id="navR" aria-label="Next page"><svg class="ic"><use href="#i-r"/></svg></button>
   </div>
 </main>
 
@@ -236,8 +238,8 @@
 
 <div class="modal" id="cropModal">
   <div class="modal-card">
-    <div class="modal-head">కట్ చేసిన వార్త<span class="spacer"></span><button class="btn icon" id="mClose" title="మూసివేయి"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div class="modal-body"><img id="cropImg" alt="కట్ చేసిన వార్త"></div>
+    <div class="modal-head">Cropped news<span class="spacer"></span><button class="btn icon" id="mClose" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="modal-body"><img id="cropImg" alt="Cropped news"></div>
     <div class="modal-foot">
       <div class="shares" id="mShares"></div>
       <a id="mDownload" style="display:none"></a>
@@ -245,7 +247,7 @@
   </div>
 </div>
 
-<footer>© సురక్ష - పోలీసు తెలుగు దినపత్రిక · అన్ని హక్కులు రిజర్వ్ చేయబడ్డాయి<br><span id="footSite"></span></footer>
+<footer>© Suraksha - Telugu police daily · All rights reserved<br><span id="footSite"></span></footer>
 
 <script type="module">
 import * as pdfjsLib from "./lib/pdf.min.js";
@@ -256,12 +258,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "./lib/pdf.worker.min.js";
 const KIND = window.EP_KIND === "monthly" ? "monthly" : "daily";   // /masapatrika/ = మాసపత్రిక
 const MONTHLY = KIND === "monthly";
 const PAPER_DIR = MONTHLY ? "monthly/" : "papers/";    // PDF లు: papers/DD-MM-YYYY.pdf, monthly/MM-YYYY.pdf
-const PAPER_NAME = MONTHLY ? "సురక్ష మాసపత్రిక" : "సురక్ష ఈ-పేపర్";
+const PAPER_NAME = MONTHLY ? "Suraksha Monthly" : "Suraksha E-Paper";
 
-const MONTHS = ["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జూలై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"];
-const DAYS = ["ఆదివారం","సోమవారం","మంగళవారం","బుధవారం","గురువారం","శుక్రవారం","శనివారం"];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const $ = id => document.getElementById(id);
-const SITE = location.hostname ? location.hostname.replace(/^www\./, "") : "సురక్ష ఈ-పేపర్";
+const SITE = location.hostname ? location.hostname.replace(/^www\./, "") : "Suraksha E-Paper";
 $("siteName").textContent = SITE;
 $("footSite").textContent = SITE;
 $("dlMenuBtn").onclick = e => { e.stopPropagation(); $("dlMenu").classList.toggle("open"); };
@@ -323,19 +325,19 @@ async function openEdition(i, page){
   edIdx = i; pgIdx = page || 0;
   const k = EDS[edIdx], token = ++loadToken;
   $("datePick").value = edIdx;
-  $("edDate").textContent = teluguDate(k) + (PREVIEW[k] ? "  ·  ఇంకా Publish కాలేదు (Admin preview)" : "");
+  $("edDate").textContent = teluguDate(k) + (PREVIEW[k] ? "  ·  Not published yet (Admin preview)" : "");
   $("prevEd").disabled = edIdx >= EDS.length - 1;
   $("nextEd").disabled = edIdx === 0;
   $("dlPdf").href = pdfUrl(k); $("dlPdf").setAttribute("download", (MONTHLY ? "Suraksha_Monthly_" : "Suraksha_") + k + ".pdf");
   $("thumbs").innerHTML = "";
-  $("pageWrap").innerHTML = '<div class="msg">పత్రిక లోడ్ అవుతోంది…</div>';
+  $("pageWrap").innerHTML = '<div class="msg">Loading the paper…</div>';
   setLoading(true);
   if (pdf) { try { pdf.destroy(); } catch(e){} pdf = null; }
   const doc = await loadPdf(pdfUrl(k));
   if (token !== loadToken) { if (doc && doc.ok) doc.doc.destroy(); return; }
   if (!doc.ok){
     setLoading(false);
-    $("pageWrap").innerHTML = '<div class="msg">ఈ పత్రిక తెరవడం కుదరలేదు. పేజీని refresh చేసి మళ్ళీ ప్రయత్నించండి.<br><small style="color:#999;font-size:12px">(' + String(doc.err).replace(/[<>&]/g, "") + ')</small></div>';
+    $("pageWrap").innerHTML = '<div class="msg">Could not open this paper. Refresh the page and try again.<br><small style="color:#999;font-size:12px">(' + String(doc.err).replace(/[<>&]/g, "") + ')</small></div>';
     return;
   }
   pdf = doc.doc;
@@ -351,7 +353,7 @@ async function buildThumbs(token){
   for (let i = 0; i < n; i++){
     const t = document.createElement("div"); t.className = "thumb"; t.dataset.i = i;
     const cv = document.createElement("canvas");
-    const cap = document.createElement("div"); cap.textContent = "పేజీ " + (i + 1);
+    const cap = document.createElement("div"); cap.textContent = "Page " + (i + 1);
     t.appendChild(cv); t.appendChild(cap);
     t.onclick = () => { pgIdx = i; showPage(); };
     box.appendChild(t); items.push(cv);
@@ -405,7 +407,7 @@ async function showPage(){
     $("viewer").classList.remove("zoomed");
     if (cropping){ resetSel(); sel._init(); }
   } catch(e){
-    $("pageWrap").innerHTML = '<div class="msg">ఈ పేజీ చూపించడం కుదరలేదు.</div>';
+    $("pageWrap").innerHTML = '<div class="msg">Could not show this page.</div>';
   }
   setLoading(false);
 }
@@ -744,7 +746,7 @@ async function doCrop(parts){
       const my = y + sep / 2;
       g.strokeStyle = "#9aa3b2"; g.lineWidth = 2; g.setLineDash([10, 8]);
       g.beginPath(); g.moveTo(pad, my); g.lineTo(OW - pad, my); g.stroke(); g.setLineDash([]);
-      const txt = "కొనసాగింపు · పేజీ " + x.page;
+      const txt = "Continued · Page " + x.page;
       g.font = "bold " + Math.round(sep * 0.5) + "px Mandali, 'Noto Sans Telugu', sans-serif";
       const tw = g.measureText(txt).width + pad;
       g.fillStyle = "#fff"; g.fillRect((OW - tw) / 2, my - sep * 0.4, tw, sep * 0.8);
@@ -758,7 +760,7 @@ async function doCrop(parts){
   const by = top + sh + pad;
   g.fillStyle = "#b3121c"; g.fillRect(0, by, OW, band);
   g.fillStyle = "#fff"; g.textBaseline = "middle";
-  const leftTxt = teluguDate(k) + "  |  పేజీ " + pagesTxt;
+  const leftTxt = teluguDate(k) + "  |  Page " + pagesTxt;
   let fs = Math.round(band * 0.42);
   do {
     g.font = "bold " + fs + "px Mandali, 'Noto Sans Telugu', sans-serif";
@@ -769,7 +771,7 @@ async function doCrop(parts){
   g.textAlign = "right"; g.fillText(SITE, OW - pad, by + band / 2);
   lastName = (MONTHLY ? "Suraksha_Monthly_" : "Suraksha_") + k + "_P" + cuts[0].page + "_" + Date.now().toString().slice(-4) + ".jpg";
   c.toBlob(b => {
-    if (!b){ alert("కట్ చేయడం కుదరలేదు."); return; }
+    if (!b){ alert("Could not crop."); return; }
     lastBlob = b; lastClip = null;
     clipPromise = uploadClip(b, EDS[edIdx], cuts[0].page, c);
     const url = URL.createObjectURL(b);
@@ -813,15 +815,15 @@ function shareTo(kind, text, url, win, body){
   else if (kind === "ml") { if (win && !win.closed) win.close(); location.href = "mailto:?subject=" + T + "&body=" + TU; }
   else if (kind === "cp"){
     if (win && !win.closed) win.close();
-    const done = () => alert("Link copy అయింది:\n" + url);
-    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("ఈ link copy చేసుకోండి:", url));
-    else prompt("ఈ link copy చేసుకోండి:", url);
+    const done = () => alert("Link copied:\n" + url);
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("Copy this link:", url));
+    else prompt("Copy this link:", url);
   }
 }
-const shareText = () => PAPER_NAME + " " + (MONTHLY ? teluguDate(EDS[edIdx]) : EDS[edIdx]) + " - పేజీ " + (pgIdx + 1);
+const shareText = () => PAPER_NAME + " " + (MONTHLY ? teluguDate(EDS[edIdx]) : EDS[edIdx]) + " - Page " + (pgIdx + 1);
 function buildShareButtons(box, withImage){
   let h = "";
-  if (withImage) h += `<button class="sh nt" data-sh="img"><span class="bi">📤</span>Image Share చేయండి</button>`;
+  if (withImage) h += `<button class="sh nt" data-sh="img"><span class="bi">📤</span>Share Image</button>`;
   h += SHARES.map(([k, l, i]) => `<button class="sh ${k}" data-sh="${k}"><span class="bi">${i}</span>${l}</button>`).join("");
   if (withImage) h += `<button class="sh dl" data-sh="dl"><span class="bi">⬇</span>Download</button>`;
   box.innerHTML = h;
@@ -849,16 +851,16 @@ $("mShares").onclick = async e => {
   const win = needWin && !lastClip ? window.open("about:blank", "_blank") : null;
   const clip = lastClip || (clipPromise ? await clipPromise : null);
   const full = shareLink(), url = clip || full;
-  const body = shareText() + "\n" + url + (clip ? "\n\nపూర్తి పత్రిక: " + full : "");
+  const body = shareText() + "\n" + url + (clip ? "\n\nFull paper: " + full : "");
   shareTo(kind, shareText(), url, win, body);
 };
 
 function shareCrop(){
   if (!lastBlob) return;
   const file = new File([lastBlob], lastName, { type: "image/jpeg" });
-  const text = shareText() + "\nపూర్తి పత్రిక: " + shareLink();
+  const text = shareText() + "\nFull paper: " + shareLink();
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).catch(() => {});
-  else { $("mDownload").click(); alert("ఈ browser నుండి image నేరుగా share కాదు. Image download అయింది - దాన్ని WhatsApp / Facebook లో పంపండి. (ఫోన్‌లో నేరుగా share అవుతుంది)"); }
+  else { $("mDownload").click(); alert("This browser cannot share the image directly. The image has been downloaded — send it on WhatsApp / Facebook. (On a phone it shares directly.)"); }
 }
 $("cropBtn").onclick = $("cropBtnTop").onclick = () => setCropping(!cropping);
 $("cropCancel").onclick = () => setCropping(false);
@@ -878,7 +880,7 @@ $("anyDate").onchange = async () => {
   const v = $("anyDate").value; if (!v) return;
   const p = v.split("-"), k = p[2] + "-" + p[1] + "-" + p[0];
   const i = EDS.indexOf(k);
-  if (i < 0){ alert(k + " తేదీ పత్రిక అందుబాటులో లేదు."); return; }
+  if (i < 0){ alert("No paper is available for " + k + "."); return; }
   openEdition(i);
 };
 document.addEventListener("keydown", e => { if (e.target.tagName === "SELECT") return; if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); });
@@ -892,15 +894,15 @@ $("viewer").addEventListener("touchend", e => {
 
 /* ===== మొదలు ===== */
 if (MONTHLY){
-  document.title = "సురక్ష మాసపత్రిక | Suraksha Monthly";
+  document.title = "Suraksha Monthly";
   $("prevEd").title = "Previous Month"; $("nextEd").title = "Next Month";
   $("anyDate").closest("label").style.display = "none";      // నెలలన్నీ జాబితాలోనే ఉంటాయి
-  $("datePick").setAttribute("aria-label", "నెల ఎంచుకోండి");
-  document.querySelector("footer").firstChild.textContent = "© సురక్ష మాసపత్రిక · అన్ని హక్కులు రిజర్వ్ చేయబడ్డాయి";
+  $("datePick").setAttribute("aria-label", "Choose month");
+  document.querySelector("footer").firstChild.textContent = "© Suraksha Monthly · All rights reserved";
 }
 (async function start(){
   if (location.protocol === "file:"){
-    $("pageWrap").innerHTML = '<div class="msg">ఈ site ను internet లో (మీ domain / Cloudflare link) తెరవండి. కంప్యూటర్‌లో file నేరుగా తెరిస్తే పనిచేయదు.</div>';
+    $("pageWrap").innerHTML = '<div class="msg">Open this site on the internet (your domain / Cloudflare link). It does not work when the file is opened directly on a computer.</div>';
     setLoading(false); return;
   }
   const q = new URLSearchParams(location.search), wantDate = q.get("date"), wantPage = Math.max(0, (parseInt(q.get("page"), 10) || 1) - 1);
@@ -909,7 +911,7 @@ if (MONTHLY){
   if (wantDate && KEY_RE.test(wantDate) && !EDS.includes(wantDate) && await exists(wantDate)){
     PREVIEW[wantDate] = 1; EDS.push(wantDate); EDS.sort((a, b) => keyToDate(b) - keyToDate(a));
   }
-  if (!EDS.length){ $("pageWrap").innerHTML = '<div class="msg">ఇంకా ఏ ' + (MONTHLY ? "మాసపత్రికా" : "పత్రికా") + ' Publish కాలేదు.</div>'; $("edDate").textContent = ""; return; }
+  if (!EDS.length){ $("pageWrap").innerHTML = '<div class="msg">No ' + (MONTHLY ? "monthly journal" : "paper") + ' has been published yet.</div>'; $("edDate").textContent = ""; return; }
   const i = wantDate ? Math.max(0, EDS.indexOf(wantDate)) : 0;
   buildDates();
   openEdition(i, wantDate && EDS[i] === wantDate ? wantPage : 0);

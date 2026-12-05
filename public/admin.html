@@ -393,12 +393,16 @@ async function upload(kind){
       try {
         msg.textContent = "Making the PDF lighter for the website… (text stays sharp)";
         await loadScript("/epaper/lib/shrink.js");
-        const r = await window.SurakshaShrink.shrink(f, (i, n) => { msg.textContent = "Making the PDF lighter… photo " + i + " / " + n; });
+        let r = await window.SurakshaShrink.shrink(f, (i, n) => { msg.textContent = "Making the PDF lighter… photo " + i + " / " + n; });
+        if ((r ? r.bytes.length : f.size) > 24 * 1048576){
+          const r2 = await window.SurakshaShrink.shrink(f, (i, n) => { msg.textContent = "Still big — making photos a little lighter… " + i + " / " + n; }, 110);
+          if (r2 && (!r || r2.bytes.length < r.bytes.length)) r = r2;
+        }
         if (r){ content = bytesB64(r.bytes); sizeNote = (f.size / 1048576).toFixed(1) + " MB → " + (r.bytes.length / 1048576).toFixed(1) + " MB"; }
       } catch (e) { console.warn("shrink failed, uploading the original", e); }
     }
     if (!content){
-      if (f.size > 25 * 1024 * 1024) throw new Error("The PDF must be under 25 MB (this one is " + (f.size / 1048576).toFixed(1) + " MB). Export from InDesign with Smallest File Size.");
+      if (f.size > 25 * 1024 * 1024) throw new Error("This PDF is " + (f.size / 1048576).toFixed(1) + " MB and the site could not make it lighter (its photos may be in a special format). The limit is 25 MB — please send me this PDF, or export from InDesign with Smallest File Size.");
       content = await fileB64(f);
     } else if (content.length * 0.75 > 25 * 1024 * 1024) throw new Error("Even after making it lighter the PDF is over 25 MB. Export from InDesign with Smallest File Size.");
     msg.textContent = "Uploading… please do not close this page";

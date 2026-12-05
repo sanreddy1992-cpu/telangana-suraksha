@@ -136,6 +136,28 @@ thead th{background:#f2f4f8;font-size:12.5px;text-transform:uppercase;letter-spa
 .subtabs button{flex:1 1 200px;border:0;background:transparent;border-radius:calc(var(--r) - 2px);padding:12px 18px;font-weight:800;font-size:15.5px;cursor:pointer;color:var(--muted);transition:transform .12s ease,box-shadow .12s ease,background .15s,color .15s}
 .subtabs button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(15,30,70,.18);color:var(--acc)}
 .subtabs button[aria-selected=true]{background:var(--acc);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.sstep{display:flex;flex-direction:column;gap:10px}
+.sstep.done{opacity:.92}
+.sshead{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.sshead b{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;align-items:center;justify-content:center;font-size:13px}
+.snext{align-self:flex-end;min-width:120px}
+.sgen{min-height:48px;font-size:16px;width:100%}
+.kbox{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kbox button{display:flex;gap:8px;align-items:center;text-align:left;border:2px solid var(--line2);background:var(--card);border-radius:12px;padding:10px;cursor:pointer;color:var(--ink);transition:transform .12s ease,box-shadow .12s ease,border-color .15s,background .15s}
+.kbox button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(15,30,70,.18);border-color:var(--acc)}
+.kbox .ki{font-size:20px}
+.kbox b{display:block;font-size:13.5px}
+.kbox small{display:block;font-size:11.5px;color:var(--muted)}
+.kbox button[aria-selected=true]{border-color:var(--acc);background:var(--acc);color:#fff}
+.kbox button[aria-selected=true] small{color:rgba(255,255,255,.85)}
+.spl{text-align:center;padding:40px 20px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.spl-ic{font-size:40px}
+#sOut{display:flex;flex-direction:column;gap:14px}
+#sOut[hidden]{display:none}
+.gteam{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.gteam .chip{padding:12px 10px;font-size:15px;text-align:center}
+.gready{text-align:center;padding:10px 0}
+.gready .big{font-size:42px}
 /* Statement: controls on the left, statement on the right */
 .stmt-grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:14px;align-items:start}
 .stmt-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:2px 4px 6px 2px;scrollbar-width:thin}
@@ -256,11 +278,10 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
   <!-- STATEMENT -->
   <section id="tab-stmt" hidden>
     <div class="stack">
-<div class="subtabs noprint" id="sKindTabs" role="tablist"><button type="button" data-k="parade">🎖 Parade Statement</button><button type="button" data-k="rollcall">📋 Roll Call Statement</button></div>
     <div class="stmt-grid">
       <aside class="stmt-side noprint">
-      <div class="card noprint datebar">
-        <div class="dlabel">📅 Statement date</div>
+      <div class="card noprint sstep" id="st1">
+        <div class="sshead"><b>1</b>Statement date</div>
         <div class="dpick">
           <button class="btn ghost dstep" type="button" id="dPrev" aria-label="Previous day">‹</button>
           <input type="date" id="sDate">
@@ -268,26 +289,35 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         </div>
         <div class="dquick"><button class="btn sm ghost" type="button" data-qd="-1">Yesterday</button><button class="btn sm ghost" type="button" data-qd="0">Today</button><button class="btn sm ghost" type="button" data-qd="1">Tomorrow</button></div>
         <div class="dshow" id="dShow"></div>
+        <button class="btn snext" type="button" id="sNext1">Next ›</button>
       </div>
-      <div class="card noprint">
-        <div class="row" style="align-items:flex-end">
-          <label class="field" style="flex:0 1 260px" hidden><span>Statement</span><select id="sKind"><option value="parade">Daily Parade Statement</option><option value="rollcall">Roll Call Statement (17:15)</option></select></label>
-          <label class="field" style="flex:0 1 120px" id="sTimeWrap"><span>Time</span><input type="text" id="sTime" placeholder="17:15"></label>
-          <div class="acts" style="flex:1 1 auto;justify-content:flex-end">
-            <button class="btn green" type="button" id="sGen" style="min-height:46px;font-size:16px;padding:0 22px">▶ Generate Statement</button>
-          </div>
+      <div class="card noprint sstep" id="st2" hidden>
+        <div class="sshead"><b>2</b>Which statement?</div>
+        <select id="sKind" hidden><option value="parade">Daily Parade Statement</option><option value="rollcall">Roll Call Statement (17:15)</option></select>
+        <div class="kbox" id="sKindTabs">
+          <button type="button" data-k="parade"><span class="ki">🎖</span><span><b>Parade</b><small>Morning parade</small></span></button>
+          <button type="button" data-k="rollcall"><span class="ki">📋</span><span><b>Roll Call</b><small>Evening 17:15</small></span></button>
         </div>
+        <label class="field" id="sTimeWrap"><span>Roll call time</span><input type="text" id="sTime" placeholder="17:15"></label>
+        <button class="btn snext" type="button" id="sNext2">Next ›</button>
+      </div>
+      <div class="card noprint sstep" id="st3" hidden>
+        <div class="sshead"><b>3</b>Generate</div>
+        <button class="btn green sgen" type="button" id="sGen">▶ Generate Statement</button>
+        <div class="hint" id="sGenHint"></div>
       </div>
       <div class="card noprint finder"><b>🔍 Find G.No:</b><input type="text" id="sFind" placeholder="e.g. 2044"><span id="sFound" class="hint"></span><div id="sCard" style="flex-basis:100%"></div></div>
-      <div class="card noprint relief" id="reliefBox"><span class="lbl">Standtoo Reliever:</span><div class="chips" id="reliefChips"></div><span class="auto" id="reliefAuto"></span></div>
-      <div class="card noprint relief"><span class="lbl">Employed Coy:</span><div class="chips" id="ecChips"></div></div>
+      <div hidden><div id="reliefBox"><div id="reliefChips"></div><span id="reliefAuto"></span></div><div id="ecChips"></div></div>
       <details class="card noprint" id="noteBox"><summary style="cursor:pointer;font-weight:700">Team notes for this date (e.g. TEAM-03 → Stand-to)</summary><div class="row" id="noteRows" style="margin-top:10px"></div></details>
       </aside>
       <div class="stmt-main">
+      <div class="card spl" id="sPlace"><div class="spl-ic">🗒</div><b>Make a statement in 3 steps</b><div class="hint">1 · Pick the date → Next<br>2 · Parade or Roll Call → Next<br>3 · Generate Statement (answer the questions)</div></div>
+      <div id="sOut" hidden>
       <div id="sCheck"></div>
       <div class="sheet" id="sheet1"></div>
       <div class="sheet" id="sheet2"></div>
       <div class="card noprint acts" style="justify-content:center;gap:12px"><button class="btn gbig" type="button" id="sXlsx">⬇ Download Excel</button><button class="btn ghost gbig" type="button" id="sPrint">🖨 Print</button></div>
+      </div>
       </div>
     </div>
     </div>
@@ -634,6 +664,11 @@ function reportState(e, k, list, M, lastM){
   if (noKeys.some(function(x){ return +x < M; }) || !noKeys.length) return {code:'OSL', e:e, ask:true, was:noKeys.length > 0};
   return {code:'OSL', e:e};
 }
+/* Roll Call (evening): no one is shown in OSL - a member not reported stays in the leave row; OSL starts from the next Parade */
+function rcView(rs, t, M){
+  if (!rs || M % 2 === 0 || rs.code !== 'OSL') return rs;
+  return Object.assign({}, rs, {code:t.after === 'oslFrom' ? 'OSLFROM' : t.code, of:t.code, rcHold:true});
+}
 /* where is member m at moment M */
 function statusOn(m, M){
   var k = normG(m.gno), list = S.entries.filter(function(e){ return e.gnos.indexOf(k) >= 0; })
@@ -645,11 +680,11 @@ function statusOn(m, M){
     if (t.after === 'oslFrom'){
       if (M < sp.endAN) return {code:t.code, e:e};
       if (M <= sp.endAN + 1) return {code:'OSLFROM', of:t.code, e:e};   // that evening and the next morning
-      var rs = reportState(e, k, list, M, sp.endAN + 1); if (rs) return rs; continue;
+      var rs = rcView(reportState(e, k, list, M, sp.endAN + 1), t, M); if (rs) return rs; continue;
     }
     // ask-type: still on leave next morning (reports that evening), question from the evening roll call
     if (M <= sp.endAN || (t.after === 'ask' && M === sp.endAN + 1)) return {code:t.kind === 'osl' ? 'OSL' : t.code, e:e, manual:t.kind === 'osl'};
-    if (t.after === 'ask'){ var rs2 = reportState(e, k, list, M, sp.endAN + 1); if (rs2) return rs2; continue; }
+    if (t.after === 'ask'){ var rs2 = rcView(reportState(e, k, list, M, sp.endAN + 1), t, M); if (rs2) return rs2; continue; }
   }
   return {code:'PARADE'};
 }
@@ -692,7 +727,7 @@ function buildStatement(M, D){
     var key = st.code === 'OSLFROM' ? 'OSLFROM:' + st.of : st.code;
     if (!groups[key]) groups[key] = [];
     groups[key].push({m:m, st:st});
-    if (st.ask) asks.push({m:m, e:st.e});
+    if (st.ask && M % 2 === 1) asks.push({m:m, e:st.e});
   });
   return {groups:groups, asks:asks};
 }
@@ -756,7 +791,7 @@ function rowLines(row, items){
   function detail(x){
     if (x.st.relief) return {d:'', r:''};
     var e = x.st.e, osl = row.key === 'OSL' && !x.st.manual;
-    if (osl){ var tt2 = typeOf(e.type); return {d:'(from ' + tt2.code + (e.to ? ' upto ' + dmy(e.to) : '') + (x.st.ask ? ', reporting not confirmed' : '') + ')', r:''}; }
+    if (osl){ var tt2 = typeOf(e.type); return {d:'(from ' + tt2.code + (e.to ? ' upto ' + dmy(e.to) : '') + (x.st.ask && !x.st.was ? ', reporting not confirmed' : '') + ')', r:''}; }
     var mode = row.oslFrom ? 'full' : t.dates;
     return {d:mode === 'none' ? '' : periodText(e, mode), r:extraText(e)};
   }
@@ -1039,6 +1074,13 @@ function renderStatement(){
   var DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], dd = curDate(), dn = new Date(dayNum(dd) * 864e5);
   $('#dShow').textContent = dmy(dd) + ' · ' + DW[dn.getUTCDay()] + ' · ' + (kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement');
   document.querySelectorAll('#sKindTabs [data-k]').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.k === kind ? 'true' : 'false'); });
+  $('#st2').hidden = UI.sStep < 2; $('#st3').hidden = UI.sStep < 3;
+  $('#sNext1').hidden = UI.sStep >= 2; $('#sNext2').hidden = UI.sStep >= 3;
+  $('#st1').classList.toggle('done', UI.sStep > 1); $('#st2').classList.toggle('done', UI.sStep > 2);
+  var genOk = UI.genKey === dd + '|' + kind;
+  $('#sOut').hidden = !genOk; $('#sPlace').hidden = genOk;
+  $('#sGen').textContent = genOk ? '↻ Generate again' : '▶ Generate Statement';
+  $('#sGenHint').textContent = genOk ? '✓ Statement ready on the right. Download Excel or Print below it.' : (kind === 'parade' ? 'Asks: Employed Coy → Standtoo platoon.' : 'Asks: who has reported after leave / OSL.');
   var md = statementModel(), box = $('#askBox');
   if (md.asks.length){
     box.innerHTML = '<h3>⚠ Reported or not? (' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ')</h3><div class="hint">' + esc(dmy(md.D) + ' ' + (md.kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement')) + '. Yes = back in the team. No = shown in OSL (asked again in the next statement).</div>' +
@@ -1050,7 +1092,7 @@ function renderStatement(){
       }).join('') + (md.asks.length > 1 ? '<div class="acts"><button class="btn sm green" data-allyes="1">All reported</button></div>' : '');
     var key = md.D + '|' + md.kind;
   } else closeAsk();
-  $('#sCheck').innerHTML = md.asks.length ? '<div class="warnbar">⚠ ' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ': reported or not? Shown in OSL until answered. Press <b>▶ Generate Statement</b>.</div>'
+  $('#sCheck').innerHTML = md.asks.length ? '<div class="warnbar">⚠ ' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ': reported or not? Answer it in <b>▶ Generate Statement</b>.</div>'
     : (md.total === S.members.length ? '<div class="okbar">✓ Grand total ' + md.total + ' = members ' + S.members.length + '. Statement ready.</div>' : '<div class="warnbar">Grand total ' + md.total + ', members ' + S.members.length + '. They do not match.</div>');
   $('#reliefBox').hidden = md.kind === 'rollcall';      // Roll Call: Standtoo team stays in On Parade
   var rf = reliefFor(md.D), rot = rotTeams();
@@ -1104,15 +1146,17 @@ function sheet2Html(md){
   return h;
 }
 function defDate(kind){ return kind === 'parade' ? addDays(today(), 1) : today(); }
-$('#sKind').addEventListener('change', function(){
-  var k = curKind(), other = k === 'parade' ? 'rollcall' : 'parade';
-  if (!$('#sDate').value || $('#sDate').value === defDate(other)) $('#sDate').value = defDate(k);   // Parade = tomorrow, Roll Call = today
-  UI.kind = k; try { localStorage.setItem(LS + '-kind', k); } catch(e){} renderStatement();
-});
-$('#sDate').addEventListener('change', renderStatement);
-$('#dPrev').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), -1); renderStatement(); });
-$('#dNext').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), 1); renderStatement(); });
-document.querySelector('.dquick').addEventListener('click', function(e){ var b = e.target.closest('[data-qd]'); if (!b) return; $('#sDate').value = addDays(today(), +b.dataset.qd); renderStatement(); });
+function afterFive(){ return new Date().getHours() >= 17; }
+function suggestKind(D){ return D > today() ? 'parade' : 'rollcall'; }
+UI.sStep = 1; UI.genKey = null;
+function stepTo(n){ UI.sStep = n; if (n < 3) UI.genKey = null; renderStatement(); }
+$('#sKind').addEventListener('change', function(){ UI.kind = curKind(); UI.genKey = null; if (UI.sStep > 2) UI.sStep = 2; renderStatement(); });
+$('#sNext1').addEventListener('click', function(){ $('#sKind').value = suggestKind(curDate()); UI.kind = curKind(); stepTo(2); });
+$('#sNext2').addEventListener('click', function(){ stepTo(3); });
+$('#sDate').addEventListener('change', function(){ stepTo(1); });
+$('#dPrev').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), -1); stepTo(1); });
+$('#dNext').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), 1); stepTo(1); });
+document.querySelector('.dquick').addEventListener('click', function(e){ var b = e.target.closest('[data-qd]'); if (!b) return; $('#sDate').value = addDays(today(), +b.dataset.qd); stepTo(1); });
 $('#sKindTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b || b.dataset.k === curKind()) return; $('#sKind').value = b.dataset.k; $('#sKind').dispatchEvent(new Event('change')); });
 ['P','R'].forEach(function(x){ $('#setEmpty' + x).addEventListener('change', function(){ if (!S.settings.empty) S.settings.empty = {}; S.settings.empty[x === 'P' ? 'parade' : 'rollcall'] = this.value === '1'; save(); }); });
 $('#sTime').addEventListener('input', function(){ clearTimeout(UI.tm); UI.tm = setTimeout(renderStatement, 300); });
@@ -1208,56 +1252,64 @@ $('#sPrint').addEventListener('click', function(){ window.print(); });
 /* everyone to ask in this statement, even if answered before for it */
 function askListAt(M){
   IGNORE_M = M; var out = [];
-  try { S.members.forEach(function(m){ var st = statusOn(m, M); if (st.ask) out.push({m:m, e:st.e, st:st}); }); } finally { IGNORE_M = null; }
+  try { S.members.forEach(function(m){ var st = statusOn(m, M); if (st.ask && M % 2 === 1) out.push({m:m, e:st.e, st:st}); }); } finally { IGNORE_M = null; }
   out.forEach(function(x){ var k = normG(x.m.gno); x.ans = (x.e.reported || {})[k] === M ? 'yes' : ((((x.e.noReport || {})[k] || {})[M]) ? 'no' : ''); });
   return out;
 }
-/* ---------- Generate Statement: 1 Standtoo team → 2 OSL reported or not (one by one) → 3 Employed Coy ---------- */
+/* ---------- Generate Statement ----------
+   Parade:    Employed Coy (Yes / No) → Standtoo platoon (rotation, can change) → Generate
+   Roll Call: Reported after leave / OSL? (All reported / pick who did not) → Generate */
 var G = null;
 function gOpen(){ var d = $('#genDlg'); if (typeof d.showModal === 'function'){ try { d.showModal(); return; } catch(e){} } d.setAttribute('open', ''); }
 function gClose(){ var d = $('#genDlg'); if (d.open && d.close) d.close(); d.removeAttribute('open'); G = null; }
 function gBtn(id, label, cls){ return '<button class="btn gbig ' + (cls || '') + '" type="button" data-g="' + id + '">' + label + '</button>'; }
+function gSteps(){ return G.kind === 'parade' ? ['ec','relief','ready'] : ['osl','ready']; }
 function gRender(){
-  var D = G.D, md = statementModel(), DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  $('#gWhen').textContent = dmy(D) + ' · ' + DW[new Date(dayNum(D) * 864e5).getUTCDay()] + ' · ' + (G.kind === 'parade' ? 'Daily Parade' : 'Roll Call');
-  if (G.step === 1){
+  var D = G.D, DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], steps = gSteps(), idx = steps.indexOf(G.step);
+  $('#gWhen').textContent = dmy(D) + ' · ' + DW[new Date(dayNum(D) * 864e5).getUTCDay()] + ' · ' + (G.kind === 'parade' ? 'Parade Statement' : 'Roll Call Statement');
+  var NAMES = {ec:'Employed Coy', relief:'Standtoo platoon', osl:'OSL report', ready:'Ready'};
+  $('#gStep').textContent = 'Step ' + (idx + 1) + ' of ' + steps.length + ' · ' + NAMES[G.step];
+  var back = idx > 0 ? gBtn('back', '‹ Back', 'ghost') : '';
+  if (G.step === 'ec'){
+    var ms = S.members.filter(function(m){ return m.team === S.settings.ecTeam; }), def = ecOnParade(D);
+    $('#gBody').innerHTML = '<div class="gq">' + esc(S.settings.ecTeam) + ' — show in On Parade?</div><div class="gsub">Yes = last line of On Parade. No = separate "' + esc(S.settings.ecTeam) + '" row.</div>' +
+      '<div class="gcard">' + esc(plain(memberSegs(ms)) || 'No members') + '</div>';
+    $('#gBtns').innerHTML = gBtn('ecno', 'No', def ? 'ghost' : '') + gBtn('ecyes', 'Yes', def ? '' : 'ghost');
+  } else if (G.step === 'relief'){
     var rf = reliefFor(D), rot = rotTeams(), sel = G.relief != null ? G.relief : (rf.team || '-');
     var choices = S.teams.filter(function(t){ return (t !== 'Admin Staff' && t !== S.settings.ecTeam) || rot.indexOf(t) >= 0; });
-    $('#gStep').textContent = 'Step 1 of 3 · Standtoo Reliever';
-    $('#gBody').innerHTML = '<div class="gq">Which team is Standtoo Reliever?</div><div class="gsub">' + (rf.auto ? 'Selected by rotation. Tap another team to change.' : 'Chosen earlier for this date.') + '</div>' +
-      '<div class="chips">' + choices.map(function(t){ return '<button type="button" class="chip" data-gr="' + esc(t) + '" aria-pressed="' + (sel === t) + '">' + esc(t) + '</button>'; }).join('') +
-      '<button type="button" class="chip" data-gr="-" aria-pressed="' + (sel === '-') + '">None</button></div>';
     G.relief = sel;
-    $('#gBtns').innerHTML = gBtn('next1', 'Next ›');
-  } else if (G.step === 2){
+    $('#gBody').innerHTML = '<div class="gq">Standtoo platoon</div><div class="gsub">' + (rf.auto ? 'Selected by rotation. Tap another team to change.' : 'Chosen earlier for this date. Tap to change.') + '</div>' +
+      '<div class="gteam">' + choices.map(function(t){ return '<button type="button" class="chip" data-gr="' + esc(t) + '" aria-pressed="' + (sel === t) + '">' + esc(t) + '</button>'; }).join('') +
+      '<button type="button" class="chip" data-gr="-" aria-pressed="' + (sel === '-') + '">None</button></div>';
+    $('#gBtns').innerHTML = back + gBtn('next', 'Next ›');
+  } else if (G.step === 'osl'){
     var asks = askListAt(momentOf(D, G.kind));
-    $('#gStep').textContent = (G.kind === 'rollcall' ? 'Step 1 of 2 · OSL' : 'Step 2 of 3 · OSL');
-    function who(x){ var t = typeOf(x.e.type), st = statusOn(x.m, momentOf(D, G.kind)); return x.m.rank + '-' + x.m.gno + ' (' + t.code + (st.was ? ', in OSL' : '') + ')'; }
     if (!asks.length){
-      var inOsl = (md.g.OSL || []).filter(function(x){ return !x.st.manual; });
-      $('#gBody').innerHTML = '<div class="gq">No one to ask</div><div class="gsub">' + (inOsl.length ? 'In OSL in this statement: <b>' + esc(inOsl.map(function(x){ return x.m.rank + '-' + x.m.gno; }).join(', ')) + '</b>' : 'No member is in OSL.') + '</div>';
-      $('#gBtns').innerHTML = (G.kind === 'rollcall' ? '' : gBtn('back2', '‹ Back', 'ghost')) + gBtn('next2', 'Next ›');
-      return;
-    }
-    if (!G.pickNo){
-      $('#gBody').innerHTML = '<div class="gq">Reported or not?</div><div class="gsub">Leave / OSL over for these ' + asks.length + ' member' + (asks.length > 1 ? 's' : '') + ':</div>' +
+      $('#gBody').innerHTML = '<div class="gq">No one to ask</div><div class="gsub">No member is coming back from leave / OSL in this roll call.</div>';
+      $('#gBtns').innerHTML = gBtn('next', 'Next ›');
+    } else if (!G.pickNo){
+      $('#gBody').innerHTML = '<div class="gq">Have they reported?</div><div class="gsub">Leave / OSL over for these ' + asks.length + ' member' + (asks.length > 1 ? 's' : '') + '. Not reported = OSL from the next Parade Statement.</div>' +
         '<div class="gcard">' + asks.map(function(x){ return '<div><b>' + esc(x.m.rank + '-' + x.m.gno) + '</b> ' + esc(x.m.name) + ' · ' + esc(typeOf(x.e.type).label + ' ' + periodText(x.e, 'full')) + (x.st.was ? ' · <b>in OSL</b>' : '') + (x.ans === 'yes' ? ' · <span style="color:var(--green)">✓ reported</span>' : (x.ans === 'no' ? ' · <span style="color:var(--red)">✗ not reported</span>' : '')) + '</div>'; }).join('') + '</div>';
-      $('#gBtns').innerHTML = (G.kind === 'rollcall' ? '' : gBtn('back2', '‹ Back', 'ghost')) + gBtn('no', 'No', 'danger') + gBtn('allyes', '✓ All reported', 'green');
+      $('#gBtns').innerHTML = gBtn('no', 'No, some did not', 'danger') + gBtn('allyes', '✓ All reported', 'green');
     } else {
-      $('#gBody').innerHTML = '<div class="gq">Who is not reported?</div><div class="gsub">Tick the members who did not report. They go to OSL. The rest are taken as reported.</div>' +
+      $('#gBody').innerHTML = '<div class="gq">Who did not report?</div><div class="gsub">Tick them. They go to OSL from the next Parade Statement. The rest are taken as reported.</div>' +
         '<div class="gcard" style="display:flex;flex-direction:column;gap:8px">' + asks.map(function(x){ var v = x.e.id + '|' + normG(x.m.gno); return '<label class="check"><input type="checkbox" data-nr="' + esc(v) + '"' + (x.ans === 'no' ? ' checked' : '') + '> <b>' + esc(x.m.rank + '-' + x.m.gno) + '</b> ' + esc(x.m.name) + ' <span class="hint">' + esc(typeOf(x.e.type).code) + '</span></label>'; }).join('') + '</div>';
-      $('#gBtns').innerHTML = gBtn('noback', '‹ Back', 'ghost') + gBtn('nocont', 'Continue ›');
+      $('#gBtns').innerHTML = gBtn('noback', '‹ Back', 'ghost') + gBtn('nocont', 'OK ›');
     }
   } else {
-    var eo = G.ec != null ? G.ec : ecOnParade(D), ms = S.members.filter(function(m){ return m.team === S.settings.ecTeam; });
-    $('#gStep').textContent = (G.kind === 'rollcall' ? 'Step 2 of 2 · Employed Coy' : 'Step 3 of 3 · Employed Coy');
-    $('#gBody').innerHTML = '<div class="gq">Show ' + esc(S.settings.ecTeam) + ' in On Parade?</div><div class="gsub">Yes = last line of On Parade. No = separate "' + esc(S.settings.ecTeam) + '" row after On Parade.</div>' +
-      '<div class="gcard">' + esc(plain(memberSegs(ms)) || 'No members') + '</div>';
-    $('#gBtns').innerHTML = gBtn('back3', '‹ Back', 'ghost') + gBtn('ecno', 'No, separate row', eo ? 'ghost' : '') + gBtn('ecyes', 'Yes, On Parade', eo ? '' : 'ghost');
+    var sum = [];
+    if (G.kind === 'parade'){
+      sum.push(esc(S.settings.ecTeam) + ': <b>' + (ecOnParade(D) ? 'On Parade (last line)' : 'Separate row') + '</b>');
+      var rt = reliefFor(D).team; sum.push('Standtoo platoon: <b>' + esc(rt || 'None') + '</b>');
+    } else sum.push(G.oslNote || 'OSL report done.');
+    $('#gBody').innerHTML = '<div class="gready"><div class="big">✅</div><div class="gq">All set</div><div class="gsub">' + sum.join('<br>') + '</div></div>';
+    $('#gBtns').innerHTML = back + gBtn('make', '▶ Generate Statement', 'green');
   }
 }
 $('#sGen').addEventListener('click', function(){
-  G = {D:curDate(), kind:curKind(), step:curKind() === 'rollcall' ? 2 : 1, relief:null, ec:null, answered:false};
+  G = {D:curDate(), kind:curKind(), relief:null, pickNo:false};
+  G.step = gSteps()[0];
   gRender(); gOpen();
 });
 $('#gCancel').addEventListener('click', gClose);
@@ -1266,12 +1318,16 @@ $('#genDlg').addEventListener('click', function(e){
   var r = e.target.closest('[data-gr]');
   if (r){ G.relief = r.dataset.gr; document.querySelectorAll('#gBody [data-gr]').forEach(function(b){ b.setAttribute('aria-pressed', b === r ? 'true' : 'false'); }); return; }
   var b = e.target.closest('[data-g]'); if (!b) return;
-  var act = b.dataset.g, D = G.D, M = momentOf(D, G.kind);
-  if (act === 'next1'){
-    var rf = reliefFor(D);
-    if (!(rf.auto && (rf.team || '-') === G.relief)) S.relief[D] = G.relief;   // keep it automatic unless changed
-    save(); G.step = 2;
-  } else if (act === 'allyes' || act === 'nocont'){
+  var act = b.dataset.g, D = G.D, M = momentOf(D, G.kind), steps = gSteps(), i = steps.indexOf(G.step);
+  function go(n){ G.step = steps[Math.max(0, Math.min(steps.length - 1, n))]; }
+  if (act === 'back'){ G.pickNo = false; go(i - 1); }
+  else if (act === 'ecyes' || act === 'ecno'){ S.ecOn[D] = act === 'ecyes'; save(); go(i + 1); }
+  else if (act === 'next'){
+    if (G.step === 'relief'){ var rf = reliefFor(D); if (!(rf.auto && (rf.team || '-') === G.relief)) S.relief[D] = G.relief; save(); }
+    if (G.step === 'osl') G.oslNote = 'No one to ask.';
+    go(i + 1);
+  }
+  else if (act === 'allyes' || act === 'nocont'){
     var notRep = {};
     if (act === 'nocont') document.querySelectorAll('#gBody [data-nr]').forEach(function(c){ if (c.checked) notRep[c.dataset.nr] = 1; });
     askListAt(M).forEach(function(x){
@@ -1280,20 +1336,19 @@ $('#genDlg').addEventListener('click', function(e){
       if (notRep[v]){ (en.noReport[k] = en.noReport[k] || {})[M] = 1; if (en.reported[k] === M) delete en.reported[k]; }
       else { en.reported[k] = M; if (en.noReport[k]) delete en.noReport[k][M]; }
     });
-    G.answered = true; G.pickNo = false; G.step = 3; save();
-    var n = Object.keys(notRep).length;
-    toast(n ? n + ' not reported → OSL. Others reported.' : 'All reported.');
-  } else if (act === 'no') G.pickNo = true;
-  else if (act === 'noback') G.pickNo = false; else if (act === 'next2') G.step = 3;
-  else if (act === 'back2'){ if (G.kind === 'rollcall') return; G.step = 1; }
-  else if (act === 'back3') G.step = 2;
-  else if (act === 'ecyes' || act === 'ecno'){
-    S.ecOn[D] = act === 'ecyes'; save(); gClose(); renderStatement();
-    $('#sheet1').scrollIntoView({behavior:'smooth', block:'start'});
+    var n = Object.keys(notRep).length; save();
+    G.oslNote = n ? '<b>' + n + '</b> not reported → OSL from the next Parade Statement. Others reported.' : 'All reported.';
+    G.pickNo = false; go(i + 1);
+  }
+  else if (act === 'no') G.pickNo = true;
+  else if (act === 'noback') G.pickNo = false;
+  else if (act === 'make'){
+    UI.genKey = D + '|' + G.kind; gClose(); renderStatement();
+    setTimeout(function(){ $('#sOut').scrollIntoView({behavior:'smooth', block:'start'}); }, 50);
     toast('Statement generated. Use Download Excel or Print.');
     return;
   }
-  renderStatement(); gRender();
+  gRender();
 });
 
 /* ---------- Excel ---------- */
@@ -1457,7 +1512,7 @@ function makeSheets(md){
 }
 $('#sXlsx').addEventListener('click', function(){
   var md = statementModel();
-  if (md.asks.length && !confirm(md.asks.length + ' member(s) reporting not confirmed yet. Make the Excel with them in OSL?')) return;
+  if (md.asks.length && !confirm(md.asks.length + ' member(s) reporting not confirmed yet. Make the Excel anyway?')) return;
   var bytes; try { bytes = buildXlsx(makeSheets(md)); } catch(err){ console.error(err); toast('The Excel file could not be made.'); return; }
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download = dmy(md.D) + (md.kind === 'parade' ? '_PARADE_STATEMENT.xlsx' : '_ROLL_CALL_STATEMENT.xlsx'); document.body.appendChild(a); a.click(); a.remove();
@@ -1684,8 +1739,9 @@ function boot(){
 load();
 $('#fFrom').value = today(); $('#fTo').value = today();
 $('#sTime').value = S.settings.time;
-try { var k = localStorage.getItem(LS + '-kind'); if (k === 'rollcall' || k === 'parade') $('#sKind').value = k; } catch(e){}
-$('#sDate').value = defDate($('#sKind').value);
+// after 5 pm the next statement is tomorrow's Parade; before that, today's Roll Call
+$('#sDate').value = afterFive() ? addDays(today(), 1) : today();
+$('#sKind').value = suggestKind($('#sDate').value);
 var saved = null; try { saved = localStorage.getItem(LS + '-tab'); } catch(e){}
 if (saved === 'teams'){ saved = 'settings'; UI.setSec = 'teams'; }
 setTab(TABS.indexOf(saved) >= 0 ? saved : 'entry');

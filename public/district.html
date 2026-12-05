@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>జిల్లా | తెలంగాణ సురక్ష</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="తెలంగాణ సురక్ష"></a></div>
+  <div class="infobar"><div class="infobar-inner">
+    <span class="who"><span id="who">…</span></span><span class="spacer"></span>
+    <a class="btn sm light" href="/rollcall/" id="rcLink" style="display:none">🪖 Roll Call</a>
+    <a class="btn sm light" href="/epaper/">E-Paper</a>
+    <button class="btn sm light" onclick="logout()">Logout</button>
+  </div></div>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b id="sCount">0</b><span>చందాదారులు</span></div>
+    <div class="stat"><b id="sCopies">0</b><span>మొత్తం కాపీలు</span></div>
+    <div class="stat"><b id="sExp">0</b><span>గడువు దగ్గర / ముగిసినవి</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:14px">
+      <h2 style="margin:0">చందాదారుల చిరునామాలు</h2><span class="spacer"></span>
+      <button class="btn green" id="addBtn">+ కొత్త చిరునామా</button>
+    </div>
+    <input class="in" id="q" placeholder="పేరు / గ్రామం / ఫోన్ తో వెతకండి" style="margin-bottom:12px">
+    <div class="tscroll cardify"><table class="t"><thead><tr><th>#</th><th>పేరు</th><th>చిరునామా</th><th>ఫోన్</th><th>కాపీలు</th><th>చందా</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="list-cards" id="lc"></div>
+    <p class="muted small" id="empty" style="display:none">ఇంకా చిరునామాలు లేవు. "+ కొత్త చిరునామా" నొక్కి చేర్చండి.</p>
+  </div>
+</div>
+
+<div class="modal" id="m">
+  <div class="modal-card">
+    <div class="modal-head"><span id="mt">కొత్త చిరునామా</span><span class="spacer"></span><button class="btn sm" onclick="closeM()">✕</button></div>
+    <div class="modal-body"><div class="grid" id="fbox"></div><div class="msg" id="fmsg"></div></div>
+    <div class="modal-foot"><button class="btn red" onclick="closeM()">Cancel</button><button class="btn green" id="saveBtn">Save</button></div>
+  </div>
+</div>
+<footer>© తెలంగాణ సురక్ష</footer>
+
+<script src="/app.js"></script>
+<script>
+let me = null, items = [], editId = null;
+
+function view() {
+  const q = $("q").value.trim().toLowerCase();
+  const list = items.filter(s => !q || [s.name, s.village, s.mandal, s.phone, s.designation, s.pin].join(" ").toLowerCase().includes(q));
+  $("sCount").textContent = items.length;
+  $("sCopies").textContent = items.reduce((a, s) => a + (+s.copies || 0), 0);
+  $("sExp").textContent = items.filter(s => { const st = subStatus(s); return st && st.cls !== "good"; }).length;
+  $("empty").style.display = items.length ? "none" : "";
+  $("tb").innerHTML = list.map((s, i) => {
+    const st = subStatus(s);
+    return `<tr><td>${i + 1}</td><td><b>${esc(s.name)}</b></td><td>${addrLines(s).map(esc).join("<br>")}</td><td>${esc(s.phone)}</td><td>${esc(s.copies)}</td>
+      <td>${s.end_date ? esc(fmtDate(s.end_date)) + "<br>" : ""}${st ? `<span class="pill ${st.cls}">${esc(st.t)}</span>` : ""}</td>
+      <td><button class="btn sm" data-edit="${s.id}">Edit</button></td></tr>`;
+  }).join("");
+  $("lc").innerHTML = list.map(s => {
+    const st = subStatus(s);
+    return `<div class="lc"><div class="row"><span class="nm">${esc(s.name)}</span><span class="spacer"></span>${st ? `<span class="pill ${st.cls}">${esc(st.t)}</span>` : ""}</div>
+      <div class="ad">${addrLines(s).map(esc).join("<br>")}${s.phone ? "<br>ఫోన్: " + esc(s.phone) : ""}<br>కాపీలు: ${esc(s.copies)}</div>
+      <button class="btn sm" data-edit="${s.id}">Edit</button></div>`;
+  }).join("");
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if (b) openM(items.find(s => s.id == b.dataset.edit)); });
+
+function openM(item) {
+  editId = item ? item.id : null;
+  $("mt").textContent = item ? "చిరునామా మార్చండి" : "కొత్త చిరునామా";
+  fillForm($("fbox"), item || null); $("fmsg").className = "msg";
+  $("m").classList.add("show");
+  setTimeout(() => { const f = $("fbox").querySelector("input"); if (f) f.focus(); }, 50);
+}
+function closeM() { $("m").classList.remove("show"); }
+
+$("saveBtn").onclick = async () => {
+  const body = readForm($("fbox"));
+  $("saveBtn").disabled = true;
+  try {
+    await api(editId ? "/api/subscribers/" + editId : "/api/subscribers", { method: editId ? "PUT" : "POST", body });
+    closeM(); await load();
+  } catch (x) { showMsg($("fmsg"), x.message); }
+  $("saveBtn").disabled = false;
+};
+$("addBtn").onclick = () => openM(null);
+$("q").oninput = view;
+
+async function load() { items = (await api("/api/subscribers")).items; view(); }
+
+(async () => {
+  me = (await api("/api/me")).user;
+  if (me.role === "admin") { location.href = "/admin.html"; return; }
+  if (me.rollcall) $("rcLink").style.display = "";
+  if (!me.district && me.rollcall) { location.href = "/rollcall/"; return; }
+  $("who").textContent = me.district + " జిల్లా · " + me.username;
+  renderForm($("fbox"), false);
+  await load();
+})().catch(e => { if (e.message !== "Login అవ్వండి") alert(e.message); });
+</script>
+</body>
+</html>

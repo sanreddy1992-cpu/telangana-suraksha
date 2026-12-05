@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDRF Roll Call &amp; Parade Statement</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#131a2a;--muted:#5d6880;--line:#d3d9e4;--line2:#b0bacb;--acc:#1f3f93;--acc-soft:#e3e9f8;--red:#b3261e;--green:#17734f;--green-bg:#dff3ea;--warn:#7a5000;--warn-bg:#fff1cc;--r:8px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.app{max-width:1280px;margin:0 auto;padding:16px 14px 60px;display:flex;flex-direction:column;gap:14px}
+.top{background:var(--acc);color:#fff;border-radius:var(--r);padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;box-shadow:0 2px 10px rgba(20,30,60,.12)}
+.top h1{font-size:21px}
+.top .sub{opacity:.8;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.top .sp{flex:1}
+.top .stat{font-size:13px;opacity:.9}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:9px 20px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.card h2{font-size:17px;margin-bottom:4px}
+.hint{color:var(--muted);font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 150px;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field>span{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{width:100%;border:1px solid var(--line2);border-radius:var(--r);background:#fff;padding:8px 10px;min-height:40px}
+textarea{min-height:90px;resize:vertical}
+.btn{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:var(--r);padding:8px 16px;font-weight:600;cursor:pointer;min-height:40px}
+.btn:hover{filter:brightness(1.08)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--acc);border-color:var(--line2)}
+.btn.ghost:hover{background:var(--acc-soft)}
+.btn.sm{padding:3px 10px;min-height:30px;font-size:13px}
+.btn.danger{background:#fff;color:var(--red);border-color:var(--line2)}
+.btn.green{background:var(--green);border-color:var(--green)}
+.btn.big{min-height:46px;font-size:16px;width:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);border-radius:999px;padding:6px 14px;background:#fff;cursor:pointer;font-weight:600;font-size:14px}
+.chip small{font-weight:400;color:var(--muted);margin-left:4px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip[aria-pressed=true] small{color:#dfe6ff}
+.box{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:#f6f8fb;display:flex;flex-direction:column;gap:10px}
+.stephead{font-weight:800;font-size:13.5px;letter-spacing:.06em;text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.stephead b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;align-items:center;justify-content:center;font-size:12px}
+.preview{border-radius:var(--r);padding:10px 12px;font-size:14px;background:var(--acc-soft)}
+.preview.bad{background:var(--warn-bg);color:var(--warn)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:14px}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+thead th{background:#f2f4f8;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.scroll{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:var(--r)}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-weight:700;font-size:12.5px;background:var(--acc-soft);color:var(--acc)}
+.tag.duty{background:var(--green-bg);color:var(--green)}
+.tag.osl{background:var(--warn-bg);color:var(--warn)}
+.ent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.ent:first-child{border-top:0}
+.ent .w{font-weight:600}
+.ent .m{color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.empty{color:var(--muted);text-align:center;padding:20px}
+.ask{border:2px solid #e0a100;background:var(--warn-bg);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px}
+.ask h3{font-size:16px;color:var(--warn)}
+.askrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#fff;border-radius:6px;padding:8px 10px}
+.askrow .q{flex:1 1 260px}
+.askrow.done{opacity:.75}
+.warnbar{background:var(--warn-bg);color:var(--warn);border-radius:var(--r);padding:10px 14px;font-size:14px}
+.okbar{background:var(--green-bg);color:var(--green);border-radius:var(--r);padding:10px 14px;font-size:14px}
+/* statement sheets */
+.sheet{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;overflow:auto}
+.sheet table{font-family:"Book Antiqua","Palatino Linotype",Palatino,Georgia,serif;font-size:15px;min-width:760px}
+.sheet td,.sheet th{border:1px solid #444;padding:5px 8px;vertical-align:middle}
+.sheet .ttl{text-align:center;font-weight:700;font-size:17px;white-space:pre-line}
+.sheet .lab{text-align:center;font-weight:700}
+.sheet .num{text-align:center;font-weight:700}
+.sheet .txt{white-space:pre-line}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;background:#fff;align-self:flex-start}
+.seg button{border:0;background:none;padding:7px 16px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button[aria-checked=true]{background:var(--acc);color:#fff}
+.relief{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.relief .lbl{font-weight:800}
+.relief .auto{font-size:13px;color:var(--muted)}
+.tl{margin-top:8px;background:#fff;border-radius:6px;font-size:13.5px;max-width:420px}
+.tl th,.tl td{padding:3px 8px;border-bottom:1px solid var(--line)}
+.tl tr.on td{font-weight:700;color:var(--acc)}
+.finder{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.finder input{max-width:200px}
+.mcard{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:#fafbfd;display:flex;flex-direction:column;gap:8px;max-width:560px}
+.mhead{font-size:17px}
+.mgrid{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
+.mgrid span{color:var(--muted)}
+.ments{font-size:13.5px;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:center;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.mec{background:#fff;border:1px solid var(--line2);border-radius:var(--r);padding:8px 10px;flex-wrap:wrap}
+.gq{font-size:18px;font-weight:700;margin-bottom:6px}
+.gsub{color:var(--muted);font-size:14px;margin-bottom:14px}
+.gcard{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:#fafbfd;margin-bottom:12px}
+.gcard b.g{font-size:20px}
+#gBody .chips .chip{padding:10px 18px;font-size:15px}
+.gbig{min-height:50px;font-size:16px;padding:0 22px}
+.datebar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border:2px solid var(--acc)}
+.datebar .dlabel{font-weight:800;font-size:16px}
+.dpick{display:flex;gap:6px;align-items:center}
+.dpick input{font-size:20px;font-weight:700;min-height:48px;width:220px;border:2px solid var(--acc)}
+.dstep{width:48px;min-height:48px;font-size:26px;line-height:1;padding:0}
+.dquick{display:flex;gap:6px}
+.dshow{font-weight:700;color:var(--acc);font-size:16px}
+.sheet .c-team{color:#d00000;font-weight:700}.sheet .c-off{color:#1a9a3a}.sheet .c-arsi{color:#d63ad6}.sheet .c-hc{color:#1f3fd8}.sheet .c-red{color:#d00000;font-weight:700}
+.sheet .ttl{color:#6a2c91}
+.sheet .sig{border:0;text-align:center;font-weight:700;white-space:pre-line;padding-top:40px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r);z-index:30;max-width:92vw}
+.setnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.setnav button{border:1px solid var(--line2);background:#fff;border-radius:var(--r);padding:7px 14px;cursor:pointer;font-weight:600}
+.setnav button[aria-current=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.typetbl input,.typetbl select{min-height:34px;padding:4px 6px}
+.teamcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.teambox{border:1px solid var(--line);border-radius:var(--r);padding:10px;background:#fafbfd}
+.teambox h3{font-size:15px;display:flex;gap:6px;align-items:center}
+.teambox .cnt{color:var(--muted);font-weight:400;font-size:13px}
+.teambox .g{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
+[hidden]{display:none!important}
+@media print{
+  body{background:#fff}
+  .top,.tabs,.noprint,.ask,.warnbar,.okbar,.toast{display:none!important}
+  .app{padding:0;max-width:none}
+  .card{border:0;padding:0}
+  .sheet{border:0;padding:0;overflow:visible;page-break-after:always}
+  .sheet table{min-width:0;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div><div class="sub">SDRF · 12th Bn TGSP · <a href="/admin.html" style="color:inherit">Admin</a></div><h1>Roll Call &amp; Parade Statement</h1></div>
+    <span class="sp"></span>
+    <span class="stat" id="topStat"></span>
+  </header>
+  <div class="warnbar" id="storeWarn" hidden>⚠ Data is not saved in this preview: entries will be lost when the page is closed. Download the file and open it in <b>Chrome</b>, or use Settings → Backup → <b>Save backup</b> after your work.</div>
+  <div class="warnbar" id="abWarn" hidden>Automatic backup file is paused (the browser asks again after a restart). <button class="btn sm" type="button" id="abRe">Reconnect</button></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="entry">Leave / Duty entry</button>
+    <button data-tab="stmt">Statement</button>
+    <button data-tab="teams">Members &amp; Teams</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+
+  <!-- ENTRY -->
+  <section id="tab-entry" hidden>
+    <div class="two">
+      <form class="card stack" id="entryForm" autocomplete="off">
+        <div><h2 id="formTitle">Add leave / duty</h2><p class="hint">Pick the leave / duty, enter G.Nos and dates. FN / AN is set automatically.</p></div>
+        <div class="box">
+          <div class="stephead"><b>1</b>What</div>
+          <div class="chips" id="typeChips"></div>
+        </div>
+        <div class="box">
+          <div class="stephead"><b>2</b>Who</div>
+          <label class="field"><span>G.Nos — one per line, days after G.No</span><textarea id="fGnos" placeholder="e.g.&#10;2421 04      (4 days)&#10;2035 02      (2 days)&#10;2044, 2109   (use Days below)"></textarea></label>
+          <div class="preview" id="fWho" hidden></div>
+        </div>
+        <div class="box">
+          <div class="stephead"><b>3</b>When</div>
+          <div class="seg" id="dMode" role="radiogroup"><button type="button" data-dm="days">Days</button><button type="button" data-dm="range">From – To</button></div>
+          <div class="row">
+            <label class="field"><span id="lblFrom">From</span><input type="date" id="fFrom"></label>
+            <label class="field" id="daysWrap"><span id="lblDays">Days</span><input type="number" id="fDays" min="1" max="400" inputmode="numeric" placeholder="e.g. 3"></label>
+            <label class="field" id="toWrap"><span id="lblTo">To</span><input type="date" id="fTo"></label>
+          </div>
+          <label class="field"><span>Remark / place (optional)</span><input type="text" id="fRemark" placeholder="e.g. 74th All India Police Volleyball Cluster, Hyd"></label>
+          <div class="preview" id="fWhen" hidden></div>
+        </div>
+        <div class="acts"><button class="btn big" type="button" data-submit id="fSubmit" disabled>Add</button></div>
+        <div class="acts" id="editActs" hidden><button class="btn ghost" type="button" id="fCancel">Cancel editing</button></div>
+      </form>
+      <div class="card stack">
+        <div class="row" style="align-items:flex-end">
+          <div><h2>Entries</h2><p class="hint">Deleting an entry puts those members back in their team.</p></div>
+          <label class="field" style="flex:0 1 210px"><span>Show</span><select id="logFilter"><option value="active">Active / recent</option><option value="all">All entries</option></select></label>
+        </div>
+        <div id="entryLog"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATEMENT -->
+  <section id="tab-stmt" hidden>
+    <div class="stack">
+      <div class="card noprint datebar">
+        <div class="dlabel">📅 Statement date</div>
+        <div class="dpick">
+          <button class="btn ghost dstep" type="button" id="dPrev" aria-label="Previous day">‹</button>
+          <input type="date" id="sDate">
+          <button class="btn ghost dstep" type="button" id="dNext" aria-label="Next day">›</button>
+        </div>
+        <div class="dquick"><button class="btn sm ghost" type="button" data-qd="-1">Yesterday</button><button class="btn sm ghost" type="button" data-qd="0">Today</button><button class="btn sm ghost" type="button" data-qd="1">Tomorrow</button></div>
+        <div class="dshow" id="dShow"></div>
+      </div>
+      <div class="card noprint">
+        <div class="row" style="align-items:flex-end">
+          <label class="field" style="flex:0 1 260px"><span>Statement</span><select id="sKind"><option value="parade">Daily Parade Statement</option><option value="rollcall">Roll Call Statement (17:15)</option></select></label>
+          <label class="field" style="flex:0 1 120px" id="sTimeWrap"><span>Time</span><input type="text" id="sTime" placeholder="17:15"></label>
+          <label class="field" style="flex:0 1 150px"><span>Empty rows</span><select id="sEmpty"><option value="0">Hide</option><option value="1">Show</option></select></label>
+          <div class="acts" style="flex:1 1 auto;justify-content:flex-end">
+            <button class="btn green" type="button" id="sGen" style="min-height:46px;font-size:16px;padding:0 22px">▶ Generate Statement</button>
+          </div>
+        </div>
+      </div>
+      <div class="card noprint finder"><b>🔍 Find G.No:</b><input type="text" id="sFind" placeholder="e.g. 2044"><span id="sFound" class="hint"></span><div id="sCard" style="flex-basis:100%"></div></div>
+      <div class="card noprint relief" id="reliefBox"><span class="lbl">Standtoo Reliever:</span><div class="chips" id="reliefChips"></div><span class="auto" id="reliefAuto"></span></div>
+      <div class="card noprint relief"><span class="lbl">Employed Coy:</span><div class="chips" id="ecChips"></div></div>
+      <details class="card noprint" id="noteBox"><summary style="cursor:pointer;font-weight:700">Team notes for this date (e.g. TEAM-03 → Stand-to)</summary><div class="row" id="noteRows" style="margin-top:10px"></div></details>
+      <div id="sCheck"></div>
+      <div class="sheet" id="sheet1"></div>
+      <div class="sheet" id="sheet2"></div>
+      <div class="card noprint acts" style="justify-content:center;gap:12px"><button class="btn gbig" type="button" id="sXlsx">⬇ Download Excel</button><button class="btn ghost gbig" type="button" id="sPrint">🖨 Print</button></div>
+    </div>
+  </section>
+
+  <!-- TEAMS -->
+  <section id="tab-teams" hidden>
+    <div class="stack">
+      <div class="card">
+        <h2>🔍 Find member</h2>
+        <div class="row" style="margin-top:8px"><label class="field" style="flex:0 1 240px"><span>G.No</span><input type="text" id="tFind" placeholder="e.g. 2421" inputmode="numeric"></label></div>
+        <div id="tCard" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="taSyncBox" hidden>
+        <h2>TA register</h2>
+        <p class="hint">Leave and duty entries made here go to the TA register automatically. Members come from the TA register.</p>
+        <div class="acts" style="margin-top:8px"><button class="btn" type="button" id="taMem">Update members from TA register</button><span class="hint" id="taMemMsg"></span></div>
+      </div>
+      <div class="card">
+        <h2>Teams</h2>
+        <p class="hint">Rename a team, add a new team or change the order. Members with no team appear without a team name.</p>
+        <div class="teamcol" id="teamBoxes" style="margin-top:10px"></div>
+        <form class="row" id="teamAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
+          <label class="field"><span>New team name</span><input type="text" id="newTeam" placeholder="e.g. TEAM-04"></label>
+          <div style="flex:0 0 auto"><button class="btn" type="button" data-submit>Add team</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Move members to a team</h2>
+        <form class="row" id="moveForm" style="align-items:flex-end;margin-top:8px" autocomplete="off">
+          <label class="field" style="flex:2 1 300px"><span>G.Nos</span><input type="text" id="moveGnos" placeholder="e.g. 2035, 2044"></label>
+          <label class="field"><span>To team</span><select id="moveTeam"></select></label>
+          <div style="flex:0 0 auto"><button class="btn" type="button" data-submit>Move</button></div>
+        </form>
+        <div class="hint" id="moveMsg" style="margin-top:6px"></div>
+      </div>
+      <div class="card stack">
+        <div class="row" style="align-items:flex-end">
+          <div><h2>Members <span class="hint" id="memCount"></span></h2></div>
+          <label class="field" style="flex:0 1 240px"><span>Find</span><input type="text" id="memQ" placeholder="G.No / name / rank"></label>
+        </div>
+        <form class="row" id="memForm" style="align-items:flex-end" autocomplete="off">
+          <label class="field" style="flex:0 1 110px"><span>G.No</span><input type="text" id="mGno" required></label>
+          <label class="field" style="flex:0 1 110px"><span>Rank</span><select id="mRank"></select></label>
+          <label class="field"><span>Name</span><input type="text" id="mName"></label>
+          <label class="field" style="flex:0 1 170px"><span>Team</span><select id="mTeam"></select></label>
+          <label class="field" style="flex:0 1 140px"><span>Post (Office…)</span><input type="text" id="mPost"></label>
+          <div class="acts" style="flex:0 0 auto"><button class="btn" type="button" data-submit id="mSubmit">Add member</button><button class="btn ghost" type="button" id="mCancel" hidden>Cancel</button></div>
+        </form>
+        <div class="scroll" id="memWrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" hidden>
+    <div class="card">
+      <div class="setnav" id="setNav">
+        <button data-sec="types">Leave &amp; duty types</button>
+        <button data-sec="heads">Headings &amp; strength</button>
+        <button data-sec="data">Backup</button>
+      </div>
+      <div data-sec="types">
+        <h2>Leave &amp; duty types</h2>
+        <p class="hint">Add new leave / duty types here. Rows appear in the statement in this order (change it with ↑ ↓).</p>
+        <ul class="hint" style="margin:6px 0 10px;padding-left:18px">
+          <li><b>Starts</b>: <i>Day before, AN</i> = like CL (CL on 06-12 → from 05-12 AN). <i>Same day, FN</i> = like ML (from 06-12 FN).</li>
+          <li>When CL ends, the member is shown in "OSL from CL" in that evening's Roll Call and the next day's Parade.</li>
+          <li><b>In TA register</b>: how the days count in the TA bill. In BN = normal BN day; Out duty / Other state = Full TA; Leave = No TA.</li>
+          <li><b>After last day</b>: <i>OSL from …</i> = like CL. <i>Ask reported?</i> = like ML / EL (asks when the next statement is made; No = OSL). <i>Back to team</i> = like duties.</li>
+        </ul>
+        <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Kind</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>In TA register</th><th></th></tr></thead><tbody id="typeRows"></tbody></table></div>
+        <form class="row" id="typeAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
+          <label class="field" style="flex:0 1 110px"><span>Code</span><input type="text" id="tCode" maxlength="8" placeholder="e.g. SCL" required></label>
+          <label class="field"><span>Row name</span><input type="text" id="tLabel" placeholder="e.g. Special Casual Leave"></label>
+          <label class="field" style="flex:0 1 130px"><span>Kind</span><select id="tKind"><option value="leave">Leave</option><option value="duty">Duty</option></select></label>
+          <div style="flex:0 0 auto"><button class="btn" type="button" data-submit>Add type</button></div>
+        </form>
+      </div>
+      <div data-sec="heads" class="stack">
+        <h2>Headings &amp; strength</h2>
+        <label class="field"><span>Parade statement title (before "AS ON date")</span><input type="text" id="setPTitle"></label>
+        <label class="field"><span>Roll call statement title (before "AS ON date")</span><input type="text" id="setTitle"></label>
+        <div class="row">
+          <label class="field"><span>Group name (first row)</span><input type="text" id="setGroup"></label>
+          <label class="field"><span>Default time</span><input type="text" id="setTime"></label>
+        </div>
+        <div class="row">
+          <label class="field"><span>Signature left</span><textarea id="setSigL" style="min-height:60px"></textarea></label>
+          <label class="field"><span>Signature right</span><textarea id="setSigR" style="min-height:60px"></textarea></label>
+        </div>
+        <div class="row"><label class="field"><span>Employed Coy team name</span><input type="text" id="setEcTeam"></label>
+        <label class="field"><span>Days Employed Coy is On Parade by default (0=Sun … 2=Tue, 5=Fri)</span><input type="text" id="setEcDays" placeholder="2,5"></label></div>
+        <label class="field"><span>Standtoo Reliever rotation teams (in order)</span><input type="text" id="setRot" placeholder="TEAM-01, TEAM-02, TEAM-03"></label>
+        <label class="field"><span>Ranks shown by name (e.g. RI, RSI)</span><input type="text" id="setNameRanks"></label>
+        <div><div class="field"><span>Sanctioned strength</span></div><div class="row" id="sanctBox" style="margin-top:4px"></div></div>
+      </div>
+      <div data-sec="data" class="stack">
+        <h2>Backup</h2>
+        <p class="hint">Data is saved in this browser only. Press <b>Save backup</b> now and then and keep the file. Use <b>Open backup</b> to load it on another computer.</p>
+        <div class="acts">
+          <button class="btn" type="button" id="bSave">Save backup</button>
+          <button class="btn ghost" type="button" id="bOpen">Open backup</button>
+          <input type="file" id="bFile" accept=".json,application/json" hidden>
+        </div>
+        <div class="mcard" style="max-width:none;margin-top:14px">
+          <div class="mhead"><b>Automatic backup</b></div>
+          <div id="abState" class="hint"></div>
+          <div class="acts"><button class="btn" type="button" id="abOn">Turn on automatic backup file</button></div>
+          <div class="hint">On a computer (Chrome / Edge): choose a file once, e.g. in Documents. After that every change is saved into it automatically.</div>
+        </div>
+        <div class="mcard" style="max-width:none;margin-top:14px">
+          <div class="mhead"><b>Daily copies (automatic)</b></div>
+          <div class="hint">A copy of all data is kept automatically for each of the last 14 days in this browser. Restore one if something went wrong.</div>
+          <div id="snapList"></div>
+        </div>
+        <div class="acts" style="margin-top:16px"><button class="btn danger" type="button" id="bClear">Clear all entries (keep members &amp; teams)</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+<dialog id="genDlg" style="border:0;border-radius:14px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35)">
+  <div style="background:var(--acc);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:10px"><b id="gStep" style="font-size:13px;opacity:.85;letter-spacing:.06em;text-transform:uppercase"></b><span style="flex:1"></span><span id="gWhen" style="font-size:13px;opacity:.9"></span></div>
+  <div style="padding:18px" id="gBody"></div>
+  <div class="acts" style="justify-content:space-between;padding:0 18px 18px"><button class="btn ghost" type="button" id="gCancel">Cancel</button><span class="acts" id="gBtns"></span></div>
+</dialog>
+<dialog id="askDlg" style="border:0;border-radius:12px;padding:18px;width:min(640px,94vw);max-height:86vh;box-shadow:0 20px 60px rgba(0,0,0,.35)">
+  <div class="ask" id="askBox" style="border:0;padding:0;background:none"></div>
+  <div class="acts" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" type="button" id="askLater">Later</button></div>
+</dialog>
+<dialog id="ecDlg" style="border:0;border-radius:12px;padding:20px;max-width:min(460px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35)">
+  <h3 style="margin:0 0 6px;font-size:17px">Employed Coy</h3>
+  <p id="ecQ" style="margin:0 0 6px"></p>
+  <p class="hint" style="margin:0 0 14px">Yes = last line of On Parade. No = a separate "Employed Coy" row after On Parade.</p>
+  <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" id="ecNo">No, separate row</button><button class="btn" type="button" id="ecYes">Yes, On Parade</button></div>
+</dialog>
+
+<script src="/rollcall/site.js"></script>
+<script>window.RC_SEED = [{"gno": "5859", "team": "Admin Staff", "post": ""}, {"gno": "428", "team": "Admin Staff", "post": ""}, {"gno": "5879", "team": "TEAM-01", "post": ""}, {"gno": "80", "team": "TEAM-01", "post": ""}, {"gno": "1815", "team": "TEAM-01", "post": ""}, {"gno": "1987", "team": "TEAM-01", "post": ""}, {"gno": "1996", "team": "TEAM-01", "post": ""}, {"gno": "2020", "team": "TEAM-01", "post": ""}, {"gno": "2044", "team": "TEAM-01", "post": ""}, {"gno": "2069", "team": "TEAM-01", "post": ""}, {"gno": "2083", "team": "TEAM-01", "post": ""}, {"gno": "2109", "team": "TEAM-01", "post": ""}, {"gno": "2132", "team": "TEAM-01", "post": ""}, {"gno": "2149", "team": "TEAM-01", "post": ""}, {"gno": "2169", "team": "TEAM-01", "post": ""}, {"gno": "2190", "team": "TEAM-01", "post": ""}, {"gno": "2211", "team": "TEAM-01", "post": ""}, {"gno": "2232", "team": "TEAM-01", "post": ""}, {"gno": "2279", "team": "TEAM-01", "post": ""}, {"gno": "2289", "team": "TEAM-01", "post": ""}, {"gno": "2294", "team": "TEAM-01", "post": ""}, {"gno": "2321", "team": "TEAM-01", "post": ""}, {"gno": "2351", "team": "TEAM-01", "post": ""}, {"gno": "2364", "team": "TEAM-01", "post": ""}, {"gno": "2379", "team": "TEAM-01", "post": ""}, {"gno": "2410", "team": "TEAM-01", "post": ""}, {"gno": "2421", "team": "TEAM-01", "post": ""}, {"gno": "2435", "team": "TEAM-01", "post": ""}, {"gno": "2676", "team": "TEAM-01", "post": ""}, {"gno": "2751", "team": "TEAM-01", "post": ""}, {"gno": "2758", "team": "TEAM-01", "post": ""}, {"gno": "2771", "team": "TEAM-01", "post": ""}, {"gno": "2774", "team": "TEAM-01", "post": ""}, {"gno": "5854", "team": "TEAM-02", "post": ""}, {"gno": "717", "team": "TEAM-02", "post": ""}, {"gno": "1803", "team": "TEAM-02", "post": ""}, {"gno": "1831", "team": "TEAM-02", "post": ""}, {"gno": "1892", "team": "TEAM-02", "post": ""}, {"gno": "1990", "team": "TEAM-02", "post": ""}, {"gno": "1945", "team": "TEAM-02", "post": ""}, {"gno": "2026", "team": "TEAM-02", "post": ""}, {"gno": "2050", "team": "TEAM-02", "post": ""}, {"gno": "2077", "team": "TEAM-02", "post": ""}, {"gno": "2094", "team": "TEAM-02", "post": ""}, {"gno": "2120", "team": "TEAM-02", "post": ""}, {"gno": "2137", "team": "TEAM-02", "post": ""}, {"gno": "2150", "team": "TEAM-02", "post": ""}, {"gno": "2177", "team": "TEAM-02", "post": ""}, {"gno": "2212", "team": "TEAM-02", "post": ""}, {"gno": "2243", "team": "TEAM-02", "post": ""}, {"gno": "2286", "team": "TEAM-02", "post": ""}, {"gno": "2291", "team": "TEAM-02", "post": ""}, {"gno": "2313", "team": "TEAM-02", "post": ""}, {"gno": "2319", "team": "TEAM-02", "post": ""}, {"gno": "2327", "team": "TEAM-02", "post": ""}, {"gno": "2356", "team": "TEAM-02", "post": ""}, {"gno": "2370", "team": "TEAM-02", "post": ""}, {"gno": "2401", "team": "TEAM-02", "post": ""}, {"gno": "2414", "team": "TEAM-02", "post": ""}, {"gno": "2430", "team": "TEAM-02", "post": ""}, {"gno": "2438", "team": "TEAM-02", "post": ""}, {"gno": "2709", "team": "TEAM-02", "post": ""}, {"gno": "2756", "team": "TEAM-02", "post": ""}, {"gno": "2761", "team": "TEAM-02", "post": ""}, {"gno": "2772", "team": "TEAM-02", "post": ""}, {"gno": "1387", "team": "TEAM-03", "post": ""}, {"gno": "1808", "team": "TEAM-03", "post": ""}, {"gno": "1877", "team": "TEAM-03", "post": ""}, {"gno": "1916", "team": "TEAM-03", "post": ""}, {"gno": "1995", "team": "TEAM-03", "post": ""}, {"gno": "2014", "team": "TEAM-03", "post": ""}, {"gno": "2035", "team": "TEAM-03", "post": ""}, {"gno": "2082", "team": "TEAM-03", "post": ""}, {"gno": "2098", "team": "TEAM-03", "post": ""}, {"gno": "2129", "team": "TEAM-03", "post": ""}, {"gno": "2163", "team": "TEAM-03", "post": ""}, {"gno": "2186", "team": "TEAM-03", "post": ""}, {"gno": "2193", "team": "TEAM-03", "post": ""}, {"gno": "2218", "team": "TEAM-03", "post": ""}, {"gno": "2244", "team": "TEAM-03", "post": ""}, {"gno": "2287", "team": "TEAM-03", "post": ""}, {"gno": "2292", "team": "TEAM-03", "post": ""}, {"gno": "2316", "team": "TEAM-03", "post": ""}, {"gno": "2318", "team": "TEAM-03", "post": ""}, {"gno": "2320", "team": "TEAM-03", "post": ""}, {"gno": "2345", "team": "TEAM-03", "post": ""}, {"gno": "2359", "team": "TEAM-03", "post": ""}, {"gno": "2375", "team": "TEAM-03", "post": ""}, {"gno": "2402", "team": "TEAM-03", "post": ""}, {"gno": "2419", "team": "TEAM-03", "post": ""}, {"gno": "2431", "team": "TEAM-03", "post": ""}, {"gno": "2458", "team": "TEAM-03", "post": ""}, {"gno": "2750", "team": "TEAM-03", "post": ""}, {"gno": "2757", "team": "TEAM-03", "post": ""}, {"gno": "2770", "team": "TEAM-03", "post": ""}, {"gno": "2773", "team": "TEAM-03", "post": ""}, {"gno": "1888", "team": "Employed Coy", "post": ""}, {"gno": "2062", "team": "Employed Coy", "post": "Office"}, {"gno": "2138", "team": "Employed Coy", "post": "Office"}, {"gno": "2192", "team": "Employed Coy", "post": "Store"}];</script>
+<script>
+(function(){
+'use strict';
+var LS = 'sdrf-rollcall-v2';
+var RANKS = ['RI','RSI','ARSI','HC','PC'];
+/* start: prevAN = day before AN (CL) | FN = same day FN | AN = same day AN
+   after: oslFrom = "OSL from X" | ask = ask reported? | auto = back to team
+   dates: full | start | none ;  team: show team name in the row */
+var DEF_TYPES = [
+  {code:'EC',  label:'Employed Coy',      kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
+  {code:'STR', label:'Standtoo Reliever', kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:true},
+  {code:'BND', label:'BN Duties',         kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
+  {code:'CL',  label:'CL',                kind:'leave', start:'prevAN', after:'oslFrom', dates:'full',  team:true},
+  {code:'TRG', label:'Trg/Courses',       kind:'duty',  start:'AN',     after:'ask',     dates:'start', team:false},
+  {code:'PL',  label:'PL',                kind:'leave', start:'prevAN', after:'ask',     dates:'full',  team:true},
+  {code:'ML',  label:'ML',                kind:'leave', start:'FN',     after:'ask',     dates:'full',  team:true},
+  {code:'EL',  label:'EL',                kind:'leave', start:'prevAN', after:'ask',     dates:'full',  team:true},
+  {code:'ASLS',label:'ASLS',              kind:'leave', start:'prevAN', after:'ask',     dates:'full',  team:true},
+  {code:'ATT', label:'Attachments',       kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
+  {code:'SPT', label:'Sports',            kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
+  {code:'OSL', label:'OSL',               kind:'osl',   start:'FN',     after:'auto',    dates:'full',  team:true}
+];
+var DEF_SET = {
+  ptitle:'DAILY PARADE STATEMENT OF ""SDRF"" PERSONNEL OF 12TH BN, TGSP,',
+  title:'ROLL CALL STATEMENT OF "SDRF" PERSONNEL OF 12TH BN, TGSP,', group:'SDRF GROUP', time:'17:15',
+  sigL:'SR-ARSI', sigR:'Reserve Inspector\nSDRF, 12th BN., TGSP,\nAnneparthy, Nalgonda.',
+  ecTeam:'Employed Coy', ecDays:'2,5',
+  rot:'TEAM-01, TEAM-02, TEAM-03', rotDate:'2026-12-05', rotTeam:'TEAM-02',
+  nameRanks:'RI, RSI', sanct:{RI:1, RSI:2, ARSI:3, HC:13, PC:81}, empty:{parade:false, rollcall:true}
+};
+var S = {members:[], teams:[], types:[], entries:[], notes:{}, relief:{}, ecOn:{}, settings:null};
+var UI = {tab:'entry', type:'CL', editId:null, setSec:'types', memEdit:null, delId:null, kind:'parade'};
+
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function pad(n){ return String(n).padStart(2,'0'); }
+var tt = null;
+function toast(m){ var t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function(){ t.hidden = true; }, 3800); }
+
+/* ---------- dates & moments (each day: FN = parade, AN = roll call) ---------- */
+function dayNum(iso){ var p = iso.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+function addDays(iso, n){ var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+function dmy(iso){ var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function momentOf(D, kind){ return dayNum(D) * 2 + (kind === 'rollcall' ? 1 : 0); }
+function momentText(m){ var d = new Date(Math.floor(m / 2) * 864e5); return pad(d.getUTCDate()) + '-' + pad(d.getUTCMonth() + 1) + '-' + d.getUTCFullYear() + (m % 2 ? ' evening' : ' morning'); }
+
+/* forms: work by button click too (form submit is blocked inside some app previews) */
+function onSubmit(sel, fn){
+  var f = $(sel);
+  function run(ev){ if (ev && ev.preventDefault) ev.preventDefault(); var b = f.querySelector('[data-submit]'); if (b && b.disabled) return; fn({preventDefault:function(){}}); }
+  f.addEventListener('submit', run);
+  f.querySelectorAll('[data-submit]').forEach(function(b){ b.addEventListener('click', run); });
+  f.addEventListener('keydown', function(ev){ if (ev.key === 'Enter' && ev.target.tagName === 'INPUT'){ ev.preventDefault(); run(); } });
+}
+/* ---------- storage ---------- */
+var STORE_OK = (function(){ try { localStorage.setItem(LS + '-t', '1'); localStorage.removeItem(LS + '-t'); return true; } catch(e){ return false; } })();
+function backupData(){ return JSON.stringify(Object.assign({app:'sdrf-rollcall', savedAt:new Date().toISOString()}, S)); }
+/* automatic backup 1: one copy per day kept inside this browser (last 14 days) */
+function snapshot(){
+  if (!STORE_OK) return;
+  try {
+    var all = JSON.parse(localStorage.getItem(LS + '-snaps') || '{}'), d = today();
+    all[d] = backupData();
+    Object.keys(all).sort().reverse().slice(14).forEach(function(k){ delete all[k]; });
+    localStorage.setItem(LS + '-snaps', JSON.stringify(all));
+  } catch(e){}
+}
+/* automatic backup 2: a backup file on this computer, written after every change (Chrome / Edge on a computer) */
+var AB = {handle:null, ok:false, name:'', timer:null};
+function abSupported(){ return typeof window.showSaveFilePicker === 'function' && typeof indexedDB !== 'undefined'; }
+function idb(mode, fn){
+  return new Promise(function(res, rej){
+    var rq; try { rq = indexedDB.open('sdrf-rollcall-backup', 1); } catch(e){ rej(e); return; }
+    rq.onupgradeneeded = function(){ rq.result.createObjectStore('kv'); };
+    rq.onerror = function(){ rej(rq.error); };
+    rq.onsuccess = function(){ try { var tx = rq.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = function(){ res(q && q.result); }; tx.onerror = function(){ rej(tx.error); }; } catch(e){ rej(e); } };
+  });
+}
+function abWrite(){
+  if (!AB.handle || !AB.ok) return;
+  var text = backupData();
+  AB.handle.createWritable().then(function(w){ return w.write(text).then(function(){ return w.close(); }); })
+    .then(function(){ AB.last = new Date(); renderBackup(); }, function(){ AB.ok = false; renderBackup(); renderTop(); });
+}
+function abLater(){ if (!AB.ok) return; clearTimeout(AB.timer); AB.timer = setTimeout(abWrite, 800); }
+function save(){
+  if (SITE) SITE.save(S, typeOf);
+  else if (STORE_OK){ try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e){ STORE_OK = false; } }
+  clearTimeout(UI.snapT); UI.snapT = setTimeout(snapshot, 1500);
+  abLater();
+  renderTop();
+}
+/* how each type counts in the TA register: bn = in BN (no entry), OD = out duty, OS = other state, leave = no TA */
+function taDefault(t){ if (t.kind === 'osl' || t.kind === 'leave') return 'leave'; return ({TRG:'OD', SPT:'OD', ATT:'OD'})[t.code] || 'bn'; }
+function fix(){
+  S.settings = Object.assign(clone(DEF_SET), S.settings || {});
+  S.settings.empty = Object.assign(clone(DEF_SET.empty), S.settings.empty || {});
+  if (!Array.isArray(S.types) || !S.types.length) S.types = clone(DEF_TYPES);
+  S.types.forEach(function(t){ if (!t.ta) t.ta = taDefault(t); if (t.dates === true) t.dates = 'full'; if (t.dates === false) t.dates = 'none'; if (t.team == null) t.team = t.kind !== 'duty'; });
+  if (!S.types.some(function(t){ return t.kind === 'osl'; })) S.types.push(clone(DEF_TYPES[DEF_TYPES.length - 1]));
+  S.teams = S.teams || []; S.entries = S.entries || []; S.notes = S.notes || {}; S.relief = S.relief || {};
+  S.ecOn = S.ecOn || {};
+  if (!S.types.some(function(t){ return t.code === 'STR'; })) S.types.unshift(clone(DEF_TYPES[1]));
+  if (!S.types.some(function(t){ return t.code === 'EC'; })) S.types.unshift(clone(DEF_TYPES[0]));
+  if (!S.settings.ecMoved){   // once: Employed Coy row right after On Parade, before Standtoo Reliever
+    var ei = S.types.findIndex(function(t){ return t.code === 'EC'; }); S.types.unshift(S.types.splice(ei, 1)[0]); S.settings.ecMoved = true;
+  }
+  var ect = S.settings.ecTeam || 'Employed Coy';
+  if (S.teams.indexOf(ect) < 0){ S.teams.push(ect); S.members.forEach(function(m){ if (!m.team) m.team = ect; }); }
+  else { S.teams.splice(S.teams.indexOf(ect), 1); S.teams.push(ect); }   // always the last team
+  S.members.forEach(function(m){ m.post = m.post || ''; m.team = m.team || ''; });
+  S.members.forEach(function(m, i){ if (m.team === (S.settings.ecTeam || 'Employed Coy') && m.ecSeq == null) m.ecSeq = i + 1; });
+}
+var SITE = window.RC_SITE || null;     // on telanganasuraksha.com: data in the site database, entries go to the TA register
+function initialMembers(){
+  var seed = window.RC_SEED || [];
+  if (!SITE) return seed.map(function(m){ return {gno:m.gno, rank:m.rank, name:m.name || '', team:m.team || '', post:m.post || ''}; });
+  var ta = SITE.taMembers(), byG = {}, out = [];
+  ta.forEach(function(m){ byG[normG(m.gno)] = m; });
+  seed.forEach(function(x){ var m = byG[normG(x.gno)]; if (!m) return; out.push({gno:m.gno, rank:m.rank || '', name:m.name || '', team:x.team || '', post:x.post || ''}); delete byG[normG(x.gno)]; });
+  ta.forEach(function(m){ if (byG[normG(m.gno)]) out.push({gno:m.gno, rank:m.rank || '', name:m.name || '', team:'', post:''}); });
+  return out;
+}
+function load(){
+  var d = null;
+  if (SITE) d = SITE.data; else { try { d = JSON.parse(localStorage.getItem(LS) || 'null'); } catch(e){} }
+  if (d && Array.isArray(d.members)) S = d;
+  else {
+    S.members = initialMembers();
+    S.teams = ['Admin Staff','TEAM-01','TEAM-02','TEAM-03','Employed Coy'];
+    S.types = clone(DEF_TYPES); S.entries = []; S.notes = {};
+  }
+  fix();
+}
+
+/* ---------- lookups ---------- */
+function normG(s){ return String(s == null ? '' : s).replace(/[^0-9A-Za-z]/g,'').replace(/^0+(?=\d)/,'').toUpperCase(); }
+function memIdx(){ var o = {}; S.members.forEach(function(m){ o[normG(m.gno)] = m; }); return o; }
+function typeOf(code){ return S.types.filter(function(t){ return t.code === code; })[0] || {code:code, label:code, kind:'leave', start:'FN', after:'auto', dates:'full', team:true}; }
+function rankOrder(r){ var i = RANKS.indexOf(r); return i < 0 ? 99 : i; }
+function teamOrder(t){ var i = S.teams.indexOf(t); return t ? (i < 0 ? 98 : i) : 99; }
+function nameRanks(){ return String(S.settings.nameRanks || '').toUpperCase().split(/[^A-Z]+/).filter(Boolean); }
+function parseGnos(text){
+  var idx = memIdx(), found = [], miss = [], seen = {};
+  String(text).split(/[\s,;]+/).forEach(function(t){
+    var k = normG(t); if (!k || seen[k]) return; seen[k] = 1;
+    if (idx[k]) found.push(idx[k]); else miss.push(t);
+  });
+  return {found:found, miss:miss};
+}
+
+/* ---------- the rules ---------- */
+function span(e){
+  var t = typeOf(e.type), X = dayNum(e.from);
+  var startM = t.start === 'prevAN' ? (X - 1) * 2 + 1 : (t.start === 'AN' ? X * 2 + 1 : X * 2);
+  var endAN = e.to ? dayNum(e.to) * 2 + 1 : null;
+  return {t:t, startM:startM, endAN:endAN, startDate:t.start === 'prevAN' ? addDays(e.from, -1) : e.from, ses:t.start === 'FN' ? 'FN' : 'AN'};
+}
+function periodText(e, mode){
+  var sp = span(e);
+  if (mode === 'start') return '(' + dmy(sp.startDate) + sp.ses + ')';
+  return '(' + dmy(sp.startDate) + sp.ses + (e.to ? ' to ' + dmy(e.to) + 'AN' : ' onwards') + ')';
+}
+/* after a leave: reported → null (back in team); not reported → OSL; not answered yet → OSL + ask */
+var IGNORE_M = null;   // set while listing who to ask again
+function reportState(e, k, list, M, lastM){
+  var later = list.some(function(x){ return x !== e && x.createdAt > e.createdAt && span(x).startM > lastM && span(x).startM <= M; });
+  if (later) return null;
+  var rep = (e.reported || {})[k], no = Object.assign({}, (e.noReport || {})[k] || {});
+  if (IGNORE_M != null){ if (rep === IGNORE_M) rep = undefined; delete no[IGNORE_M]; }
+  var noKeys = Object.keys(no);
+  if (rep != null && M >= rep) return null;
+  if (rep != null && M < rep) return {code:'OSL', e:e};
+  if (no[M]) return {code:'OSL', e:e};
+  if (!noKeys.length && M > lastM + 6) return null;          // never answered for 3 days: taken as reported
+  if (noKeys.some(function(x){ return +x < M; }) || !noKeys.length) return {code:'OSL', e:e, ask:true, was:noKeys.length > 0};
+  return {code:'OSL', e:e};
+}
+/* where is member m at moment M */
+function statusOn(m, M){
+  var k = normG(m.gno), list = S.entries.filter(function(e){ return e.gnos.indexOf(k) >= 0; })
+    .sort(function(a, b){ return b.createdAt - a.createdAt; });
+  for (var i = 0; i < list.length; i++){
+    var e = list[i], sp = span(e), t = sp.t;
+    if (M < sp.startM) continue;
+    if (sp.endAN === null) return {code:t.kind === 'osl' ? 'OSL' : t.code, e:e, manual:t.kind === 'osl'};
+    if (t.after === 'oslFrom'){
+      if (M < sp.endAN) return {code:t.code, e:e};
+      if (M <= sp.endAN + 1) return {code:'OSLFROM', of:t.code, e:e};   // that evening and the next morning
+      var rs = reportState(e, k, list, M, sp.endAN + 1); if (rs) return rs; continue;
+    }
+    // ask-type: still on leave next morning (reports that evening), question from the evening roll call
+    if (M <= sp.endAN || (t.after === 'ask' && M === sp.endAN + 1)) return {code:t.kind === 'osl' ? 'OSL' : t.code, e:e, manual:t.kind === 'osl'};
+    if (t.after === 'ask'){ var rs2 = reportState(e, k, list, M, sp.endAN + 1); if (rs2) return rs2; continue; }
+  }
+  return {code:'PARADE'};
+}
+
+/* ---------- statement data ---------- */
+function rowsDef(){
+  var out = [];
+  S.types.forEach(function(t){
+    out.push({key:t.kind === 'osl' ? 'OSL' : t.code, label:t.label || t.code, t:t});
+    if (t.after === 'oslFrom') out.push({key:'OSLFROM:' + t.code, label:'OSL from ' + t.code, t:t, oslFrom:true});
+  });
+  return out;
+}
+/* Standtoo Reliever team of a date: chosen for that date, else rotation from the last chosen date */
+function rotTeams(){ return String(S.settings.rot || '').split(',').map(function(x){ return x.trim(); }).filter(function(x){ return x && S.teams.indexOf(x) >= 0; }); }
+function reliefFor(D){
+  if (S.relief[D] != null) return {team:S.relief[D] === '-' ? '' : S.relief[D], auto:false};
+  var rot = rotTeams(); if (!rot.length) return {team:'', auto:true};
+  // the starting point first, then every team you chose; a choice on the same date wins over the starting point
+  var bases = [[S.settings.rotDate, S.settings.rotTeam, 0]].concat(Object.keys(S.relief).filter(function(d){ return S.relief[d] !== '-' && rot.indexOf(S.relief[d]) >= 0; }).map(function(d){ return [d, S.relief[d], 1]; }));
+  bases.sort(function(a, b){ return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : a[2] - b[2]); });
+  var base = bases.filter(function(b){ return b[0] <= D; }).pop() || bases[0];
+  var i = rot.indexOf(base[1]); if (i < 0) i = 0;
+  var n = dayNum(D) - dayNum(base[0]);
+  // a "None" day does not use up a turn: 08 T1, 09 None → 10 T2
+  Object.keys(S.relief).forEach(function(d){ if (S.relief[d] !== '-') return; if (n > 0 && d > base[0] && d < D) n--; else if (n < 0 && d < base[0] && d > D) n++; });
+  return {team:rot[((i + n) % rot.length + rot.length) % rot.length], auto:true};
+}
+function ecDefault(D){ var w = new Date(dayNum(D) * 864e5).getUTCDay(); return String(S.settings.ecDays || '').split(/[^0-9]+/).indexOf(String(w)) >= 0; }
+function ecOnParade(D){ return S.ecOn[D] != null ? !!S.ecOn[D] : ecDefault(D); }
+function buildStatement(M, D){
+  var groups = {PARADE:[]}, asks = [], rel = (D && M % 2 === 0) ? reliefFor(D).team : '', ect = S.settings.ecTeam, ecOn = D ? ecOnParade(D) : true;
+  rowsDef().forEach(function(r){ groups[r.key] = []; });
+  if (!groups.STR) groups.STR = [];
+  if (!groups.EC) groups.EC = [];
+  S.members.forEach(function(m){
+    var st = statusOn(m, M);
+    if (st.code === 'PARADE' && rel && m.team === rel) st = {code:'STR', relief:true};
+    else if (st.code === 'PARADE' && ect && m.team === ect && !ecOn) st = {code:'EC', relief:true};   // separate Employed Coy row
+    var key = st.code === 'OSLFROM' ? 'OSLFROM:' + st.of : st.code;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push({m:m, st:st});
+    if (st.ask) asks.push({m:m, e:st.e});
+  });
+  return {groups:groups, asks:asks};
+}
+
+/* ---------- text with colours: a line is a list of [text, colour-class] ---------- */
+var COL = {team:'D00000', off:'1A9A3A', arsi:'D63AD6', hc:'1F3FD8', red:'D00000', '':'000000'};
+function rankCls(r){ return r === 'ARSI' ? 'arsi' : (r === 'HC' ? 'hc' : (nameRanks().indexOf(r) >= 0 ? 'off' : '')); }
+function sortMem(a, b){ return rankOrder(a.rank) - rankOrder(b.rank) || (parseInt(a.gno, 10) || 0) - (parseInt(b.gno, 10) || 0); }
+function rankLabel(r, n, single){ return (single || n === 1 || (r !== 'HC' && r !== 'PC')) ? r : r + 's'; }
+/* "Sri Name -RSI, ARSI-717, HCs- 80, 1803, PCs- 1945" ; members with a post grouped "(Office)" */
+function isEc(m){ return m.team === S.settings.ecTeam; }
+function orderedSegs(ms, single){
+  var nr = nameRanks(), segs = [], runs = [];
+  ms.slice().sort(function(a, b){ return (a.ecSeq || 0) - (b.ecSeq || 0); }).forEach(function(m){
+    var last = runs[runs.length - 1];
+    if (last && last.rank === m.rank && last.post === (m.post || '') && nr.indexOf(m.rank) < 0) last.ms.push(m);
+    else runs.push({rank:m.rank, post:m.post || '', ms:[m]});
+  });
+  runs.forEach(function(r){
+    if (segs.length) segs.push([', ', '']);
+    if (nr.indexOf(r.rank) >= 0) segs.push([(r.ms[0].name ? 'Sri ' + r.ms[0].name : r.ms[0].gno) + ' -' + r.rank, 'off']);
+    else segs.push([rankLabel(r.rank, r.ms.length, single) + (r.ms.length > 1 ? '- ' : '-') + r.ms.map(function(m){ return m.gno; }).join(', '), rankCls(r.rank)]);
+    if (r.post) segs.push([' (' + r.post + ')', '']);
+  });
+  return segs;
+}
+function memberSegs(ms, single){
+  if (ms.length && ms.every(isEc)) return orderedSegs(ms, single);
+  var nr = nameRanks(), segs = [], byPost = {}, posts = [];
+  ms.slice().sort(sortMem).forEach(function(m){ var p = m.post || ''; if (!byPost[p]){ byPost[p] = []; posts.push(p); } byPost[p].push(m); });
+  posts.sort(function(a, b){ return (a ? 1 : 0) - (b ? 1 : 0); });
+  posts.forEach(function(p){
+    var by = {};
+    byPost[p].forEach(function(m){ (by[m.rank] = by[m.rank] || []).push(m); });
+    Object.keys(by).sort(function(a, b){ return rankOrder(a) - rankOrder(b); }).forEach(function(r){
+      var l = by[r];
+      if (segs.length) segs.push([', ', '']);
+      if (nr.indexOf(r) >= 0) l.forEach(function(m, i){ if (i) segs.push([', ', '']); segs.push([(m.name ? 'Sri ' + m.name : m.gno) + ' -' + r, 'off']); });
+      else segs.push([rankLabel(r, l.length, single) + (l.length > 1 ? '- ' : '-') + l.map(function(m){ return m.gno; }).join(', '), rankCls(r)]);
+    });
+    if (p) segs.push([' (' + p + ')', '']);
+  });
+  return segs;
+}
+function teamShort(t){ return String(t || '').replace(/^TEAM\b/, 'Team'); }
+function byTeam(items){
+  var o = {};
+  items.forEach(function(x){ var t = x.m.team || ''; (o[t] = o[t] || []).push(x); });
+  return Object.keys(o).sort(function(a, b){ return teamOrder(a) - teamOrder(b); }).map(function(t){ return {team:t, items:o[t]}; });
+}
+/* lines for a leave / duty row */
+function rowLines(row, items){
+  var t = row.t, lines = [];
+  function detail(x){
+    if (x.st.relief) return {d:'', r:''};
+    var e = x.st.e, osl = row.key === 'OSL' && !x.st.manual;
+    if (osl){ var tt2 = typeOf(e.type); return {d:'(from ' + tt2.code + (e.to ? ' upto ' + dmy(e.to) : '') + (x.st.ask ? ', reporting not confirmed' : '') + ')', r:''}; }
+    var mode = row.oslFrom ? 'full' : t.dates;
+    return {d:mode === 'none' ? '' : periodText(e, mode), r:e.remark || ''};
+  }
+  function groupsOf(list){
+    var g = {}, order = [];
+    list.forEach(function(x){ var d = detail(x), k = d.d + '|' + d.r; if (!g[k]){ g[k] = {d:d.d, r:d.r, ms:[]}; order.push(k); } g[k].ms.push(x.m); });
+    return order.map(function(k){ return g[k]; });
+  }
+  function tail(g){ return g.d ? ' ' + g.d + (g.r ? ' ' + g.r : '') : (g.r ? ' (' + g.r + ')' : ''); }
+  var leaveLike = t.kind !== 'duty';
+  if (t.kind === 'duty' && t.team && t.dates === 'none'){
+    // whole-team style (Standtoo Reliever): "TEAM-01 : HCs- 80, …, PCs- …"
+    byTeam(items).forEach(function(bt){
+      var gs = groupsOf(bt.items), segs = [];
+      if (bt.team) segs.push([bt.team + ' :  ', 'team']);
+      gs.forEach(function(g, i){ if (i) segs.push([', ', '']); segs = segs.concat(memberSegs(g.ms)); var tl = tail(g); if (tl) segs.push([tl, '']); });
+      lines.push(segs);
+    });
+  } else if (!t.team){
+    // one line: "PC-2421 (Mason), PCs-2379, 2419"
+    var segs = [];
+    if (row.key === 'EC') items = items.slice().sort(function(a, b){ return (b.st.relief ? 1 : 0) - (a.st.relief ? 1 : 0); });
+    groupsOf(items).forEach(function(g, i){ if (i) segs.push([', ', '']); segs = segs.concat(memberSegs(g.ms, leaveLike)); var tl = tail(g); if (tl) segs.push([tl, '']); });
+    lines.push(segs);
+  } else {
+    // per team, one line per same dates
+    var teams = byTeam(items);
+    if (row.oslFrom){ var have = {}; teams.forEach(function(b){ have[b.team] = 1; }); S.teams.forEach(function(tn){ if (!have[tn] && tn !== 'Admin Staff' && tn !== S.settings.ecTeam) teams.push({team:tn, items:[]}); }); teams.sort(function(a, b){ return teamOrder(a.team) - teamOrder(b.team); }); }
+    teams.forEach(function(bt){
+      var gs = groupsOf(bt.items);
+      if (!gs.length){ lines.push([[teamShort(bt.team) + ' : ', 'team']]); return; }
+      gs.sort(function(a, b){ return rankOrder(a.ms[0].rank) - rankOrder(b.ms[0].rank); });
+      gs.forEach(function(g, i){
+        var segs = [];
+        if (i === 0 && bt.team) segs.push([teamShort(bt.team) + ' : ', 'team']);
+        else if (bt.team) segs.push(['              ', '']);
+        segs = segs.concat(memberSegs(g.ms, true)); var tl = tail(g); if (tl) segs.push([tl, '']);
+        lines.push(segs);
+      });
+    });
+  }
+  return lines;
+}
+function segsHtml(lines){ return lines.map(function(segs){ return segs.map(function(s){ return s[1] ? '<span class="c-' + s[1] + '">' + esc(s[0]) + '</span>' : esc(s[0]); }).join(''); }).join('<br>'); }
+function segsRuns(lines){
+  var runs = [];
+  lines.forEach(function(segs, i){ if (i) runs.push({t:'\n'}); segs.forEach(function(s){ runs.push({t:s[0], color:COL[s[1]] || '000000', b:s[1] === 'team'}); }); });
+  return runs.length ? runs : null;
+}
+function linesLen(lines){ return lines.reduce(function(a, segs){ return a + Math.max(1, Math.ceil(segs.reduce(function(n, s){ return n + s[0].length; }, 0) / 60)); }, 0); }
+
+/* strength block: one entry per team (all teams; empty ones kept for On Parade) */
+function strengthBlock(ms, keepEmpty, notes){
+  var o = {}; ms.forEach(function(m){ (o[m.team || ''] = o[m.team || ''] || []).push(m); });
+  var keys = S.teams.slice(); if (o['']) keys.push('');
+  Object.keys(o).forEach(function(k){ if (keys.indexOf(k) < 0) keys.push(k); });
+  var out = [];
+  keys.forEach(function(t){
+    var l = o[t] || [];
+    if (!l.length && (!keepEmpty || !t)) return;
+    var segs = [];
+    if (l.length && t) segs.push([t + (notes && notes[t] ? ':(' + notes[t] + ') ' : ' : '), 'team']);
+    segs = segs.concat(l.length ? memberSegs(l) : []);
+    out.push({lines:[segs], n:l.length});
+  });
+  return out;
+}
+
+/* ---------- render: top + tabs ---------- */
+function renderTop(){ $('#storeWarn').hidden = STORE_OK || !!SITE; $('#abWarn').hidden = !(AB.handle && !AB.ok); $('#topStat').textContent = S.members.length + ' members · ' + S.teams.length + ' teams · ' + S.entries.length + ' entries'; }
+var TABS = ['entry','stmt','teams','settings'];
+function setTab(t){
+  UI.tab = t; try { localStorage.setItem(LS + '-tab', t); } catch(e){}
+  document.querySelectorAll('#tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
+  TABS.forEach(function(x){ $('#tab-' + x).hidden = x !== t; });
+  render();
+}
+function render(){
+  renderTop();
+  if (UI.tab === 'entry'){ renderChips(); renderForm(); renderLog(); }
+  else if (UI.tab === 'stmt') renderStatement();
+  else if (UI.tab === 'teams') renderTeams();
+  else renderSettings();
+}
+$('#tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+
+/* ---------- ENTRY ---------- */
+function renderChips(){
+  if (!S.types.some(function(t){ return t.code === UI.type; })) UI.type = S.types[0].code;
+  $('#typeChips').innerHTML = S.types.map(function(t){
+    return '<button type="button" class="chip" data-type="' + esc(t.code) + '" aria-pressed="' + (t.code === UI.type) + '">' + esc(t.code) + (t.label !== t.code ? '<small>' + esc(t.label) + '</small>' : '') + '</button>';
+  }).join('');
+}
+UI.dmode = 'days';
+try { UI.dmode = localStorage.getItem(LS + '-dmode') || 'days'; } catch(e){}
+function daysTo(from, n){ return from && n >= 1 ? addDays(from, n - 1) : ''; }
+/* WHO box: one line per member — "2421 04" = 4 days from the From date; a line with only G.Nos uses the Days / To below */
+function parseWho(text){
+  var idx = memIdx(), out = [], miss = [], seen = {};
+  String(text).split(/\r?\n/).forEach(function(line){
+    var toks = line.replace(/days?|d\b/gi, ' ').split(/[\s,;:\-]+/).filter(Boolean), days = null;
+    if (toks.length > 1 && /^\d{1,3}$/.test(toks[toks.length - 1]) && (toks[toks.length - 1].length <= 2 || toks[toks.length - 1][0] === '0') && !(idx[normG(toks[toks.length - 1])] && toks[toks.length - 1][0] !== '0' && toks.length > 2)) days = parseInt(toks.pop(), 10);
+    toks.forEach(function(tk){
+      var k = normG(tk); if (!k || seen[k]) return; seen[k] = 1;
+      if (idx[k]) out.push({m:idx[k], days:days}); else miss.push(tk);
+    });
+  });
+  return {items:out, miss:miss};
+}
+function formPlan(){
+  var t = typeOf(UI.type), w = parseWho($('#fGnos').value), from = $('#fFrom').value, bad = '';
+  var to = UI.dmode === 'days' ? daysTo(from, parseInt($('#fDays').value, 10)) : $('#fTo').value;
+  var own = w.items.some(function(x){ return x.days != null; });
+  if (UI.dmode === 'days' && $('#fDays').value && !(parseInt($('#fDays').value, 10) >= 1)) bad = 'Enter a valid number of days.';
+  w.items.forEach(function(x){ x.from = from; x.to = x.days != null ? daysTo(from, x.days) : to; if (x.days != null && !(x.days >= 1)) bad = bad || ('Days for ' + x.m.gno + ' must be 1 or more.'); });
+  var needCommon = w.items.some(function(x){ return x.days == null; });
+  if (!from) bad = 'Choose the From date.';
+  else if (needCommon && to && to < from) bad = 'The To date is before the From date.';
+  else if (needCommon && !to && t.kind !== 'duty' && !bad) bad = UI.dmode === 'days' ? 'Enter the number of days (or type days after each G.No, e.g. 2421 04).' : 'Choose the To date.';
+  if (UI.editId && own){ var ds = {}; w.items.forEach(function(x){ ds[x.to] = 1; }); if (Object.keys(ds).length > 1) bad = 'An edited entry needs the same days for everyone.'; }
+  return {t:t, items:w.items, found:w.items.map(function(x){ return x.m; }), miss:w.miss, from:from, to:own ? (w.items[0] || {}).to : to, own:own, bad:bad};
+}
+/* which row the member is in, statement by statement (Roll Call = that evening, Parade = that morning) */
+function rowNameFor(code){ if (code === 'PARADE') return 'Team (On Parade)'; if (code === 'OSLFROM') return null; return typeOf(code).label; }
+function timelineHtml(t, from, to){
+  var e = {id:'__t', type:t.code, gnos:['ZZTEST'], from:from, to:to || '', createdAt:9e15, reported:{}, noReport:{}};
+  var keep = S.entries; S.entries = [e];
+  var start = addDays(from, -2), end = to ? addDays(to, 2) : addDays(from, 2), out = [];
+  for (var d = start; d <= end; d = addDays(d, 1)){
+    [['parade', 'Parade'], ['rollcall', 'Roll Call']].forEach(function(k){
+      var st = statusOn({gno:'ZZTEST'}, momentOf(d, k[0]));
+      var nm = st.code === 'OSLFROM' ? 'OSL from ' + st.of : (st.ask ? 'Asks: reported?' : rowNameFor(st.code));
+      out.push({when:dmy(d).slice(0, 5) + ' ' + k[1], nm:nm, on:st.code !== 'PARADE'});
+    });
+  }
+  S.entries = keep;
+  // keep only from one before the first change to one after the last change
+  var a = out.findIndex(function(x){ return x.on; }), b = out.length - 1 - out.slice().reverse().findIndex(function(x){ return x.on; });
+  if (a < 0) return '';
+  out = out.slice(Math.max(0, a - 1), Math.min(out.length, b + 2));
+  if (out.length > 14) out = out.slice(0, 6).concat([{when:'…', nm:'', on:true}], out.slice(-6));
+  return '<table class="tl"><tr><th>Statement</th><th>Row</th></tr>' + out.map(function(x){ return '<tr' + (x.on ? ' class="on"' : '') + '><td>' + esc(x.when) + '</td><td>' + esc(x.nm) + '</td></tr>'; }).join('') + '</table>';
+}
+function renderForm(){
+  var p = formPlan(), t = p.t;
+  $('#lblFrom').textContent = t.kind === 'duty' ? 'From' : (t.code + ' from (first day)');
+  $('#lblTo').textContent = t.kind === 'duty' ? 'To (empty = until changed)' : (t.code + ' to (last day)');
+  $('#lblDays').textContent = t.kind === 'duty' ? 'Days (empty = until changed)' : 'Days';
+  document.querySelectorAll('#dMode [data-dm]').forEach(function(b){ b.setAttribute('aria-checked', b.dataset.dm === UI.dmode ? 'true' : 'false'); });
+  $('#daysWrap').hidden = UI.dmode !== 'days'; $('#toWrap').hidden = UI.dmode === 'days';
+  var who = $('#fWho');
+  if (p.found.length || p.miss.length){
+    who.hidden = false; who.className = 'preview' + (p.miss.length ? ' bad' : '');
+    who.innerHTML = (p.found.length ? '<b>' + p.found.length + '</b> found: ' + (p.own ? p.items.map(function(x){ var n = x.to ? dayNum(x.to) - dayNum(x.from) + 1 : 0; return esc(x.m.rank + '-' + x.m.gno) + ': <b>' + (n ? n + ' day' + (n > 1 ? 's' : '') + '</b> (' + esc(dmy(x.from).slice(0, 5) + ' to ' + dmy(x.to).slice(0, 5)) + ')' : 'until changed</b>'); }).join(' · ')
+      : esc(p.found.map(function(m){ return m.rank + '-' + m.gno + (m.team ? ' (' + m.team + ')' : ''); }).join(', '))) : '') +
+      (p.miss.length ? '<br>Not in members list: <b>' + esc(p.miss.join(', ')) + '</b>' : '');
+  } else who.hidden = true;
+  var when = $('#fWhen');
+  if (p.bad && (p.from || p.to || $('#fDays').value)){ when.hidden = false; when.className = 'preview bad'; when.textContent = p.bad; }
+  else when.hidden = true;
+  var ok = p.found.length && !p.bad;
+  $('#fSubmit').disabled = !ok;
+  $('#fSubmit').textContent = ok ? (UI.editId ? 'Save changes' : 'Add ' + t.code + ' for ' + p.found.length + ' member' + (p.found.length > 1 ? 's' : '')) : (UI.editId ? 'Save changes' : 'Add');
+  $('#formTitle').textContent = UI.editId ? 'Edit entry' : 'Add leave / duty';
+  $('#editActs').hidden = !UI.editId;
+}
+$('#typeChips').addEventListener('click', function(e){ var b = e.target.closest('[data-type]'); if (!b) return; UI.type = b.dataset.type; renderChips(); renderForm(); });
+$('#dMode').addEventListener('click', function(e){
+  var b = e.target.closest('[data-dm]'); if (!b) return;
+  var p = formPlan();
+  UI.dmode = b.dataset.dm; try { localStorage.setItem(LS + '-dmode', UI.dmode); } catch(x){}
+  if (UI.dmode === 'range') $('#fTo').value = p.to || $('#fFrom').value;          // keep the same dates when switching
+  else $('#fDays').value = p.to ? dayNum(p.to) - dayNum(p.from) + 1 : '';
+  renderForm();
+});
+['#fGnos','#fFrom','#fTo','#fDays'].forEach(function(id){ $(id).addEventListener('input', renderForm); $(id).addEventListener('change', renderForm); });
+$('#fFrom').addEventListener('change', function(){ if ($('#fTo').value && $('#fTo').value < $('#fFrom').value) $('#fTo').value = $('#fFrom').value; renderForm(); });
+function resetForm(){ UI.editId = null; $('#fGnos').value = ''; $('#fRemark').value = ''; $('#fDays').value = ''; renderForm(); }
+$('#fCancel').addEventListener('click', resetForm);
+onSubmit('#entryForm', function(ev){
+  ev.preventDefault();
+  var p = formPlan(); if (!p.found.length || p.bad) return;
+  var data = {type:p.t.code, gnos:p.found.map(function(m){ return normG(m.gno); }), from:p.from, to:p.to || '', remark:$('#fRemark').value.trim()};
+  if (!UI.editId && p.own){
+    // members with the same dates go into one entry
+    var groups = {}, order = [], now = Date.now();
+    p.items.forEach(function(x){ var k = x.from + '|' + (x.to || ''); if (!groups[k]){ groups[k] = {from:x.from, to:x.to || '', gnos:[]}; order.push(k); } groups[k].gnos.push(normG(x.m.gno)); });
+    order.forEach(function(k, i){ var g = groups[k]; S.entries.push({id:'e' + now.toString(36) + i + Math.random().toString(36).slice(2,5), createdAt:now + i, reported:{}, noReport:{}, type:p.t.code, gnos:g.gnos, from:g.from, to:g.to, remark:data.remark}); });
+    toast(p.t.code + ' added: ' + p.found.length + ' member' + (p.found.length > 1 ? 's' : '') + (p.miss.length ? ' (' + p.miss.length + ' skipped)' : ''));
+    save(); resetForm(); renderLog(); return;
+  }
+  if (UI.editId){
+    var e = S.entries.filter(function(x){ return x.id === UI.editId; })[0];
+    if (e) Object.assign(e, data);
+    toast('Entry updated.');
+  } else {
+    S.entries.push(Object.assign({id:'e' + Date.now().toString(36) + Math.random().toString(36).slice(2,5), createdAt:Date.now(), reported:{}, noReport:{}}, data));
+    toast(p.t.code + ' added: ' + p.found.length + ' member' + (p.found.length > 1 ? 's' : '') + (p.miss.length ? ' (' + p.miss.length + ' skipped)' : ''));
+  }
+  save(); resetForm(); renderLog();
+});
+function renderLog(){
+  var idx = memIdx(), f = $('#logFilter').value, ref = $('#sDate').value || today();
+  var list = S.entries.slice().sort(function(a, b){ return b.createdAt - a.createdAt; });
+  if (f === 'active') list = list.filter(function(e){ return !e.to || e.to >= addDays(ref, -7); });
+  if (!list.length){ $('#entryLog').innerHTML = '<div class="empty">' + (f === 'active' ? 'No leave or duty now. Everyone is in their team (On Parade).' : 'No entries yet.') + '</div>'; return; }
+  $('#entryLog').innerHTML = list.map(function(e){
+    var t = typeOf(e.type), cls = t.kind === 'duty' ? ' duty' : (t.kind === 'osl' ? ' osl' : '');
+    var who = e.gnos.map(function(k){ var m = idx[k]; return m ? m.rank + '-' + m.gno : k + ' (removed)'; });
+    var rep = Object.keys(e.reported || {}).map(function(k){ return k + ' reported ' + momentText(e.reported[k]); });
+    var c = UI.delId === e.id;
+    var nd = e.to ? dayNum(e.to) - dayNum(e.from) + 1 : 0;
+    return '<div class="ent"><span class="tag' + cls + '">' + esc(t.code) + '</span><div><div class="w">' + esc(periodText(e, 'full')) + (nd ? ' · ' + nd + ' day' + (nd > 1 ? 's' : '') : '') + '</div>' +
+      '<div class="m">' + esc(who.join(', ')) + (e.remark ? ' · ' + esc(e.remark) : '') + (rep.length ? '<br>✓ ' + esc(rep.join(', ')) : '') + '</div></div>' +
+      '<div class="acts"><button class="btn sm ghost" data-edit="' + e.id + '">Edit</button><button class="btn sm danger" data-del="' + e.id + '">' + (c ? 'Confirm' : 'Delete') + '</button></div></div>';
+  }).join('');
+}
+$('#logFilter').addEventListener('change', renderLog);
+$('#entryLog').addEventListener('click', function(ev){
+  var d = ev.target.closest('[data-del]'), ed = ev.target.closest('[data-edit]');
+  if (d){
+    if (UI.delId !== d.dataset.del){ UI.delId = d.dataset.del; renderLog(); return; }
+    S.entries = S.entries.filter(function(x){ return x.id !== d.dataset.del; }); UI.delId = null; save(); renderLog(); toast('Entry deleted.'); return;
+  }
+  if (ed){
+    var e = S.entries.filter(function(x){ return x.id === ed.dataset.edit; })[0]; if (!e) return;
+    var idx = memIdx();
+    UI.editId = e.id; UI.type = e.type;
+    $('#fGnos').value = e.gnos.map(function(k){ return idx[k] ? idx[k].gno : k; }).join(', ');
+    $('#fFrom').value = e.from; $('#fTo').value = e.to || ''; $('#fRemark').value = e.remark || '';
+    $('#fDays').value = e.to ? dayNum(e.to) - dayNum(e.from) + 1 : '';
+    renderChips(); renderForm(); $('#entryForm').scrollIntoView({behavior:'smooth'});
+  }
+});
+
+/* ---------- STATEMENT ---------- */
+function curDate(){ return $('#sDate').value || today(); }
+function curKind(){ return $('#sKind').value; }
+function curM(){ return momentOf(curDate(), curKind()); }
+function titleText(D, kind, time){
+  return kind === 'parade' ? S.settings.ptitle + '\nAS ON ' + dmy(D) + '.' : S.settings.title + '\nAS ON ' + dmy(D) + '.  ' + time + ' hrs';
+}
+function notesFor(D){ return S.notes[D] || {}; }
+function statementModel(){
+  var D = curDate(), kind = curKind(), M = momentOf(D, kind), time = $('#sTime').value.trim() || S.settings.time;
+  var st = buildStatement(M, D), g = st.groups, showEmpty = !!S.settings.empty[kind], notes = notesFor(D);
+  var cats = rowsDef().map(function(r){ var items = g[r.key] || []; return {r:r, items:items, lines:items.length ? rowLines(r, items) : (r.oslFrom && showEmpty ? rowLines(r, []) : [])}; })
+    .filter(function(c){ if (kind === 'rollcall' && c.r.key === 'STR' && !c.items.length) return false; return showEmpty || c.items.length; });
+  var total = 0; Object.keys(g).forEach(function(k){ total += g[k].length; });
+  return {D:D, kind:kind, M:M, time:time, title:titleText(D, kind, time), g:g, asks:st.asks,
+    group:strengthBlock(S.members, false), parade:strengthBlock(g.PARADE.map(function(x){ return x.m; }), true, notes), cats:cats, total:total};
+}
+function renderStatement(){
+  var kind = curKind();
+  $('#sTimeWrap').hidden = kind !== 'rollcall';
+  var DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], dd = curDate(), dn = new Date(dayNum(dd) * 864e5);
+  $('#dShow').textContent = dmy(dd) + ' · ' + DW[dn.getUTCDay()] + ' · ' + (kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement');
+  $('#sEmpty').value = S.settings.empty[kind] ? '1' : '0';
+  var md = statementModel(), box = $('#askBox');
+  if (md.asks.length){
+    box.innerHTML = '<h3>⚠ Reported or not? (' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ')</h3><div class="hint">' + esc(dmy(md.D) + ' ' + (md.kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement')) + '. Yes = back in the team. No = shown in OSL (asked again in the next statement).</div>' +
+      md.asks.map(function(a){
+        var t = typeOf(a.e.type), k = normG(a.m.gno), v = a.e.id + '|' + esc(k), was = Object.keys((a.e.noReport || {})[k] || {}).length;
+        return '<div class="askrow"><span class="q"><b>' + esc(a.m.rank + '-' + a.m.gno) + '</b> ' + esc(a.m.name) + (a.m.team ? ' (' + esc(a.m.team) + ')' : '') + ': <b>' + esc(t.label) + '</b> ' + esc(periodText(a.e, 'full')) +
+          (was ? ' · <b>in OSL</b>, not reported earlier' : '') + ' — reported?</span>' +
+          '<button class="btn sm green" data-yes="' + v + '">Yes, reported</button><button class="btn sm danger" data-no="' + v + '">No (OSL)</button></div>';
+      }).join('') + (md.asks.length > 1 ? '<div class="acts"><button class="btn sm green" data-allyes="1">All reported</button></div>' : '');
+    var key = md.D + '|' + md.kind;
+  } else closeAsk();
+  $('#sCheck').innerHTML = md.asks.length ? '<div class="warnbar">⚠ ' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ': reported or not? Shown in OSL until answered. Press <b>▶ Generate Statement</b>.</div>'
+    : (md.total === S.members.length ? '<div class="okbar">✓ Grand total ' + md.total + ' = members ' + S.members.length + '. Statement ready.</div>' : '<div class="warnbar">Grand total ' + md.total + ', members ' + S.members.length + '. They do not match.</div>');
+  $('#reliefBox').hidden = md.kind === 'rollcall';      // Roll Call: Standtoo team stays in On Parade
+  var rf = reliefFor(md.D), rot = rotTeams();
+  var choices = S.teams.filter(function(t){ return (t !== 'Admin Staff' && t !== S.settings.ecTeam) || rot.indexOf(t) >= 0; });
+  var eo = ecOnParade(md.D);
+  $('#ecChips').innerHTML = '<button type="button" class="chip" data-ec="1" aria-pressed="' + eo + '">On Parade (last line)</button><button type="button" class="chip" data-ec="0" aria-pressed="' + !eo + '">Separate row</button>';
+
+  $('#reliefChips').innerHTML = choices.map(function(t){ return '<button type="button" class="chip" data-relief="' + esc(t) + '" aria-pressed="' + (rf.team === t) + '">' + esc(t) + '</button>'; }).join('') +
+    '<button type="button" class="chip" data-relief="-" aria-pressed="' + (!rf.team) + '">None</button>';
+  $('#reliefAuto').textContent = rf.auto ? (rf.team ? 'Set by rotation. Tap another team to change.' : '') : 'Chosen by you for this date. Rotation continues from here.';
+  var notes = notesFor(md.D);
+  $('#noteRows').innerHTML = S.teams.map(function(t){ return '<label class="field"><span>' + esc(t) + '</span><input type="text" data-note="' + esc(t) + '" value="' + esc(notes[t] || '') + '" placeholder="e.g. Stand-to"></label>'; }).join('');
+  $('#sheet1').innerHTML = sheet1Html(md);
+  if ($('#sFind').value) setTimeout(findMember, 0);
+  $('#sheet2').innerHTML = sheet2Html(md);
+}
+function sheet1Html(md){
+  var h = '<table><tr><td colspan="4" class="ttl">' + esc(md.title) + '</td></tr>';
+  function block(label, rows, tot){
+    rows.forEach(function(r, i){
+      h += '<tr>' + (i === 0 ? '<td class="lab" rowspan="' + rows.length + '">' + esc(label) + '</td>' : '') + '<td class="txt">' + segsHtml(r.lines) + '</td><td class="num">' + (r.n || '') + '</td>' + (i === 0 ? '<td class="num" rowspan="' + rows.length + '">' + tot + '</td>' : '') + '</tr>';
+    });
+  }
+  block(S.settings.group, md.group, S.members.length);
+  h += '<tr><td></td><td colspan="2" class="lab c-red">Total</td><td class="num">' + S.members.length + '</td></tr>';
+  block('On Parade', md.parade, md.g.PARADE.length);
+  md.cats.forEach(function(c){ h += '<tr><td class="lab">' + esc(c.r.label) + '</td><td class="txt" colspan="2">' + segsHtml(c.lines) + '</td><td class="num">' + (c.items.length || '') + '</td></tr>'; });
+  h += '<tr><td></td><td colspan="2" class="lab c-red">GRAND TOTAL</td><td class="num">' + md.total + '</td></tr></table>';
+  return h;
+}
+function rankCounts(items){ var o = {}; RANKS.forEach(function(r){ o[r] = 0; }); items.forEach(function(x){ var m = x.m || x; o[m.rank] = (o[m.rank] || 0) + 1; }); return o; }
+function sheet2Data(md){
+  var rows = [], tot = rankCounts(S.members), sanct = S.settings.sanct || {};
+  rows.push({label:'Sanctioned', c:RANKS.map(function(r){ return +sanct[r] || 0; })});
+  rows.push({label:'Total', c:RANKS.map(function(r){ return tot[r]; })});
+  rows.push({head:'Strength Particulars'});
+  var parts = [{label:'On Parade', items:md.g.PARADE}].concat(rowsDef().map(function(r){ return {label:r.label, items:md.g[r.key] || []}; }));
+  parts.forEach(function(p){ var c = rankCounts(p.items); rows.push({label:p.label, c:RANKS.map(function(r){ return c[r]; }), part:true}); });
+  rows.push({label:'Grand Total', c:RANKS.map(function(r, i){ return rows.filter(function(x){ return x.part; }).reduce(function(a, x){ return a + x.c[i]; }, 0); })});
+  return rows;
+}
+function rankHead(r){ return r === 'PC' ? 'PCs' : r; }
+function sheet2Html(md){
+  var h = '<table><tr><td colspan="7" class="ttl">' + esc(md.title) + '</td></tr><tr><th class="lab">Particulars</th>' + RANKS.map(function(r){ return '<th class="lab">' + rankHead(r) + '</th>'; }).join('') + '<th class="lab">Total</th></tr>';
+  sheet2Data(md).forEach(function(r){
+    if (r.head){ h += '<tr><td colspan="7" class="lab">' + esc(r.head) + '</td></tr>'; return; }
+    var s = r.c.reduce(function(a, b){ return a + b; }, 0);
+    h += '<tr><td class="lab">' + esc(r.label) + '</td>' + r.c.map(function(v){ return '<td class="num">' + (v || (r.part ? '' : 0)) + '</td>'; }).join('') + '<td class="num">' + (s || (r.part ? '' : 0)) + '</td></tr>';
+  });
+  h += '<tr><td class="sig" style="text-align:left">' + esc(S.settings.sigL) + '</td><td class="sig" colspan="3"></td><td class="sig" colspan="3">' + esc(S.settings.sigR) + '</td></tr></table>';
+  return h;
+}
+function defDate(kind){ return kind === 'parade' ? addDays(today(), 1) : today(); }
+$('#sKind').addEventListener('change', function(){
+  var k = curKind(), other = k === 'parade' ? 'rollcall' : 'parade';
+  if (!$('#sDate').value || $('#sDate').value === defDate(other)) $('#sDate').value = defDate(k);   // Parade = tomorrow, Roll Call = today
+  UI.kind = k; try { localStorage.setItem(LS + '-kind', k); } catch(e){} renderStatement();
+});
+$('#sDate').addEventListener('change', renderStatement);
+$('#dPrev').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), -1); renderStatement(); });
+$('#dNext').addEventListener('click', function(){ $('#sDate').value = addDays(curDate(), 1); renderStatement(); });
+document.querySelector('.dquick').addEventListener('click', function(e){ var b = e.target.closest('[data-qd]'); if (!b) return; $('#sDate').value = addDays(today(), +b.dataset.qd); renderStatement(); });
+$('#sEmpty').addEventListener('change', function(){ S.settings.empty[curKind()] = $('#sEmpty').value === '1'; save(); renderStatement(); });
+$('#sTime').addEventListener('input', function(){ clearTimeout(UI.tm); UI.tm = setTimeout(renderStatement, 300); });
+UI.ecAsked = {};
+function askEc(D){
+  UI.ecAsked[D] = 1;
+  var dlg = $('#ecDlg'), DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], def = ecDefault(D);
+  $('#ecQ').textContent = dmy(D) + ' (' + DW[new Date(dayNum(D) * 864e5).getUTCDay()] + '): ' + S.settings.ecTeam + ' — show in On Parade?';
+  $('#ecYes').classList.toggle('ghost', !def); $('#ecNo').classList.toggle('ghost', def);
+  setTimeout(function(){ (def ? $('#ecYes') : $('#ecNo')).focus(); }, 30);
+  if (typeof dlg.showModal === 'function'){ try { dlg.showModal(); } catch(e){ dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
+}
+function closeEc(){ var d = $('#ecDlg'); if (d.open && d.close) d.close(); d.removeAttribute('open'); }
+function setEc(v){ S.ecOn[curDate()] = v; closeEc(); save(); renderStatement(); }
+$('#ecDlg').addEventListener('close', function(){ setTimeout(renderStatement, 0); });
+$('#ecYes').addEventListener('click', function(){ setEc(true); });
+$('#ecNo').addEventListener('click', function(){ setEc(false); });
+$('#ecChips').addEventListener('click', function(e){ var b = e.target.closest('[data-ec]'); if (b) setEc(b.dataset.ec === '1'); });
+function setEcMember(m, on){
+  var ect = S.settings.ecTeam;
+  if (on && m.team !== ect){ m.homeTeam = m.team; m.team = ect; m.ecSeq = Date.now(); }
+  else if (!on && m.team === ect){ m.team = m.homeTeam || ''; delete m.homeTeam; delete m.ecSeq; }
+  save();
+}
+function memberCardHtml(m){
+  var ect = S.settings.ecTeam, inEc = m.team === ect, k = normG(m.gno);
+  var ents = S.entries.filter(function(e){ return e.gnos.indexOf(k) >= 0; }).sort(function(a, b){ return b.createdAt - a.createdAt; }).slice(0, 5);
+  var today2 = today(), stP = statusOn(m, momentOf(addDays(today2, 1), 'parade')), stR = statusOn(m, momentOf(today2, 'rollcall'));
+  function stName(st){ return st.code === 'PARADE' ? 'On Parade' : (st.code === 'OSLFROM' ? 'OSL from ' + st.of : (st.code === 'OSL' ? 'OSL' : typeOf(st.code).label)); }
+  return '<div class="mcard"><div class="mhead"><b>' + esc(m.rank + '-' + m.gno) + '</b> ' + esc(m.name) + '</div>' +
+    '<div class="mgrid"><span>Team</span><b>' + esc(m.team || 'No team') + (inEc && m.homeTeam != null ? ' (original: ' + esc(m.homeTeam || 'No team') + ')' : '') + '</b>' +
+    (m.post ? '<span>Post</span><b>' + esc(m.post) + '</b>' : '') +
+    '<span>Today Roll Call</span><b>' + esc(stName(stR)) + '</b><span>Tomorrow Parade</span><b>' + esc(stName(stP)) + '</b></div>' +
+    (ents.length ? '<div class="ments">' + ents.map(function(e){ return '<span class="tag">' + esc(e.type) + '</span> ' + esc(periodText(e, 'full')) + (e.remark ? ' · ' + esc(e.remark) : ''); }).join('<br>') + '</div>' : '') +
+    '<label class="check mec"><input type="checkbox" data-ecm="' + esc(k) + '"' + (inEc ? ' checked' : '') + '> <b>Employed Coy</b> <span class="hint">' + (inEc ? 'Untick to send back to ' + esc(m.homeTeam != null ? (m.homeTeam || 'No team') : 'No team') : 'Tick to add at the end of Employed Coy') + '</span></label></div>';
+}
+function showMemberCard(inputSel, boxSel){
+  var q = normG($(inputSel).value), box = $(boxSel);
+  if (!q){ box.innerHTML = ''; return; }
+  var m = memIdx()[q];
+  box.innerHTML = m ? memberCardHtml(m) : '<div class="hint">This G.No is not in the members list.</div>';
+}
+document.addEventListener('change', function(e){
+  var k = e.target.dataset && e.target.dataset.ecm; if (k == null) return;
+  var m = memIdx()[k]; if (!m) return;
+  setEcMember(m, e.target.checked);
+  toast(e.target.checked ? m.rank + '-' + m.gno + ' added to ' + S.settings.ecTeam + '.' : m.rank + '-' + m.gno + ' back to ' + (m.team || 'No team') + '.');
+  render();
+});
+function findMember(){
+  showMemberCard('#sFind', '#sCard');
+  var q = normG($('#sFind').value), box = $('#sFound');
+  if (!q){ box.textContent = ''; return; }
+  var m = memIdx()[q]; if (!m){ box.textContent = 'This G.No is not in the members list.'; return; }
+  var md = statementModel(), row = 'On Parade';
+  Object.keys(md.g).forEach(function(k){ md.g[k].forEach(function(x){ if (x.m === m){ row = k === 'PARADE' ? 'On Parade' + (m.team ? ' (' + m.team + ')' : '') : (k.indexOf('OSLFROM:') === 0 ? 'OSL from ' + k.slice(8) : (k === 'OSL' ? 'OSL' : typeOf(k).label)); } }); });
+  box.innerHTML = '<b>' + esc(m.rank + '-' + m.gno + ' ' + m.name) + '</b> → in <b>' + esc(row) + '</b> in this statement.';
+}
+$('#sFind').addEventListener('input', findMember);
+$('#reliefChips').addEventListener('click', function(e){
+  var b = e.target.closest('[data-relief]'); if (!b) return;
+  S.relief[curDate()] = b.dataset.relief; save(); renderStatement();
+  toast(b.dataset.relief === '-' ? 'No Standtoo Reliever on this date.' : b.dataset.relief + ' is Standtoo Reliever. Rotation continues from here.');
+});
+$('#noteRows').addEventListener('change', function(e){
+  var t = e.target.dataset.note; if (t == null) return;
+  var D = curDate(), n = S.notes[D] = S.notes[D] || {};
+  if (e.target.value.trim()) n[t] = e.target.value.trim(); else delete n[t];
+  if (!Object.keys(n).length) delete S.notes[D];
+  save(); renderStatement();
+});
+UI.askShown = {};
+function openAsk(){ var d = $('#askDlg'); if (d.open) return; if (typeof d.showModal === 'function'){ try { d.showModal(); return; } catch(e){} } d.setAttribute('open', ''); }
+function closeAsk(){ var d = $('#askDlg'); if (d.open && d.close) d.close(); d.removeAttribute('open'); }
+$('#askLater').addEventListener('click', closeAsk);
+$('#sCheck').addEventListener('click', function(e){ if (e.target.closest('#askOpen')) openAsk(); });
+$('#askBox').addEventListener('click', function(ev){
+  var y = ev.target.closest('[data-yes]'), n = ev.target.closest('[data-no]'), all = ev.target.closest('[data-allyes]'), M = curM();
+  function mark(v, yes){
+    var p = v.split('|'), e = S.entries.filter(function(x){ return x.id === p[0]; })[0]; if (!e) return;
+    e.reported = e.reported || {}; e.noReport = e.noReport || {};
+    if (yes){ e.reported[p[1]] = M; if (e.noReport[p[1]]) delete e.noReport[p[1]][M]; }
+    else (e.noReport[p[1]] = e.noReport[p[1]] || {})[M] = 1;
+  }
+  if (all) document.querySelectorAll('#askBox [data-yes]').forEach(function(b){ mark(b.dataset.yes, true); });
+  else if (y) mark(y.dataset.yes, true);
+  else if (n) mark(n.dataset.no, false);
+  else return;
+  save(); renderStatement();
+});
+$('#sPrint').addEventListener('click', function(){ window.print(); });
+
+/* everyone to ask in this statement, even if answered before for it */
+function askListAt(M){
+  IGNORE_M = M; var out = [];
+  try { S.members.forEach(function(m){ var st = statusOn(m, M); if (st.ask) out.push({m:m, e:st.e, st:st}); }); } finally { IGNORE_M = null; }
+  out.forEach(function(x){ var k = normG(x.m.gno); x.ans = (x.e.reported || {})[k] === M ? 'yes' : ((((x.e.noReport || {})[k] || {})[M]) ? 'no' : ''); });
+  return out;
+}
+/* ---------- Generate Statement: 1 Standtoo team → 2 OSL reported or not (one by one) → 3 Employed Coy ---------- */
+var G = null;
+function gOpen(){ var d = $('#genDlg'); if (typeof d.showModal === 'function'){ try { d.showModal(); return; } catch(e){} } d.setAttribute('open', ''); }
+function gClose(){ var d = $('#genDlg'); if (d.open && d.close) d.close(); d.removeAttribute('open'); G = null; }
+function gBtn(id, label, cls){ return '<button class="btn gbig ' + (cls || '') + '" type="button" data-g="' + id + '">' + label + '</button>'; }
+function gRender(){
+  var D = G.D, md = statementModel(), DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  $('#gWhen').textContent = dmy(D) + ' · ' + DW[new Date(dayNum(D) * 864e5).getUTCDay()] + ' · ' + (G.kind === 'parade' ? 'Daily Parade' : 'Roll Call');
+  if (G.step === 1){
+    var rf = reliefFor(D), rot = rotTeams(), sel = G.relief != null ? G.relief : (rf.team || '-');
+    var choices = S.teams.filter(function(t){ return (t !== 'Admin Staff' && t !== S.settings.ecTeam) || rot.indexOf(t) >= 0; });
+    $('#gStep').textContent = 'Step 1 of 3 · Standtoo Reliever';
+    $('#gBody').innerHTML = '<div class="gq">Which team is Standtoo Reliever?</div><div class="gsub">' + (rf.auto ? 'Selected by rotation. Tap another team to change.' : 'Chosen earlier for this date.') + '</div>' +
+      '<div class="chips">' + choices.map(function(t){ return '<button type="button" class="chip" data-gr="' + esc(t) + '" aria-pressed="' + (sel === t) + '">' + esc(t) + '</button>'; }).join('') +
+      '<button type="button" class="chip" data-gr="-" aria-pressed="' + (sel === '-') + '">None</button></div>';
+    G.relief = sel;
+    $('#gBtns').innerHTML = gBtn('next1', 'Next ›');
+  } else if (G.step === 2){
+    var asks = askListAt(momentOf(D, G.kind));
+    $('#gStep').textContent = (G.kind === 'rollcall' ? 'Step 1 of 2 · OSL' : 'Step 2 of 3 · OSL');
+    function who(x){ var t = typeOf(x.e.type), st = statusOn(x.m, momentOf(D, G.kind)); return x.m.rank + '-' + x.m.gno + ' (' + t.code + (st.was ? ', in OSL' : '') + ')'; }
+    if (!asks.length){
+      var inOsl = (md.g.OSL || []).filter(function(x){ return !x.st.manual; });
+      $('#gBody').innerHTML = '<div class="gq">No one to ask</div><div class="gsub">' + (inOsl.length ? 'In OSL in this statement: <b>' + esc(inOsl.map(function(x){ return x.m.rank + '-' + x.m.gno; }).join(', ')) + '</b>' : 'No member is in OSL.') + '</div>';
+      $('#gBtns').innerHTML = (G.kind === 'rollcall' ? '' : gBtn('back2', '‹ Back', 'ghost')) + gBtn('next2', 'Next ›');
+      return;
+    }
+    if (!G.pickNo){
+      $('#gBody').innerHTML = '<div class="gq">Reported or not?</div><div class="gsub">Leave / OSL over for these ' + asks.length + ' member' + (asks.length > 1 ? 's' : '') + ':</div>' +
+        '<div class="gcard">' + asks.map(function(x){ return '<div><b>' + esc(x.m.rank + '-' + x.m.gno) + '</b> ' + esc(x.m.name) + ' · ' + esc(typeOf(x.e.type).label + ' ' + periodText(x.e, 'full')) + (x.st.was ? ' · <b>in OSL</b>' : '') + (x.ans === 'yes' ? ' · <span style="color:var(--green)">✓ reported</span>' : (x.ans === 'no' ? ' · <span style="color:var(--red)">✗ not reported</span>' : '')) + '</div>'; }).join('') + '</div>';
+      $('#gBtns').innerHTML = (G.kind === 'rollcall' ? '' : gBtn('back2', '‹ Back', 'ghost')) + gBtn('no', 'No', 'danger') + gBtn('allyes', '✓ All reported', 'green');
+    } else {
+      $('#gBody').innerHTML = '<div class="gq">Who is not reported?</div><div class="gsub">Tick the members who did not report. They go to OSL. The rest are taken as reported.</div>' +
+        '<div class="gcard" style="display:flex;flex-direction:column;gap:8px">' + asks.map(function(x){ var v = x.e.id + '|' + normG(x.m.gno); return '<label class="check"><input type="checkbox" data-nr="' + esc(v) + '"' + (x.ans === 'no' ? ' checked' : '') + '> <b>' + esc(x.m.rank + '-' + x.m.gno) + '</b> ' + esc(x.m.name) + ' <span class="hint">' + esc(typeOf(x.e.type).code) + '</span></label>'; }).join('') + '</div>';
+      $('#gBtns').innerHTML = gBtn('noback', '‹ Back', 'ghost') + gBtn('nocont', 'Continue ›');
+    }
+  } else {
+    var eo = G.ec != null ? G.ec : ecOnParade(D), ms = S.members.filter(function(m){ return m.team === S.settings.ecTeam; });
+    $('#gStep').textContent = (G.kind === 'rollcall' ? 'Step 2 of 2 · Employed Coy' : 'Step 3 of 3 · Employed Coy');
+    $('#gBody').innerHTML = '<div class="gq">Show ' + esc(S.settings.ecTeam) + ' in On Parade?</div><div class="gsub">Yes = last line of On Parade. No = separate "' + esc(S.settings.ecTeam) + '" row after On Parade.</div>' +
+      '<div class="gcard">' + esc(plain(memberSegs(ms)) || 'No members') + '</div>';
+    $('#gBtns').innerHTML = gBtn('back3', '‹ Back', 'ghost') + gBtn('ecno', 'No, separate row', eo ? 'ghost' : '') + gBtn('ecyes', 'Yes, On Parade', eo ? '' : 'ghost');
+  }
+}
+$('#sGen').addEventListener('click', function(){
+  G = {D:curDate(), kind:curKind(), step:curKind() === 'rollcall' ? 2 : 1, relief:null, ec:null, answered:false};
+  gRender(); gOpen();
+});
+$('#gCancel').addEventListener('click', gClose);
+$('#genDlg').addEventListener('click', function(e){
+  if (!G) return;
+  var r = e.target.closest('[data-gr]');
+  if (r){ G.relief = r.dataset.gr; document.querySelectorAll('#gBody [data-gr]').forEach(function(b){ b.setAttribute('aria-pressed', b === r ? 'true' : 'false'); }); return; }
+  var b = e.target.closest('[data-g]'); if (!b) return;
+  var act = b.dataset.g, D = G.D, M = momentOf(D, G.kind);
+  if (act === 'next1'){
+    var rf = reliefFor(D);
+    if (!(rf.auto && (rf.team || '-') === G.relief)) S.relief[D] = G.relief;   // keep it automatic unless changed
+    save(); G.step = 2;
+  } else if (act === 'allyes' || act === 'nocont'){
+    var notRep = {};
+    if (act === 'nocont') document.querySelectorAll('#gBody [data-nr]').forEach(function(c){ if (c.checked) notRep[c.dataset.nr] = 1; });
+    askListAt(M).forEach(function(x){
+      var k = normG(x.m.gno), v = x.e.id + '|' + k, en = x.e;
+      en.reported = en.reported || {}; en.noReport = en.noReport || {};
+      if (notRep[v]){ (en.noReport[k] = en.noReport[k] || {})[M] = 1; if (en.reported[k] === M) delete en.reported[k]; }
+      else { en.reported[k] = M; if (en.noReport[k]) delete en.noReport[k][M]; }
+    });
+    G.answered = true; G.pickNo = false; G.step = 3; save();
+    var n = Object.keys(notRep).length;
+    toast(n ? n + ' not reported → OSL. Others reported.' : 'All reported.');
+  } else if (act === 'no') G.pickNo = true;
+  else if (act === 'noback') G.pickNo = false; else if (act === 'next2') G.step = 3;
+  else if (act === 'back2'){ if (G.kind === 'rollcall') return; G.step = 1; }
+  else if (act === 'back3') G.step = 2;
+  else if (act === 'ecyes' || act === 'ecno'){
+    S.ecOn[D] = act === 'ecyes'; save(); gClose(); renderStatement();
+    $('#sheet1').scrollIntoView({behavior:'smooth', block:'start'});
+    toast('Statement generated. Use Download Excel or Print.');
+    return;
+  }
+  renderStatement(); gRender();
+});
+
+/* ---------- Excel ---------- */
+/* ---- Excel file writer (no outside library) ---- */
+function xmlEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,''); }
+function colL(n){ var s = ''; while (n > 0){ var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; }
+function dateSerial(month, d){ var p = month.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, d) / 864e5) + 25569; }
+function buildXlsx(sheets){
+  var fonts = [], fontIx = {}, fills = ['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'], fillIx = {}, xfs = [], xfIx = {};
+  function fontId(f){
+    var k = JSON.stringify(f);
+    if (fontIx[k] === undefined){
+      fontIx[k] = fonts.length;
+      fonts.push('<font>' + (f.b ? '<b/>' : '') + '<sz val="' + f.sz + '"/>' + (f.color ? '<color rgb="FF' + f.color + '"/>' : '<color theme="1"/>') + '<name val="' + xmlEsc(f.name) + '"/><family val="' + (f.name === 'Calibri' ? 2 : 1) + '"/></font>');
+    }
+    return fontIx[k];
+  }
+  function fillId(c){
+    if (!c) return 0;
+    if (fillIx[c] === undefined){ fillIx[c] = fills.length; fills.push('<fill><patternFill patternType="solid"><fgColor rgb="FF' + c + '"/><bgColor indexed="64"/></patternFill></fill>'); }
+    return fillIx[c];
+  }
+  function xfId(s){
+    s = s || {};
+    var k = JSON.stringify(s);
+    if (xfIx[k] === undefined){
+      var f = fontId({name:s.font || 'Calibri', sz:s.sz || 11, b:!!s.b, color:s.color || ''}), fl = fillId(s.fill), nf = s.nf || 0;
+      xfIx[k] = xfs.length;
+      xfs.push('<xf numFmtId="' + nf + '" fontId="' + f + '" fillId="' + fl + '" borderId="' + (s.border === false ? 0 : 1) + '" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"' + (nf ? ' applyNumberFormat="1"' : '') + (fl ? ' applyFill="1"' : '') + '>' +
+        '<alignment' + (s.h ? ' horizontal="' + s.h + '"' : '') + ' vertical="' + (s.v || 'center') + '"' + (s.wrap ? ' wrapText="1"' : '') + '/></xf>');
+    }
+    return xfIx[k];
+  }
+  fontId({name:'Calibri', sz:11, b:false, color:''});
+  xfs.push('<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>');
+  var sheetXml = sheets.map(function(sh){
+    var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
+    x += '<dimension ref="A1:' + colL(sh.cols.length) + sh.rows.length + '"/><sheetViews><sheetView workbookViewId="0"' + (sh.zoom ? ' zoomScale="' + sh.zoom + '" zoomScaleNormal="' + sh.zoom + '"' : '') + '/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>';
+    sh.cols.forEach(function(w, i){ x += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; });
+    x += '</cols><sheetData>';
+    sh.rows.forEach(function(row, ri){
+      var r = ri + 1;
+      x += '<row r="' + r + '"' + (row.h ? ' ht="' + row.h + '" customHeight="1"' : '') + '>';
+      (row.cells || []).forEach(function(c, ci){
+        if (!c) return;
+        var ref = colL(ci + 1) + r, st = ' s="' + xfId(c.s) + '"';
+        if (c.f !== undefined) x += '<c r="' + ref + '"' + st + '><f>' + xmlEsc(c.f) + '</f><v>' + (+c.v || 0) + '</v></c>';
+        else if (!c.runs && (c.v === undefined || c.v === null || c.v === '')) x += '<c r="' + ref + '"' + st + '/>';
+        else if (typeof c.v === 'number') x += '<c r="' + ref + '"' + st + '><v>' + c.v + '</v></c>';
+        else if (c.runs) x += '<c r="' + ref + '"' + st + ' t="inlineStr"><is>' + c.runs.map(function(r){
+          var cs = c.s || {};
+          return '<r><rPr>' + (r.b || cs.b ? '<b/>' : '') + '<sz val="' + (cs.sz || 11) + '"/><color rgb="FF' + (r.color || '000000') + '"/><rFont val="' + xmlEsc(cs.font || 'Calibri') + '"/></rPr><t xml:space="preserve">' + xmlEsc(r.t) + '</t></r>';
+        }).join('') + '</is></c>';
+        else x += '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(c.v) + '</t></is></c>';
+      });
+      x += '</row>';
+    });
+    x += '</sheetData>';
+    if (sh.merges && sh.merges.length) x += '<mergeCells count="' + sh.merges.length + '">' + sh.merges.map(function(m){ return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>';
+    var p = sh.page || {};
+    x += '<printOptions horizontalCentered="1"/><pageMargins left="0.7087" right="0.7087" top="' + (p.top || 0.748) + '" bottom="0.748" header="0.315" footer="0.315"/>';
+    x += '<pageSetup paperSize="' + (p.paper || 9) + '" scale="' + (p.scale || 100) + '" orientation="' + (p.orient || 'portrait') + '"/>';
+    if (sh.breaks && sh.breaks.length) x += '<rowBreaks count="' + sh.breaks.length + '" manualBreakCount="' + sh.breaks.length + '">' + sh.breaks.map(function(b){ return '<brk id="' + b + '" max="16383" man="1"/>'; }).join('') + '</rowBreaks>';
+    return x + '</worksheet>';
+  });
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\-mm\\-yyyy"/></numFmts>' +
+    '<fonts count="' + fonts.length + '">' + fonts.join('') + '</fonts><fills count="' + fills.length + '">' + fills.join('') + '</fills>' +
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' + xfs.length + '">' + xfs.join('') + '</cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var defined = '';
+  sheets.forEach(function(sh, i){
+    var q = "'" + sh.name.replace(/'/g, "''") + "'";
+    defined += '<definedName name="_xlnm.Print_Area" localSheetId="' + i + '">' + q + '!$A$1:$' + colL(sh.cols.length) + '$' + sh.rows.length + '</definedName>';
+    if (sh.titleRow) defined += '<definedName name="_xlnm.Print_Titles" localSheetId="' + i + '">' + q + '!$' + sh.titleRow + ':$' + sh.titleRow + '</definedName>';
+  });
+  var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>' +
+    sheets.map(function(sh, i){ return '<sheet name="' + xmlEsc(sh.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets><definedNames>' + defined + '</definedNames><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>';
+  var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    sheets.map(function(sh, i){ return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+    '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  var types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    sheets.map(function(sh, i){ return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>';
+  var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  var files = [['[Content_Types].xml', types], ['_rels/.rels', rels], ['xl/workbook.xml', workbook], ['xl/_rels/workbook.xml.rels', wbRels], ['xl/styles.xml', styles]];
+  sheetXml.forEach(function(s, i){ files.push(['xl/worksheets/sheet' + (i + 1) + '.xml', s]); });
+  return zipStore(files);
+}
+var CRC_T = null;
+function crc32(b){
+  if (!CRC_T){ CRC_T = []; for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < b.length; i++) crc = CRC_T[(crc ^ b[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files){
+  var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+  function u16(n){ return [n & 255, (n >>> 8) & 255]; }
+  function u32(n){ return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]; }
+  files.forEach(function(f){
+    var name = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data);
+    var head = [0x50,0x4b,0x03,0x04].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+    parts.push(new Uint8Array(head), name, data);
+    central.push({name:name, crc:crc, size:data.length, offset:offset});
+    offset += head.length + name.length + data.length;
+  });
+  var cdStart = offset;
+  central.forEach(function(c){
+    var h = [0x50,0x4b,0x01,0x02].concat(u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c.crc), u32(c.size), u32(c.size), u16(c.name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.offset));
+    parts.push(new Uint8Array(h), c.name); offset += h.length + c.name.length;
+  });
+  parts.push(new Uint8Array([0x50,0x4b,0x05,0x06].concat(u16(0), u16(0), u16(central.length), u16(central.length), u32(offset - cdStart), u32(cdStart), u16(0))));
+  var total = 0; parts.forEach(function(p){ total += p.length; });
+  var out = new Uint8Array(total), pos = 0;
+  parts.forEach(function(p){ out.set(p, pos); pos += p.length; });
+  return out;
+}
+
+function makeSheets(md){
+  var F = 'Book Antiqua';
+  function st(o){ return Object.assign({font:F, sz:18, v:'center'}, o || {}); }
+  var rows = [], merges = ['A1:D1'];
+  rows.push({h:56.25, cells:[{v:md.title, s:st({b:true, h:'center', wrap:true, color:'6A2C91'})}, {s:st()}, {s:st()}, {s:st()}]});
+  function txtCell(lines){ var r = segsRuns(lines); return r ? {runs:r, s:st({wrap:true, h:'left'})} : {s:st({wrap:true, h:'left'})}; }
+  function block(label, list, tot){
+    var r0 = rows.length + 1;
+    list.forEach(function(r, i){
+      rows.push({h:Math.max(23.25, linesLen(r.lines) * 23), cells:[{v:i === 0 ? label : '', s:st({b:true, h:'center', sz:17})}, txtCell(r.lines), {v:r.n || '', s:st({h:'center'})}, {v:i === 0 ? tot : '', s:st({h:'center'})}]});
+    });
+    if (list.length > 1){ merges.push('A' + r0 + ':A' + (r0 + list.length - 1)); merges.push('D' + r0 + ':D' + (r0 + list.length - 1)); }
+  }
+  block(S.settings.group, md.group, S.members.length);
+  var tr = rows.length + 1;
+  rows.push({h:23.25, cells:[{s:st()}, {v:'Total', s:st({b:true, h:'center', color:'D00000'})}, {s:st()}, {v:S.members.length, s:st({h:'center'})}]}); merges.push('B' + tr + ':C' + tr);
+  block('On Parade', md.parade, md.g.PARADE.length);
+  md.cats.forEach(function(c){
+    var rn = rows.length + 1;
+    rows.push({h:Math.max(23.25, linesLen(c.lines) * 23), cells:[{v:c.r.label, s:st({b:true, h:'center', sz:17})}, txtCell(c.lines), {s:st()}, {v:c.items.length || '', s:st({h:'center'})}]});
+    merges.push('B' + rn + ':C' + rn);
+  });
+  var gr = rows.length + 1;
+  rows.push({h:23.25, cells:[{s:st()}, {v:'GRAND TOTAL', s:st({b:true, h:'center', color:'D00000'})}, {s:st()}, {v:md.total, s:st({h:'center', b:true})}]});
+  merges.push('B' + gr + ':C' + gr);
+  var s1 = {name:md.kind === 'parade' ? 'Parade' : 'Strength', cols:[27.9, 94.7, 12.6, 16.3], rows:rows, merges:merges, page:{paper:9, orient:'portrait', scale:56}};
+  var r2 = [], m2 = ['A1:G1'], S2 = function(o){ return Object.assign({font:F, sz:17, b:true, h:'center', v:'center'}, o || {}); };
+  r2.push({h:40, cells:[{v:md.title, s:S2({sz:12, v:'top', wrap:true})}, {s:S2()}, {s:S2()}, {s:S2()}, {s:S2()}, {s:S2()}, {s:S2()}]});
+  r2.push({h:23.25, cells:[{v:'Particulars', s:S2()}].concat(RANKS.map(function(r){ return {v:rankHead(r), s:S2()}; }), [{v:'Total', s:S2()}])});
+  sheet2Data(md).forEach(function(r){
+    var rn = r2.length + 1;
+    if (r.head){ r2.push({h:30.75, cells:[{v:r.head, s:S2()}, {s:S2()}, {s:S2()}, {s:S2()}, {s:S2()}, {s:S2()}, {s:S2()}]}); m2.push('A' + rn + ':G' + rn); return; }
+    var s = r.c.reduce(function(a, b){ return a + b; }, 0);
+    r2.push({h:23.25, cells:[{v:r.label, s:S2({wrap:true})}].concat(r.c.map(function(v){ return {v:v || (r.part ? '' : 0), s:S2({b:!r.part})}; }), [{v:s || (r.part ? '' : 0), s:S2()}])});
+  });
+  var sr = r2.length + 1;
+  r2.push({h:30, cells:[{v:S.settings.sigL, s:S2({border:false, h:'left', sz:16})}, {s:S2({border:false})}, {s:S2({border:false})}, {s:S2({border:false})}, {v:S.settings.sigR, s:S2({border:false, sz:16, wrap:true})}, {s:S2({border:false})}, {s:S2({border:false})}]});
+  for (var k = 0; k < 5; k++) r2.push({h:24.95, cells:[]});
+  m2.push('E' + sr + ':G' + (sr + 5));
+  var s2 = {name:'Abstract', cols:[26.6, 13, 11.3, 11.9, 10.9, 13.3, 13.1], rows:r2, merges:m2, page:{paper:9, orient:'portrait', scale:79}};
+  return [s1, s2];
+}
+$('#sXlsx').addEventListener('click', function(){
+  var md = statementModel();
+  if (md.asks.length && !confirm(md.asks.length + ' member(s) reporting not confirmed yet. Make the Excel with them in OSL?')) return;
+  var bytes; try { bytes = buildXlsx(makeSheets(md)); } catch(err){ console.error(err); toast('The Excel file could not be made.'); return; }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download = dmy(md.D) + (md.kind === 'parade' ? '_PARADE_STATEMENT.xlsx' : '_ROLL_CALL_STATEMENT.xlsx'); document.body.appendChild(a); a.click(); a.remove();
+  toast('Excel downloaded.');
+});
+
+/* ---------- TEAMS & MEMBERS ---------- */
+function teamOpts(sel){ return '<option value="">(No team)</option>' + S.teams.map(function(t){ return '<option' + (t === sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join(''); }
+function plain(segs){ return segs.map(function(s){ return s[0]; }).join(''); }
+function renderTeams(){
+  var list = S.teams.concat(S.members.some(function(m){ return !m.team; }) ? [''] : []);
+  $('#teamBoxes').innerHTML = list.map(function(t, i){
+    var ms = S.members.filter(function(m){ return (m.team || '') === t; }), real = t !== '';
+    return '<div class="teambox"><h3>' + (real ? '<input type="text" value="' + esc(t) + '" data-rename="' + i + '" style="min-height:32px;padding:3px 8px;font-weight:700">' : '(No team)') + '<span class="cnt">' + ms.length + '</span></h3>' +
+      '<div class="g">' + esc(plain(memberSegs(ms)) || 'No members') + '</div>' +
+      (real ? '<div class="acts" style="margin-top:6px"><button class="btn sm ghost" data-tup="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button class="btn sm ghost" data-tdown="' + i + '"' + (i === S.teams.length - 1 ? ' disabled' : '') + '>↓</button><button class="btn sm danger" data-tdel="' + i + '">Delete</button></div>' : '') + '</div>';
+  }).join('');
+  $('#moveTeam').innerHTML = teamOpts(S.teams[0]);
+  var cur = $('#mTeam').value; $('#mTeam').innerHTML = teamOpts(cur);
+  if (!$('#mRank').options.length) $('#mRank').innerHTML = RANKS.map(function(r){ return '<option>' + r + '</option>'; }).join('');
+  renderMembers();
+  showMemberCard('#tFind', '#tCard');
+}
+function renderMembers(){
+  var q = $('#memQ').value.trim().toLowerCase();
+  var list = S.members.slice().sort(function(a, b){ return teamOrder(a.team) - teamOrder(b.team) || (isEc(a) && isEc(b) ? (a.ecSeq || 0) - (b.ecSeq || 0) : sortMem(a, b)); }).filter(function(m){ return !q || (m.gno + ' ' + m.name + ' ' + m.rank + ' ' + m.team + ' ' + m.post).toLowerCase().indexOf(q) >= 0; });
+  $('#memCount').textContent = '(' + S.members.length + ')';
+  $('#memWrap').innerHTML = '<table><thead><tr><th>G.No</th><th>Rank</th><th>Name</th><th>Team</th><th>Post</th><th></th></tr></thead><tbody>' + list.map(function(m){
+    var k = normG(m.gno), c = UI.delMem === k;
+    return '<tr><td><b>' + esc(m.gno) + '</b></td><td>' + esc(m.rank) + '</td><td>' + esc(m.name) + '</td><td><select data-mteam="' + esc(k) + '" style="min-height:32px;padding:3px 6px">' + teamOpts(m.team) + '</select></td><td>' + esc(m.post) + '</td>' +
+      '<td><div class="acts"><button class="btn sm ghost" data-medit="' + esc(k) + '">Edit</button><button class="btn sm danger" data-mdel="' + esc(k) + '">' + (c ? 'Confirm' : 'Remove') + '</button></div></td></tr>';
+  }).join('') + '</tbody></table>';
+}
+$('#memQ').addEventListener('input', renderMembers);
+$('#taMem').addEventListener('click', function(){
+  if (!SITE) return;
+  SITE.refreshTa().then(function(ta){
+    var idx = memIdx(), added = 0, upd = 0;
+    ta.forEach(function(t){ var m = idx[normG(t.gno)]; if (m){ if (m.name !== (t.name || '') || m.rank !== (t.rank || '')){ m.name = t.name || ''; m.rank = t.rank || ''; upd++; } } else { S.members.push({gno:t.gno, rank:t.rank || '', name:t.name || '', team:'', post:''}); added++; } });
+    save(); renderTeams(); $('#taMemMsg').textContent = added + ' added, ' + upd + ' updated. Members not in the TA register are kept.';
+  }, function(){ toast('Could not read the TA register.'); });
+});
+$('#tFind').addEventListener('input', function(){ showMemberCard('#tFind', '#tCard'); });
+onSubmit('#teamAdd', function(e){
+  e.preventDefault(); var n = $('#newTeam').value.trim(); if (!n) return;
+  if (S.teams.indexOf(n) >= 0){ toast(n + ' already exists.'); return; }
+  S.teams.push(n); $('#newTeam').value = ''; save(); renderTeams(); toast(n + ' added.');
+});
+$('#teamBoxes').addEventListener('change', function(e){
+  var i = e.target.dataset.rename; if (i == null) return;
+  var old = S.teams[+i], n = e.target.value.trim();
+  if (!n || (n !== old && S.teams.indexOf(n) >= 0)){ e.target.value = old; toast('That name cannot be used.'); return; }
+  S.teams[+i] = n; S.members.forEach(function(m){ if (m.team === old) m.team = n; }); save(); renderTeams();
+});
+$('#teamBoxes').addEventListener('click', function(e){
+  var up = e.target.closest('[data-tup]'), dn = e.target.closest('[data-tdown]'), del = e.target.closest('[data-tdel]');
+  function sw(i, j){ var t = S.teams[i]; S.teams[i] = S.teams[j]; S.teams[j] = t; }
+  if (up) sw(+up.dataset.tup, +up.dataset.tup - 1);
+  else if (dn) sw(+dn.dataset.tdown, +dn.dataset.tdown + 1);
+  else if (del){
+    var t = S.teams[+del.dataset.tdel], n = S.members.filter(function(m){ return m.team === t; }).length;
+    if (!confirm('Delete ' + t + '?' + (n ? ' Its ' + n + ' members will move to "No team".' : ''))) return;
+    S.teams.splice(+del.dataset.tdel, 1); S.members.forEach(function(m){ if (m.team === t) m.team = ''; });
+  } else return;
+  save(); renderTeams();
+});
+onSubmit('#moveForm', function(e){
+  e.preventDefault(); var g = parseGnos($('#moveGnos').value), t = $('#moveTeam').value;
+  if (!g.found.length){ $('#moveMsg').textContent = 'No matching G.Nos.'; return; }
+  g.found.forEach(function(m){ if (t === S.settings.ecTeam) setEcMember(m, true); else { m.team = t; delete m.homeTeam; delete m.ecSeq; } }); save(); renderTeams();
+  $('#moveMsg').textContent = g.found.length + ' moved to ' + (t || 'No team') + '.' + (g.miss.length ? ' Not found: ' + g.miss.join(', ') : '');
+  $('#moveGnos').value = '';
+});
+$('#memWrap').addEventListener('change', function(e){
+  var k = e.target.dataset.mteam; if (k == null) return;
+  var m = memIdx()[k]; if (m){ if (e.target.value === S.settings.ecTeam && m.team !== S.settings.ecTeam) setEcMember(m, true); else { m.team = e.target.value; delete m.homeTeam; if (m.team !== S.settings.ecTeam) delete m.ecSeq; } save(); renderTeams(); }
+});
+function resetMem(){ UI.memEdit = null; $('#memForm').reset(); $('#mGno').disabled = false; $('#mSubmit').textContent = 'Add member'; $('#mCancel').hidden = true; }
+$('#mCancel').addEventListener('click', resetMem);
+$('#memWrap').addEventListener('click', function(e){
+  var ed = e.target.closest('[data-medit]'), del = e.target.closest('[data-mdel]'), idx = memIdx();
+  if (ed){ var m = idx[ed.dataset.medit]; UI.memEdit = ed.dataset.medit; $('#mGno').value = m.gno; $('#mGno').disabled = true; $('#mRank').value = m.rank; $('#mName').value = m.name; $('#mTeam').value = m.team || ''; $('#mPost').value = m.post || ''; $('#mSubmit').textContent = 'Save'; $('#mCancel').hidden = false; $('#memForm').scrollIntoView({behavior:'smooth'}); }
+  if (del){
+    if (UI.delMem !== del.dataset.mdel){ UI.delMem = del.dataset.mdel; renderMembers(); return; }
+    S.members = S.members.filter(function(m){ return normG(m.gno) !== del.dataset.mdel; }); UI.delMem = null; save(); renderTeams(); toast('Member removed.');
+  }
+});
+onSubmit('#memForm', function(e){
+  e.preventDefault();
+  var v = {rank:$('#mRank').value, name:$('#mName').value.trim(), team:$('#mTeam').value, post:$('#mPost').value.trim()};
+  if (UI.memEdit){ Object.assign(memIdx()[UI.memEdit], v); save(); resetMem(); renderTeams(); toast('Member updated.'); return; }
+  var g = $('#mGno').value.trim(); if (!normG(g)) return;
+  if (memIdx()[normG(g)]){ toast('G.No ' + g + ' already exists.'); return; }
+  S.members.push(Object.assign({gno:g}, v)); save(); resetMem(); renderTeams(); toast('G.No ' + g + ' added.');
+});
+
+/* ---------- SETTINGS ---------- */
+var START_OPTS = [['prevAN','Day before, AN'],['FN','Same day, FN'],['AN','Same day, AN']];
+var AFTER_OPTS = [['oslFrom','OSL from … (CL style)'],['ask','Ask reported?'],['auto','Back to team']];
+var DATE_OPTS = [['full','From – To'],['start','Start date only'],['none','Hide']];
+function opts(list, v){ return list.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>'; }).join(''); }
+var SETF = {'#setEcTeam':'ecTeam', '#setEcDays':'ecDays', '#setRot':'rot', '#setPTitle':'ptitle','#setTitle':'title','#setGroup':'group','#setTime':'time','#setSigL':'sigL','#setSigR':'sigR','#setNameRanks':'nameRanks'};
+function renderSettings(){
+  renderBackup();
+  document.querySelectorAll('#setNav button').forEach(function(b){ b.setAttribute('aria-current', b.dataset.sec === UI.setSec ? 'true' : 'false'); });
+  document.querySelectorAll('#tab-settings [data-sec]:not(button)').forEach(function(p){ p.hidden = p.dataset.sec !== UI.setSec; });
+  $('#typeRows').innerHTML = S.types.map(function(t, i){
+    var osl = t.kind === 'osl';
+    return '<tr data-i="' + i + '"><td><b>' + esc(t.code) + '</b></td><td><input type="text" data-f="label" value="' + esc(t.label) + '"></td>' +
+      '<td>' + (osl ? 'OSL' : '<select data-f="kind">' + opts([['leave','Leave'],['duty','Duty']], t.kind) + '</select>') + '</td>' +
+      '<td><select data-f="start">' + opts(START_OPTS, t.start) + '</select></td>' +
+      '<td>' + (osl ? '–' : '<select data-f="after">' + opts(AFTER_OPTS, t.after) + '</select>') + '</td>' +
+      '<td><select data-f="dates">' + opts(DATE_OPTS, t.dates) + '</select></td>' +
+      '<td><select data-f="team">' + opts([['1','Show'],['0','Hide']], t.team ? '1' : '0') + '</select></td>' +
+      '<td><select data-f="ta">' + opts([['bn','In BN'],['OD','Out duty (Full TA)'],['OS','Other state (Full TA)'],['leave','Leave (No TA)']], t.ta) + '</select></td>' +
+      '<td><div class="acts" style="flex-wrap:nowrap"><button class="btn sm ghost" data-up="' + i + '"' + (i ? '' : ' disabled') + '>↑</button><button class="btn sm ghost" data-down="' + i + '"' + (i < S.types.length - 1 ? '' : ' disabled') + '>↓</button>' + (osl ? '' : '<button class="btn sm danger" data-tdel="' + i + '">✕</button>') + '</div></td></tr>';
+  }).join('');
+  Object.keys(SETF).forEach(function(id){ if (document.activeElement !== $(id)) $(id).value = S.settings[SETF[id]] || ''; });
+  if (!$('#sanctBox').children.length) $('#sanctBox').innerHTML = RANKS.map(function(r){ return '<label class="field"><span>' + r + '</span><input type="number" min="0" data-sanct="' + r + '"></label>'; }).join('');
+  document.querySelectorAll('[data-sanct]').forEach(function(el){ if (document.activeElement !== el) el.value = (S.settings.sanct || {})[el.dataset.sanct] || 0; });
+}
+$('#setNav').addEventListener('click', function(e){ var b = e.target.closest('[data-sec]'); if (!b) return; UI.setSec = b.dataset.sec; renderSettings(); });
+$('#typeRows').addEventListener('change', function(e){
+  var tr = e.target.closest('tr'), f = e.target.dataset.f; if (!tr || !f) return;
+  var t = S.types[+tr.dataset.i]; t[f] = f === 'team' ? e.target.value === '1' : e.target.value;
+  if (f === 'label' && !t.label.trim()) t.label = t.code;
+  save(); renderSettings();
+});
+$('#typeRows').addEventListener('click', function(e){
+  var up = e.target.closest('[data-up]'), dn = e.target.closest('[data-down]'), del = e.target.closest('[data-tdel]');
+  function sw(i, j){ var t = S.types[i]; S.types[i] = S.types[j]; S.types[j] = t; }
+  if (up) sw(+up.dataset.up, +up.dataset.up - 1);
+  else if (dn) sw(+dn.dataset.down, +dn.dataset.down + 1);
+  else if (del){
+    var t = S.types[+del.dataset.tdel], used = S.entries.filter(function(x){ return x.type === t.code; }).length;
+    if (used){ toast(t.code + ' has ' + used + ' entries. Delete them first.'); return; }
+    if (!confirm('Delete ' + t.code + '?')) return;
+    S.types.splice(+del.dataset.tdel, 1);
+  } else return;
+  save(); renderSettings();
+});
+onSubmit('#typeAdd', function(e){
+  e.preventDefault();
+  var code = $('#tCode').value.toUpperCase().replace(/[^A-Z0-9]/g,''), kind = $('#tKind').value;
+  if (!code){ toast('Enter a code.'); return; }
+  if (S.types.some(function(t){ return t.code === code; }) || ['PARADE','OSLFROM'].indexOf(code) >= 0){ toast(code + ' already exists.'); return; }
+  S.types.splice(Math.max(0, S.types.length - 1), 0, {code:code, label:$('#tLabel').value.trim() || code, kind:kind, start:kind === 'duty' ? 'FN' : 'prevAN', after:kind === 'duty' ? 'auto' : 'ask', dates:kind === 'duty' ? 'none' : 'full', team:kind !== 'duty'});
+  $('#typeAdd').reset(); save(); renderSettings(); toast(code + ' added. Check its other columns.');
+});
+Object.keys(SETF).forEach(function(id){ $(id).addEventListener('input', function(){ S.settings[SETF[id]] = $(id).value; save(); }); });
+$('#sanctBox').addEventListener('input', function(e){ var r = e.target.dataset.sanct; if (!r) return; S.settings.sanct = S.settings.sanct || {}; S.settings.sanct[r] = Math.max(0, parseInt(e.target.value, 10) || 0); save(); });
+$('#bSave').addEventListener('click', function(){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({app:'sdrf-rollcall', savedAt:new Date().toISOString()}, S))], {type:'application/json'}));
+  a.download = 'RollCall-Backup-' + dmy(today()) + '.json'; document.body.appendChild(a); a.click(); a.remove(); toast('Backup downloaded.');
+});
+function renderBackup(){
+  var st = $('#abState'); if (!st) return;
+  if (!abSupported()){ st.innerHTML = 'Not available in this browser / preview. Use <b>Save backup</b> above, or open this file in Chrome on a computer.'; $('#abOn').hidden = true; }
+  else if (AB.ok){ st.innerHTML = '✓ On — saving into <b>' + esc(AB.name) + '</b>' + (AB.last ? ' · last saved ' + AB.last.toLocaleTimeString() : ''); $('#abOn').textContent = 'Choose another file'; $('#abOn').hidden = false; }
+  else if (AB.handle){ st.innerHTML = 'Paused — press Reconnect to continue saving into <b>' + esc(AB.name) + '</b>.'; $('#abOn').textContent = 'Reconnect ' + AB.name; $('#abOn').hidden = false; }
+  else { st.textContent = 'Off'; $('#abOn').textContent = 'Turn on automatic backup file'; $('#abOn').hidden = false; }
+  var all = {}; try { all = JSON.parse(localStorage.getItem(LS + '-snaps') || '{}'); } catch(e){}
+  var ks = Object.keys(all).sort().reverse();
+  $('#snapList').innerHTML = ks.length ? ks.map(function(d){ var n = 0; try { n = (JSON.parse(all[d]).entries || []).length; } catch(e){} return '<div class="acts" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><b>' + esc(dmy(d)) + '</b> <span class="hint">' + n + ' entries</span></span><button class="btn sm ghost" type="button" data-snap="' + esc(d) + '">Restore</button></div>'; }).join('') : '<div class="hint">No copies yet.</div>';
+}
+function abLink(h){ AB.handle = h; AB.ok = true; AB.name = h.name || 'RollCall-AutoBackup.json'; idb('readwrite', function(st){ return st.put(h, 'h'); }).catch(function(){}); abWrite(); renderBackup(); renderTop(); }
+function abReconnect(){
+  if (!AB.handle) return;
+  AB.handle.requestPermission({mode:'readwrite'}).then(function(p){ if (p === 'granted'){ abLink(AB.handle); toast('Automatic backup is on again.'); } else toast('The browser did not allow it.'); }, function(){ toast('Could not reach the file. Choose it again.'); });
+}
+$('#abOn').addEventListener('click', function(){
+  if (AB.handle && !AB.ok) return abReconnect();
+  window.showSaveFilePicker({suggestedName:'RollCall-AutoBackup.json', types:[{description:'Roll Call backup', accept:{'application/json':['.json']}}]})
+    .then(function(h){ abLink(h); toast('Automatic backup is on.'); }, function(){});
+});
+$('#abRe').addEventListener('click', abReconnect);
+$('#snapList').addEventListener('click', function(e){
+  var b = e.target.closest('[data-snap]'); if (!b) return;
+  var all = {}; try { all = JSON.parse(localStorage.getItem(LS + '-snaps') || '{}'); } catch(x){}
+  var d = null; try { d = JSON.parse(all[b.dataset.snap]); } catch(x){}
+  if (!d || !confirm('Restore the copy of ' + dmy(b.dataset.snap) + '? All data now in this page will be replaced by it.')) return;
+  S = {members:d.members, teams:d.teams || [], types:d.types || [], entries:d.entries || [], notes:d.notes || {}, relief:d.relief || {}, ecOn:d.ecOn || {}, settings:d.settings || {}};
+  fix(); save(); render(); toast('Restored the copy of ' + dmy(b.dataset.snap) + '.');
+});
+function abInit(){
+  if (!abSupported()) return;
+  idb('readonly', function(st){ return st.get('h'); }).then(function(h){
+    if (!h || typeof h.queryPermission !== 'function') return;
+    AB.handle = h; AB.name = h.name || 'backup';
+    return h.queryPermission({mode:'readwrite'}).then(function(p){ AB.ok = p === 'granted'; if (AB.ok) abWrite(); renderTop(); renderBackup(); });
+  }).catch(function(){});
+}
+$('#bOpen').addEventListener('click', function(){ $('#bFile').value = ''; $('#bFile').click(); });
+$('#bFile').addEventListener('change', function(e){
+  var f = e.target.files[0]; if (!f) return;
+  var rd = new FileReader(); rd.onload = function(){
+    var d = null; try { d = JSON.parse(rd.result); } catch(x){}
+    if (!d || d.app !== 'sdrf-rollcall' || !Array.isArray(d.members)){ toast('This is not a Roll Call backup file.'); return; }
+    if (!confirm('This backup has ' + d.members.length + ' members and ' + (d.entries || []).length + ' entries. It will replace all data now in this page. Continue?')) return;
+    S = {members:d.members, teams:d.teams || [], types:d.types || [], entries:d.entries || [], notes:d.notes || {}, relief:d.relief || {}, ecOn:d.ecOn || {}, settings:d.settings || {}};
+    fix(); save(); render(); toast('Backup opened.');
+  }; rd.readAsText(f);
+});
+$('#bClear').addEventListener('click', function(){
+  if (!confirm('Delete all leave / duty entries? (Members and teams stay.) Did you press Save backup first?')) return;
+  S.entries = []; S.notes = {}; save(); render(); toast('All entries deleted.');
+});
+
+/* ---------- start ---------- */
+function boot(){
+load();
+$('#fFrom').value = today(); $('#fTo').value = today();
+$('#sTime').value = S.settings.time;
+try { var k = localStorage.getItem(LS + '-kind'); if (k === 'rollcall' || k === 'parade') $('#sKind').value = k; } catch(e){}
+$('#sDate').value = defDate($('#sKind').value);
+var saved = null; try { saved = localStorage.getItem(LS + '-tab'); } catch(e){}
+setTab(TABS.indexOf(saved) >= 0 ? saved : 'entry');
+abInit(); snapshot();
+if (SITE){ $('#taSyncBox').hidden = false; SITE.save(S, typeOf, true); }
+}
+if (SITE) SITE.ready.then(boot, function(){ document.querySelector('.app').insertAdjacentHTML('beforeend', '<div class="warnbar">Could not reach the site. Check the internet and reload.</div>'); });
+else boot();
+})();
+
+</script>
+</body>
+</html>

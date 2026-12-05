@@ -48,6 +48,7 @@ async function ensureSchema(db) {
       coll TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT,
       PRIMARY KEY (coll, id))`),
   ]);
+  try { await db.prepare("ALTER TABLE users ADD COLUMN rollcall INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
   schemaReady = true;
 }
 
@@ -82,12 +83,12 @@ const sessionCookie = (token, maxAge) => `sid=${token}; HttpOnly; Secure; SameSi
 async function currentUser(req, db) {
   const token = getCookie(req, "sid");
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const row = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, s.expires
+  const row = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, s.expires
       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`).bind(token).first();
   if (!row || !row.active || row.expires < Date.now()) return null;
   return row;
 }
-const publicUser = u => ({ id: u.id, username: u.username, display_name: u.display_name, district: u.district, role: u.role });
+const publicUser = u => ({ id: u.id, username: u.username, display_name: u.display_name, district: u.district, role: u.role, rollcall: u.role === "admin" || !!u.rollcall });
 
 async function readJson(req) {
   const ct = req.headers.get("content-type") || "";
@@ -227,6 +228,7 @@ async function handleApi(req, env, url) {
   }
 
   /* --- చందాదారుల చిరునామాలు --- */
+  if (path.startsWith("/api/subscribers") && !isAdmin && !me.district) return err("అనుమతి లేదు", 403);   // Roll Call-only users
   if (path === "/api/subscribers" && method === "GET") {
     let sql = "SELECT * FROM subscribers", args = [];
     const where = [];
@@ -268,10 +270,51 @@ async function handleApi(req, env, url) {
   }
 
   /* --- admin మాత్రమే --- */
+  /* ---- Roll Call: Admin + users given "Roll Call access". TA register itself stays Admin only. ---- */
+  if (path === "/api/rc" || path.startsWith("/api/rc/")) {
+    if (!isAdmin && !me.rollcall) return err("Roll Call అనుమతి లేదు", 403);
+    if (path === "/api/rc" && method === "GET") {
+      const r = await db.prepare("SELECT coll, id, data FROM ta_docs WHERE (coll = 'rollcall' AND id = 'state') OR (coll = 'store' AND id = 'members') OR (coll = 'entries' AND id LIKE 'rc!_%' ESCAPE '!')").all();
+      const out = { state: null, members: [], ta: {} };
+      for (const x of r.results || []) {
+        const d = JSON.parse(x.data);
+        if (x.coll === "rollcall") out.state = d;
+        else if (x.coll === "store") out.members = (Array.isArray(d.list) ? d.list : []).map(m => ({ gno: m.gno, rank: m.rank || "", name: m.name || "" }));
+        else out.ta[x.id] = d;
+      }
+      return json(out);
+    }
+    if (path === "/api/rc/state" && method === "PUT") {
+      const ct = req.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) return err("bad content type");
+      const text = await req.text();
+      if (text.length > 900000) return err("Data చాలా పెద్దది", 413);
+      let obj; try { obj = JSON.parse(text); } catch (e) { return err("JSON సరిగా లేదు"); }
+      if (!obj || typeof obj !== "object" || !Array.isArray(obj.members)) return err("JSON సరిగా లేదు");
+      await db.prepare("INSERT INTO ta_docs (coll, id, data, updated_at) VALUES ('rollcall', 'state', ?, ?) ON CONFLICT(coll, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(JSON.stringify(obj), now()).run();
+      return json({ ok: true });
+    }
+    const rm = path.match(/^\/api\/rc\/ta\/(rc_[A-Za-z0-9_-]{1,56})$/);
+    if (rm && method === "PUT") {
+      const b = await readJson(req);
+      const ISO = /^\d{4}-\d{2}-\d{2}$/;
+      if (!b || !/^[A-Z0-9]{1,5}$/.test(b.type || "") || !ISO.test(b.from || "") || !ISO.test(b.to || "") || !Array.isArray(b.gnos) || b.gnos.length > 300) return err("Entry సరిగా లేదు");
+      const doc = { type: b.type, from: b.from, to: b.to, place: cleanStr(b.place).slice(0, 120), nature: cleanStr(b.nature).slice(0, 120),
+        gnos: b.gnos.map(g => String(g).replace(/[^0-9A-Za-z]/g, "").slice(0, 12)).filter(Boolean), createdAt: Number(b.createdAt) || 0, source: "rollcall" };
+      await db.prepare("INSERT INTO ta_docs (coll, id, data, updated_at) VALUES ('entries', ?, ?, ?) ON CONFLICT(coll, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(rm[1], JSON.stringify(doc), now()).run();
+      return json({ ok: true });
+    }
+    if (rm && method === "DELETE") {
+      await db.prepare("DELETE FROM ta_docs WHERE coll = 'entries' AND id = ?").bind(rm[1]).run();
+      return json({ ok: true });
+    }
+    return err("దొరకలేదు", 404);
+  }
+
   if (!isAdmin) return err("అనుమతి లేదు", 403);
 
   if (path === "/api/users" && method === "GET") {
-    const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.created_at,
+    const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.created_at,
         (SELECT COUNT(*) FROM subscribers s WHERE s.district = u.district) AS entries
         FROM users u ORDER BY u.role, u.district, u.username`).all();
     return json({ items: r.results || [] });
@@ -280,13 +323,14 @@ async function handleApi(req, env, url) {
     const b = await readJson(req);
     const username = cleanStr(b.username).toLowerCase(), password = String(b.password || ""), district = cleanStr(b.district), display = cleanStr(b.display_name);
     if (!USERNAME_RE.test(username)) return err("User ID: 3-30 అక్షరాలు (a-z, 0-9, _ . -), ఖాళీ లేకుండా");
-    if (!district) return err("జిల్లా పేరు తప్పనిసరి");
+    const rc = b.rollcall ? 1 : 0;
+    if (!district && !rc) return err("జిల్లా పేరు తప్పనిసరి (లేదా Roll Call access ఇవ్వండి)");
     if (password.length < 6) return err("Password కనీసం 6 అక్షరాలు");
     const ex = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
     if (ex) return err("ఈ User ID ఇప్పటికే ఉంది");
     const salt = randToken(16);
-    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at) VALUES (?, ?, ?, 'user', ?, ?, 1, ?)")
-      .bind(username, display || district, district, await hashPassword(password, salt), salt, now()).run();
+    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at, rollcall) VALUES (?, ?, ?, 'user', ?, ?, 1, ?, ?)")
+      .bind(username, display || district || username, district, await hashPassword(password, salt), salt, now(), rc).run();
     return json({ ok: true });
   }
   m = path.match(/^\/api\/users\/(\d+)$/);
@@ -303,6 +347,9 @@ async function handleApi(req, env, url) {
           db.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(String(b.password), salt), salt, id),
           db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
         ]);
+      }
+      if (b.rollcall !== undefined && u.role !== "admin") {
+        await db.prepare("UPDATE users SET rollcall = ? WHERE id = ?").bind(b.rollcall ? 1 : 0, id).run();
       }
       if (b.active !== undefined && u.role !== "admin") {
         await db.prepare("UPDATE users SET active = ? WHERE id = ?").bind(b.active ? 1 : 0, id).run();
@@ -356,7 +403,7 @@ async function handleApi(req, env, url) {
     const r = await db.prepare("SELECT coll, id, data FROM ta_docs").all();
     return json({ docs: (r.results || []).map(x => ({ coll: x.coll, id: x.id, data: JSON.parse(x.data) })) });
   }
-  const tm = path.match(/^\/api\/ta\/doc\/(store|entries|overrides|programme)\/([A-Za-z0-9_-]{1,60})$/);
+  const tm = path.match(/^\/api\/ta\/doc\/(store|entries|overrides|programme|rollcall)\/([A-Za-z0-9_-]{1,60})$/);
   if (tm && method === "PUT") {
     const ct = req.headers.get("content-type") || "";
     if (!ct.includes("application/json")) return err("bad content type");

@@ -664,11 +664,6 @@ function reportState(e, k, list, M, lastM){
   if (noKeys.some(function(x){ return +x < M; }) || !noKeys.length) return {code:'OSL', e:e, ask:true, was:noKeys.length > 0};
   return {code:'OSL', e:e};
 }
-/* Roll Call (evening): no one is shown in OSL - a member not reported stays in the leave row; OSL starts from the next Parade */
-function rcView(rs, t, M){
-  if (!rs || M % 2 === 0 || rs.code !== 'OSL') return rs;
-  return Object.assign({}, rs, {code:t.after === 'oslFrom' ? 'OSLFROM' : t.code, of:t.code, rcHold:true});
-}
 /* where is member m at moment M */
 function statusOn(m, M){
   var k = normG(m.gno), list = S.entries.filter(function(e){ return e.gnos.indexOf(k) >= 0; })
@@ -678,13 +673,13 @@ function statusOn(m, M){
     if (M < sp.startM) continue;
     if (sp.endAN === null) return {code:t.kind === 'osl' ? 'OSL' : t.code, e:e, manual:t.kind === 'osl'};
     if (t.after === 'oslFrom'){
-      if (M < sp.endAN) return {code:t.code, e:e};
-      if (M <= sp.endAN + 1) return {code:'OSLFROM', of:t.code, e:e};   // that evening and the next morning
-      var rs = rcView(reportState(e, k, list, M, sp.endAN + 1), t, M); if (rs) return rs; continue;
+      if (M <= sp.endAN) return {code:t.code, e:e};                      // CL till the last day's evening roll call
+      if (M === sp.endAN + 1) return {code:'OSLFROM', of:t.code, e:e};   // "OSL from CL" only in the next morning's Parade
+      var rs = reportState(e, k, list, M, sp.endAN + 1); if (rs) return rs; continue;   // CL: asked at the next evening's Roll Call
     }
-    // ask-type: still on leave next morning (reports that evening), question from the evening roll call
-    if (M <= sp.endAN || (t.after === 'ask' && M === sp.endAN + 1)) return {code:t.kind === 'osl' ? 'OSL' : t.code, e:e, manual:t.kind === 'osl'};
-    if (t.after === 'ask'){ var rs2 = rcView(reportState(e, k, list, M, sp.endAN + 1), t, M); if (rs2) return rs2; continue; }
+    // EL / ML / PL …: report the same evening → asked at the next morning's Parade; not reported = OSL from that Parade
+    if (M <= sp.endAN) return {code:t.kind === 'osl' ? 'OSL' : t.code, e:e, manual:t.kind === 'osl'};
+    if (t.after === 'ask'){ var rs2 = reportState(e, k, list, M, sp.endAN); if (rs2) return rs2; continue; }
   }
   return {code:'PARADE'};
 }
@@ -727,7 +722,7 @@ function buildStatement(M, D){
     var key = st.code === 'OSLFROM' ? 'OSLFROM:' + st.of : st.code;
     if (!groups[key]) groups[key] = [];
     groups[key].push({m:m, st:st});
-    if (st.ask && M % 2 === 1) asks.push({m:m, e:st.e});
+    if (st.ask) asks.push({m:m, e:st.e});
   });
   return {groups:groups, asks:asks};
 }
@@ -791,7 +786,7 @@ function rowLines(row, items){
   function detail(x){
     if (x.st.relief) return {d:'', r:''};
     var e = x.st.e, osl = row.key === 'OSL' && !x.st.manual;
-    if (osl){ var tt2 = typeOf(e.type); return {d:'(from ' + tt2.code + (e.to ? ' upto ' + dmy(e.to) : '') + (x.st.ask && !x.st.was ? ', reporting not confirmed' : '') + ')', r:''}; }
+    if (osl) return {d:'(from ' + (e.to ? dmy(e.to) + 'AN' : typeOf(e.type).code) + (x.st.ask && !x.st.was ? ', reporting not confirmed' : '') + ')', r:''};
     var mode = row.oslFrom ? 'full' : t.dates;
     return {d:mode === 'none' ? '' : periodText(e, mode), r:extraText(e)};
   }
@@ -1063,7 +1058,7 @@ function statementModel(){
   var D = curDate(), kind = curKind(), M = momentOf(D, kind), time = $('#sTime').value.trim() || S.settings.time;
   var st = buildStatement(M, D), g = st.groups, showEmpty = !!S.settings.empty[kind], notes = notesFor(D);
   var cats = rowsDef().map(function(r){ var items = g[r.key] || []; return {r:r, items:items, lines:items.length ? rowLines(r, items) : (r.oslFrom && showEmpty ? rowLines(r, []) : [])}; })
-    .filter(function(c){ if (kind === 'rollcall' && c.r.key === 'STR' && !c.items.length) return false; return showEmpty || c.items.length; });
+    .filter(function(c){ if (kind === 'rollcall' && ((c.r.key === 'STR' && !c.items.length) || (c.r.oslFrom && !c.items.length))) return false; return showEmpty || c.items.length; });
   var total = 0; Object.keys(g).forEach(function(k){ total += g[k].length; });
   return {D:D, kind:kind, M:M, time:time, title:titleText(D, kind, time), g:g, asks:st.asks,
     group:strengthBlock(S.members, false), parade:strengthBlock(g.PARADE.map(function(x){ return x.m; }), true, notes), cats:cats, total:total};
@@ -1080,7 +1075,7 @@ function renderStatement(){
   var genOk = UI.genKey === dd + '|' + kind;
   $('#sOut').hidden = !genOk; $('#sPlace').hidden = genOk;
   $('#sGen').textContent = genOk ? '↻ Generate again' : '▶ Generate Statement';
-  $('#sGenHint').textContent = genOk ? '✓ Statement ready on the right. Download Excel or Print below it.' : (kind === 'parade' ? 'Asks: Employed Coy → Standtoo platoon.' : 'Asks: who has reported after leave / OSL.');
+  $('#sGenHint').textContent = genOk ? '✓ Statement ready on the right. Download Excel or Print below it.' : (kind === 'parade' ? 'Asks: Employed Coy → Standtoo platoon → reported after EL / ML / PL …' : 'Asks: reported after CL / OSL?');
   var md = statementModel(), box = $('#askBox');
   if (md.asks.length){
     box.innerHTML = '<h3>⚠ Reported or not? (' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ')</h3><div class="hint">' + esc(dmy(md.D) + ' ' + (md.kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement')) + '. Yes = back in the team. No = shown in OSL (asked again in the next statement).</div>' +
@@ -1252,7 +1247,7 @@ $('#sPrint').addEventListener('click', function(){ window.print(); });
 /* everyone to ask in this statement, even if answered before for it */
 function askListAt(M){
   IGNORE_M = M; var out = [];
-  try { S.members.forEach(function(m){ var st = statusOn(m, M); if (st.ask && M % 2 === 1) out.push({m:m, e:st.e, st:st}); }); } finally { IGNORE_M = null; }
+  try { S.members.forEach(function(m){ var st = statusOn(m, M); if (st.ask) out.push({m:m, e:st.e, st:st}); }); } finally { IGNORE_M = null; }
   out.forEach(function(x){ var k = normG(x.m.gno); x.ans = (x.e.reported || {})[k] === M ? 'yes' : ((((x.e.noReport || {})[k] || {})[M]) ? 'no' : ''); });
   return out;
 }
@@ -1263,7 +1258,12 @@ var G = null;
 function gOpen(){ var d = $('#genDlg'); if (typeof d.showModal === 'function'){ try { d.showModal(); return; } catch(e){} } d.setAttribute('open', ''); }
 function gClose(){ var d = $('#genDlg'); if (d.open && d.close) d.close(); d.removeAttribute('open'); G = null; }
 function gBtn(id, label, cls){ return '<button class="btn gbig ' + (cls || '') + '" type="button" data-g="' + id + '">' + label + '</button>'; }
-function gSteps(){ return G.kind === 'parade' ? ['ec','relief','ready'] : ['osl','ready']; }
+function gSteps(){
+  if (G.hasAsk == null) G.hasAsk = askListAt(momentOf(G.D, G.kind)).length > 0;
+  var st = G.kind === 'parade' ? ['ec','relief'] : [];
+  if (G.hasAsk) st.push('osl');
+  st.push('ready'); return st;
+}
 function gRender(){
   var D = G.D, DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], steps = gSteps(), idx = steps.indexOf(G.step);
   $('#gWhen').textContent = dmy(D) + ' · ' + DW[new Date(dayNum(D) * 864e5).getUTCDay()] + ' · ' + (G.kind === 'parade' ? 'Parade Statement' : 'Roll Call Statement');
@@ -1289,11 +1289,11 @@ function gRender(){
       $('#gBody').innerHTML = '<div class="gq">No one to ask</div><div class="gsub">No member is coming back from leave / OSL in this roll call.</div>';
       $('#gBtns').innerHTML = gBtn('next', 'Next ›');
     } else if (!G.pickNo){
-      $('#gBody').innerHTML = '<div class="gq">Have they reported?</div><div class="gsub">Leave / OSL over for these ' + asks.length + ' member' + (asks.length > 1 ? 's' : '') + '. Not reported = OSL from the next Parade Statement.</div>' +
+      $('#gBody').innerHTML = '<div class="gq">Have they reported?</div><div class="gsub">Leave / OSL over for these ' + asks.length + ' member' + (asks.length > 1 ? 's' : '') + '. Not reported = OSL from this statement.</div>' +
         '<div class="gcard">' + asks.map(function(x){ return '<div><b>' + esc(x.m.rank + '-' + x.m.gno) + '</b> ' + esc(x.m.name) + ' · ' + esc(typeOf(x.e.type).label + ' ' + periodText(x.e, 'full')) + (x.st.was ? ' · <b>in OSL</b>' : '') + (x.ans === 'yes' ? ' · <span style="color:var(--green)">✓ reported</span>' : (x.ans === 'no' ? ' · <span style="color:var(--red)">✗ not reported</span>' : '')) + '</div>'; }).join('') + '</div>';
       $('#gBtns').innerHTML = gBtn('no', 'No, some did not', 'danger') + gBtn('allyes', '✓ All reported', 'green');
     } else {
-      $('#gBody').innerHTML = '<div class="gq">Who did not report?</div><div class="gsub">Tick them. They go to OSL from the next Parade Statement. The rest are taken as reported.</div>' +
+      $('#gBody').innerHTML = '<div class="gq">Who did not report?</div><div class="gsub">Tick them. They go to OSL from this statement. The rest are taken as reported.</div>' +
         '<div class="gcard" style="display:flex;flex-direction:column;gap:8px">' + asks.map(function(x){ var v = x.e.id + '|' + normG(x.m.gno); return '<label class="check"><input type="checkbox" data-nr="' + esc(v) + '"' + (x.ans === 'no' ? ' checked' : '') + '> <b>' + esc(x.m.rank + '-' + x.m.gno) + '</b> ' + esc(x.m.name) + ' <span class="hint">' + esc(typeOf(x.e.type).code) + '</span></label>'; }).join('') + '</div>';
       $('#gBtns').innerHTML = gBtn('noback', '‹ Back', 'ghost') + gBtn('nocont', 'OK ›');
     }
@@ -1302,7 +1302,8 @@ function gRender(){
     if (G.kind === 'parade'){
       sum.push(esc(S.settings.ecTeam) + ': <b>' + (ecOnParade(D) ? 'On Parade (last line)' : 'Separate row') + '</b>');
       var rt = reliefFor(D).team; sum.push('Standtoo platoon: <b>' + esc(rt || 'None') + '</b>');
-    } else sum.push(G.oslNote || 'OSL report done.');
+    }
+    if (G.hasAsk) sum.push(G.oslNote || ''); else if (G.kind === 'rollcall') sum.push('No one to ask about reporting.');
     $('#gBody').innerHTML = '<div class="gready"><div class="big">✅</div><div class="gq">All set</div><div class="gsub">' + sum.join('<br>') + '</div></div>';
     $('#gBtns').innerHTML = back + gBtn('make', '▶ Generate Statement', 'green');
   }
@@ -1337,7 +1338,7 @@ $('#genDlg').addEventListener('click', function(e){
       else { en.reported[k] = M; if (en.noReport[k]) delete en.noReport[k][M]; }
     });
     var n = Object.keys(notRep).length; save();
-    G.oslNote = n ? '<b>' + n + '</b> not reported → OSL from the next Parade Statement. Others reported.' : 'All reported.';
+    G.oslNote = n ? '<b>' + n + '</b> not reported → OSL. Others reported.' : 'All reported.';
     G.pickNo = false; go(i + 1);
   }
   else if (act === 'no') G.pickNo = true;

@@ -76,6 +76,11 @@
     data: null,
     taMembers: function () { return taMem; },
     me: null,
+    unlock: function (pw) {
+      return fetch('/api/rc/unlock', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: pw }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status)); if (api.me) api.me.settingsUnlocked = true; return true; }); });
+    },
+    lock: function () { return req('POST', '/api/rc/lock', {}).then(function () { if (api.me) api.me.settingsUnlocked = false; }); },
     refreshTa: function () { return fetchAll().then(function () { return api.taMembers(); }); },
     save: function (S, typeOf, now) {
       var snap = JSON.parse(JSON.stringify(S));

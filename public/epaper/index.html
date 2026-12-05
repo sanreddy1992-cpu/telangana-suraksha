@@ -34,6 +34,8 @@
   .infobar{background:linear-gradient(90deg,var(--navy-dark),var(--navy));color:#fff;border-bottom:3px solid var(--red)}
   .infobar-inner{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:12px;font-size:16px}
   .infobar .today{font-weight:bold;white-space:nowrap;display:flex;align-items:center;gap:8px}
+  .infobar .lo{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 14px;font:inherit;font-size:14px;font-weight:bold;cursor:pointer;transition:transform .12s,background .15s,color .15s}
+  .infobar .lo:hover{background:#fff;color:var(--navy);transform:translateY(-2px)}
   .infobar .site{font-weight:bold;letter-spacing:.4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
   .dot{width:8px;height:8px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 3px rgba(255,77,94,.25)}
 
@@ -180,6 +182,7 @@
       <span class="today"><span class="dot"></span><span id="edDate"></span></span>
       <span class="spacer"></span>
       <span class="site" id="siteName"></span>
+      <button class="lo" id="epLogout" type="button" hidden>Logout</button>
     </div>
   </div>
 </header>
@@ -945,6 +948,12 @@ if (MONTHLY){
   buildDates();
   openEdition(i, wantDate && EDS[i] === wantDate ? wantPage : 0);
 })();
+
+// logged in? show Logout at the top
+fetch("/api/me", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || !d.user) return; const b = $("epLogout"); b.hidden = false;
+  b.onclick = () => fetch("/api/logout", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).finally(() => location.href = "/");
+}).catch(() => {});
 </script>
 </body>
 </html>

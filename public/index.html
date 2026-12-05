@@ -34,6 +34,22 @@
   .login .tabs{width:100%}
   .login .tab{flex:1}
   .login form{display:flex;flex-direction:column;gap:14px}
+  .home{grid-template-columns:1fr}
+  .topacts{display:flex;align-items:center;gap:8px}
+  .topacts #topWho{font-weight:bold;opacity:.95;margin-right:2px}
+  .lmodal{position:fixed;inset:0;background:rgba(10,14,30,.55);display:flex;align-items:flex-start;justify-content:center;padding:70px 14px 20px;z-index:50;backdrop-filter:blur(3px)}
+  .lmodal[hidden]{display:none}
+  .lbox{width:min(420px,100%);position:relative;animation:pop .16s ease-out}
+  @keyframes pop{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+  .lx{position:absolute;top:10px;right:10px;border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--muted);width:34px;height:34px;border-radius:50%}
+  .lx:hover{background:var(--bg)}
+  .lpick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .lpick button{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:18px 10px;cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s}
+  .lpick button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(15,30,70,.18);border-color:var(--navy)}
+  .lpick span{font-size:30px}.lpick b{font-size:18px}.lpick small{color:var(--muted);font-size:13px;text-align:center}
+  .lrole{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:18px}
+  .linkbtn{border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:14px}
+  @media (max-width:600px){ .hidem{display:none} }
   @media (max-width:860px){ .home{grid-template-columns:1fr} .ep{min-height:auto} .ep h1{font-size:32px} }
 </style>
 </head>
@@ -46,7 +62,10 @@
 
 <header class="mast">
   <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a></div>
-  <div class="infobar"><div class="infobar-inner"><span id="today"></span><span class="spacer"></span><span id="site"></span></div></div>
+  <div class="infobar"><div class="infobar-inner"><span id="today"></span><span class="spacer"></span><span id="site" class="hidem"></span>
+    <span class="topacts" id="topOut"><button class="btn sm light" type="button" id="openLogin">🔐 Login</button></span>
+    <span class="topacts" id="topIn" style="display:none"><span id="topWho" class="hidem"></span><a class="btn sm light" id="topDash" href="#">Dashboard</a><button class="btn sm light" type="button" onclick="logout()">Logout</button></span>
+  </div></div>
 </header>
 
 <div class="wrap">
@@ -64,21 +83,6 @@
     <a class="mp" href="/masapatrika/"><span class="bk">📘</span><span><b>మాసపత్రిక</b><small>సురక్ష నెలవారీ పత్రిక చదవండి</small></span><span class="arr">చదవండి ›</span></a>
     </div>
 
-    <div class="card login" id="loginCard">
-      <h2><svg class="ic"><use href="#i-lock"/></svg>Login</h2>
-      <div class="tabs" role="tablist">
-        <button class="tab on" data-role="user" type="button">District User</button>
-        <button class="tab" data-role="admin" type="button">Admin</button>
-      </div>
-      <form id="loginForm" autocomplete="on">
-        <label class="f"><span>User ID</span><input class="in" id="lu" autocomplete="username" autocapitalize="none" required></label>
-        <label class="f"><span>Password</span><input class="in" id="lp" type="password" autocomplete="current-password" required></label>
-        <div class="msg" id="lmsg"></div>
-        <button class="btn navy" type="submit" id="lbtn">Login</button>
-        <div class="muted small" id="lhelp">For a User ID and password, contact the admin.</div>
-      </form>
-    </div>
-
     <div class="card login" id="setupCard" style="display:none">
       <h2><svg class="ic"><use href="#i-lock"/></svg>First time: create the Admin</h2>
       <p class="muted small">This site has no admin yet. Set your Admin User ID and password. This appears only once.</p>
@@ -91,11 +95,25 @@
       </form>
     </div>
 
-    <div class="card login" id="inCard" style="display:none">
-      <h2>You are logged in</h2>
-      <p id="inWho" class="muted"></p>
-      <div class="row"><a class="btn navy" id="inGo" href="#">Go to Dashboard</a><button class="btn" onclick="logout()">Logout</button></div>
+  </div>
+</div>
+<div class="lmodal" id="lModal" hidden>
+  <div class="lbox card login" role="dialog" aria-modal="true" aria-labelledby="lTitle">
+    <button class="lx" type="button" id="lClose" aria-label="Close">✕</button>
+    <h2 id="lTitle"><svg class="ic"><use href="#i-lock"/></svg>Login</h2>
+    <div id="lPick">
+      <p class="muted small" style="margin:0 0 12px">Who are you?</p>
+      <div class="lpick"><button type="button" data-role="admin"><span>🛡</span><b>Admin</b><small>Site admin</small></button>
+        <button type="button" data-role="user"><span>👤</span><b>User</b><small>District / Statement user</small></button></div>
     </div>
+    <form id="loginForm" autocomplete="on" style="display:none">
+      <div class="lrole"><span id="lRoleName">User</span><button type="button" class="linkbtn" id="lBack">Change</button></div>
+      <label class="f"><span>User ID</span><input class="in" id="lu" autocomplete="username" autocapitalize="none" required></label>
+      <label class="f"><span>Password</span><input class="in" id="lp" type="password" autocomplete="current-password" required></label>
+      <div class="msg" id="lmsg"></div>
+      <button class="btn navy" type="submit" id="lbtn">Login</button>
+      <div class="muted small" id="lhelp">For a User ID and password, contact the admin.</div>
+    </form>
   </div>
 </div>
 <footer>© Telangana Suraksha - Telugu police daily</footer>
@@ -109,11 +127,20 @@ $("today").textContent = DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.
 $("site").textContent = location.hostname.replace(/^www\./, "");
 
 let role = "user";
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
-  role = t.dataset.role;
+function openLogin(){ $("lModal").hidden = false; $("lPick").style.display = ""; $("loginForm").style.display = "none"; }
+function closeLogin(){ $("lModal").hidden = true; }
+$("openLogin").onclick = openLogin;
+$("lClose").onclick = closeLogin;
+$("lModal").onclick = e => { if (e.target === $("lModal")) closeLogin(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLogin(); });
+document.querySelectorAll(".lpick [data-role]").forEach(b => b.onclick = () => {
+  role = b.dataset.role;
+  $("lRoleName").textContent = role === "admin" ? "🛡 Admin login" : "👤 User login";
   $("lhelp").style.display = role === "user" ? "" : "none";
+  $("lPick").style.display = "none"; $("loginForm").style.display = "flex"; $("lmsg").className = "msg";
+  setTimeout(() => $("lu").focus(), 30);
 });
+$("lBack").onclick = openLogin;
 const nextUrl = new URLSearchParams(location.search).get("next");
 const dash = u => u.role === "admin" ? (nextUrl === "/ta/" || nextUrl === "/rollcall/" ? nextUrl : "/admin.html")
   : (u.rollcall && (nextUrl === "/rollcall/" || !u.district) ? "/rollcall/" : "/district.html");
@@ -139,13 +166,14 @@ $("setupForm").onsubmit = async e => {
 (async () => {
   try {
     const me = await api("/api/me", { noRedirect: true });
-    $("loginCard").style.display = "none"; $("inCard").style.display = "";
-    $("inWho").textContent = me.user.role === "admin" ? "Admin: " + me.user.username : (me.user.district ? me.user.district + ": " : "User: ") + me.user.username;
-    $("inGo").href = dash(me.user); return;
+    $("topOut").style.display = "none"; $("topIn").style.display = "flex";
+    $("topWho").textContent = me.user.role === "admin" ? "Admin · " + me.user.username : (me.user.district ? me.user.district + " · " : "User · ") + me.user.username;
+    $("topDash").href = dash(me.user); return;
   } catch (e) {}
   try {
     const s = await api("/api/setup-status", { noRedirect: true });
-    if (s.needsSetup){ $("loginCard").style.display = "none"; $("setupCard").style.display = ""; }
+    if (s.needsSetup){ $("setupCard").style.display = ""; $("topOut").style.display = "none"; }
+    else if (nextUrl) openLogin();   // came from a page that needs login
   } catch (e) {}
 })();
 </script>

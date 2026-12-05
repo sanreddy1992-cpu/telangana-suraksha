@@ -67,17 +67,17 @@
 
 <div class="wrap">
   <div class="tabs">
-    <button class="tab on" data-tab="subs">Addresses</button>
-    <button class="tab" data-tab="users">Users</button>
-    <button class="tab" data-tab="epaper">📰 E-Paper</button>
-    <button class="tab" data-tab="monthly">📘 Monthly</button>
-    <button class="tab" data-tab="settings">Settings</button>
-    <a class="tab" href="/ta/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">📋 TA Register</a>
+    <button class="tab on" data-tab="epaper">📰 E-Paper</button>
+    <button class="tab" data-tab="monthly">📘 Monthly Magazine</button>
     <a class="tab" href="/rollcall/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">🗒 Statement</a>
+    <a class="tab" href="/ta/" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">📋 TA Register</a>
+    <button class="tab" data-tab="subs">🏠 Addresses</button>
+    <button class="tab" data-tab="users">👥 Users</button>
+    <button class="tab" data-tab="settings">⚙ Settings</button>
   </div>
 
   <!-- చిరునామాలు -->
-  <section id="t-subs">
+  <section id="t-subs" style="display:none">
     <div class="stats">
       <div class="stat"><b id="sCount">0</b><span>Total subscribers</span></div>
       <div class="stat"><b id="sDist">0</b><span>Districts</span></div>
@@ -125,7 +125,7 @@
   </section>
 
   <!-- e-paper (దినపత్రిక) -->
-  <section id="t-epaper" style="display:none"></section>
+  <section id="t-epaper"></section>
   <!-- మాసపత్రిక -->
   <section id="t-monthly" style="display:none"></section>
   <div id="ghCardWrap" style="display:none">
@@ -594,6 +594,9 @@ $("pBtn").onclick = async () => {
   await loadSubs();
   setGH(await api("/api/settings"));
 })().catch(e => { if (e.message !== "Please log in") alert(e.message); });
+
+// E-Paper opens first
+(() => { const t = document.querySelector('.tab[data-tab="epaper"]'); if (t) t.click(); })();
 </script>
 </body>
 </html>

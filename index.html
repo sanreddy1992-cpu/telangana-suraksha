@@ -1012,6 +1012,7 @@ function timelineHtml(t, from, to){
   return '<table class="tl"><tr><th>Statement</th><th>Row</th></tr>' + out.map(function(x){ return '<tr' + (x.on ? ' class="on"' : '') + '><td>' + esc(x.when) + '</td><td>' + esc(x.nm) + '</td></tr>'; }).join('') + '</table>';
 }
 function renderForm(){
+  afterRollCallDate();     // after the evening Roll Call a new CL starts tomorrow
   var p = formPlan(), t = p.t;
   $('#lblFrom').textContent = t.kind === 'duty' ? 'From' : (t.code + ' from (first day)');
   $('#lblTo').textContent = t.kind === 'duty' ? 'To (empty = until changed)' : (t.code + ' to (last day)');
@@ -1060,7 +1061,10 @@ function autoHalf(from){ return from === today() && nowMinutes() < rcMinutes() ?
 function afterRollCallDate(){   // after the evening roll call a new CL starts tomorrow
   if (UI.editId) return;
   var t = typeOf(UI.type);
-  if (t.start === 'prevAN' && nowMinutes() >= rcMinutes() && $('#fFrom').value === today()) $('#fFrom').value = addDays(today(), 1);
+  if (t.start === 'prevAN' && nowMinutes() >= rcMinutes() && $('#fFrom').value === today() && !(UI.halfManual && UI.half === 'FN')){
+    $('#fFrom').value = addDays(today(), 1);
+    if ($('#fTo').value && $('#fTo').value < $('#fFrom').value) $('#fTo').value = $('#fFrom').value;
+  }
 }
 $('#halfSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-h]'); if (!b) return; UI.half = b.dataset.h; UI.halfManual = true; renderForm(); });
 $('#scopeSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-sc]'); if (!b) return; UI.scope = b.dataset.sc; renderForm(); });

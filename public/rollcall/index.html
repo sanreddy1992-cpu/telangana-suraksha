@@ -189,6 +189,16 @@ html[data-full] .card,html[data-full] .subtabs{backdrop-filter:blur(10px);-webki
 html[data-theme="dark"] .tabs button[aria-selected=true],html[data-theme="dark"] .chip[aria-pressed=true],html[data-theme="dark"] .setnav button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .lockcard{text-align:center;padding:36px 20px}
 .lockic{font-size:44px}
+.wwgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#tab-entry .two{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}
+@media(max-width:1250px){.wwgrid{grid-template-columns:1fr}}
+@media(max-width:900px){#tab-entry .two{grid-template-columns:1fr}}
+.dwrap{display:flex;gap:6px;align-items:stretch}
+.dwrap input{flex:1;min-width:0}
+.dclr{border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:10px;width:40px;font-size:15px;cursor:pointer;flex:0 0 auto}
+.dclr:hover{color:var(--red);border-color:var(--red)}
+.halfrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.halfrow .seg small{font-weight:600;opacity:.8}
 [hidden]{display:none!important}
 @media print{
   body{background:#fff}
@@ -241,29 +251,37 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
       <form class="card stack" id="entryForm" autocomplete="off">
         <div class="kindtabs" id="kindTabs" role="tablist"><button type="button" role="tab" data-kt="leave">🏖 Leave</button><button type="button" role="tab" data-kt="duty">🛡 Duty</button></div>
         <div><h2 id="formTitle">Add leave</h2><p class="hint">Pick the type, enter G.Nos and dates. FN / AN is set automatically.</p></div>
+        <div class="wwgrid">
         <div class="box">
-          <div class="stephead"><b>1</b>What</div>
-          <div id="typeChips"></div>
-        </div>
-        <div class="box">
-          <div class="stephead"><b>2</b>Who</div>
+          <div class="stephead"><b>1</b>Who</div>
           <label class="field"><span id="lblGnos">G.Nos — one per line, days after G.No</span><textarea id="fGnos" placeholder="e.g.&#10;2421 04      (4 days)&#10;2035 02      (2 days)&#10;2044, 2109   (use Days below)"></textarea></label>
           <div class="preview" id="fWho" hidden></div>
         </div>
         <div class="box">
-          <div class="stephead"><b>3</b>When</div>
+          <div class="stephead"><b>2</b>When</div>
           <div class="seg" id="dMode" role="radiogroup"><button type="button" data-dm="days">Days</button><button type="button" data-dm="range">From – To</button></div>
           <div class="row">
-            <label class="field"><span id="lblFrom">From</span><input type="date" id="fFrom"></label>
+            <label class="field"><span id="lblFrom">From</span><span class="dwrap"><input type="date" id="fFrom"><button type="button" class="dclr" data-clr="fFrom" title="Clear">✕</button></span></label>
             <label class="field" id="daysWrap"><span id="lblDays">Days</span><input type="number" id="fDays" min="1" max="400" inputmode="numeric" placeholder="e.g. 3"></label>
-            <label class="field" id="toWrap"><span id="lblTo">To</span><input type="date" id="fTo"></label>
+            <label class="field" id="toWrap"><span id="lblTo">To</span><span class="dwrap"><input type="date" id="fTo"><button type="button" class="dclr" data-clr="fTo" title="Clear">✕</button></span></label>
           </div>
+          <div class="halfrow" id="halfWrap" hidden><span class="hint">Leaves on</span><div class="seg" id="halfSeg" role="radiogroup"><button type="button" data-h="AN">AN <small>(day before)</small></button><button type="button" data-h="FN">FN <small>(same day)</small></button></div></div>
+          <div class="hint" id="halfNote" hidden></div>
           <label class="field" id="remarkWrap"><span>Remark / place (optional)</span><input type="text" id="fRemark" placeholder="e.g. 74th All India Police Volleyball Cluster, Hyd"></label>
-          <div class="row" id="haltWrap" hidden>
-            <label class="field"><span>Halted at</span><input type="text" id="fHalt" placeholder="e.g. Vijayawada"></label>
-            <label class="field"><span>Nature of duty</span><input type="text" id="fNature" placeholder="e.g. Bandobast / Flood rescue"></label>
+          <div class="stack" id="outWrap" hidden style="gap:10px">
+            <div><div class="hint" style="margin-bottom:4px">State (for TA only — not shown in the statement)</div><div class="seg" id="scopeSeg" role="radiogroup"><button type="button" data-sc="IS">Inter State</button><button type="button" data-sc="OS">Other State</button></div></div>
+            <label class="field"><span>Halted at (shown in the statement)</span><input type="text" id="fHalt" placeholder="e.g. Vijayawada"></label>
+            <div class="row" style="align-items:flex-end">
+              <label class="field" style="flex:0 1 220px"><span>Nature of duty</span><select id="fNatSel"><option value="trg">Training / Courses</option><option value="other">Other…</option></select></label>
+              <label class="field" id="natOtherWrap" hidden><span>Other (shown in the statement)</span><input type="text" id="fNature" placeholder="e.g. Flood rescue, Medaram Jathara"></label>
+            </div>
           </div>
           <div class="preview" id="fWhen" hidden></div>
+        </div>
+        </div>
+        <div class="box">
+          <div class="stephead"><b>3</b>What</div>
+          <div id="typeChips"></div>
         </div>
         <div class="acts"><button class="btn big" type="button" data-submit id="fSubmit" disabled>Add</button></div>
         <div class="acts" id="editActs" hidden><button class="btn ghost" type="button" id="fCancel">Cancel editing</button></div>
@@ -498,8 +516,7 @@ var DEF_TYPES = [
   {code:'ASLS',label:'ASLS',              kind:'leave', start:'prevAN', after:'ask',     dates:'full',  team:true},
   {code:'ATT', label:'Attachments',       kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
   {code:'SPT', label:'Sports',            kind:'duty',  start:'FN',     after:'auto',    dates:'none',  team:false},
-  {code:'IS',  label:'Inter State',       kind:'duty',  start:'FN',     after:'auto',    dates:'full',  team:false, ta:'OD', halt:true},
-  {code:'OS',  label:'Other State',       kind:'duty',  start:'FN',     after:'auto',    dates:'full',  team:false, ta:'OS', halt:true},
+  {code:'OUT', label:'Out Duties',        kind:'duty',  start:'FN',     after:'auto',    dates:'full',  team:false, ta:'OD', out:true},
   {code:'OSL', label:'OSL',               kind:'osl',   start:'FN',     after:'auto',    dates:'full',  team:true}
 ];
 var DEF_SET = {
@@ -586,6 +603,16 @@ function fix(){
   S.ecOn = S.ecOn || {};
   if (!S.types.some(function(t){ return t.code === 'STR'; })) S.types.unshift(clone(DEF_TYPES[1]));
   if (!S.types.some(function(t){ return t.code === 'EC'; })) S.types.unshift(clone(DEF_TYPES[0]));
+  if (!S.settings.outDuty){   // once: Inter State + Other State become one "Out Duties" row (state kept per entry, for TA)
+    var ii3 = S.types.findIndex(function(t){ return t.code === 'IS' || t.code === 'OS'; });
+    var outT = clone(DEF_TYPES.filter(function(t){ return t.code === 'OUT'; })[0]);
+    if (!S.types.some(function(t){ return t.code === 'OUT'; })){
+      if (ii3 >= 0) S.types.splice(ii3, 0, outT); else { var oi3 = S.types.findIndex(function(t){ return t.kind === 'osl'; }); if (oi3 < 0) S.types.push(outT); else S.types.splice(oi3, 0, outT); }
+    }
+    S.types = S.types.filter(function(t){ return t.code !== 'IS' && t.code !== 'OS'; });
+    S.entries.forEach(function(e){ if (e.type === 'IS' || e.type === 'OS'){ e.scope = e.type; e.type = 'OUT'; e.natOther = !!e.nature; } });
+    S.settings.outDuty = true; S.settings.isOD = true; S.settings.osAdded = true; S.settings.isAdded = true;
+  }
   if (!S.settings.isOD){   // once: Inter State = local TA rate (OD), Other State = other state rate (OS)
     S.types.forEach(function(t){ if (t.code === 'IS') t.ta = 'OD'; if (t.code === 'OS') t.ta = 'OS'; });
     S.settings.isOD = true;
@@ -653,10 +680,11 @@ function parseGnos(text){
 
 /* ---------- the rules ---------- */
 function span(e){
-  var t = typeOf(e.type), X = dayNum(e.from);
-  var startM = t.start === 'prevAN' ? (X - 1) * 2 + 1 : (t.start === 'AN' ? X * 2 + 1 : X * 2);
+  var t = typeOf(e.type), X = dayNum(e.from), st = t.start;
+  if (st === 'prevAN' && e.half === 'FN') st = 'FN';     // left in the morning: that day also counts
+  var startM = st === 'prevAN' ? (X - 1) * 2 + 1 : (st === 'AN' ? X * 2 + 1 : X * 2);
   var endAN = e.to ? dayNum(e.to) * 2 + 1 : null;
-  return {t:t, startM:startM, endAN:endAN, startDate:t.start === 'prevAN' ? addDays(e.from, -1) : e.from, ses:t.start === 'FN' ? 'FN' : 'AN'};
+  return {t:t, startM:startM, endAN:endAN, startDate:st === 'prevAN' ? addDays(e.from, -1) : e.from, ses:st === 'FN' ? 'FN' : 'AN'};
 }
 function periodText(e, mode){
   var sp = span(e);
@@ -789,8 +817,8 @@ function byTeam(items){
 }
 function extraText(e){
   var p = [];
+  if (e.natOther && e.nature) p.push(e.nature);
   if (e.halt) p.push('Halted at ' + e.halt);
-  if (e.nature) p.push('Nature of duty: ' + e.nature);
   if (e.remark) p.push(e.remark);
   return p.join(', ');
 }
@@ -906,7 +934,7 @@ $('#tabs').addEventListener('click', function(e){ var b = e.target.closest('[dat
 var NO_ENTRY = {EC:1, STR:1, BND:1};
 function entryTypes(duty){
   var l = S.types.filter(function(t){ return (t.kind === 'duty') === duty && (!NO_ENTRY[t.code] || t.code === UI.type); });
-  if (duty){ var first = {IS:0, OS:1}; l.sort(function(a, b){ var x = a.code in first ? first[a.code] : 9, y = b.code in first ? first[b.code] : 9; return x - y; }); }
+  if (duty){ var first = {OUT:0}; l.sort(function(a, b){ var x = a.code in first ? first[a.code] : 9, y = b.code in first ? first[b.code] : 9; return x - y; }); }
   return l;
 }
 function renderChips(){
@@ -983,7 +1011,19 @@ function renderForm(){
   $('#lblTo').textContent = t.kind === 'duty' ? 'To (empty = until changed)' : (t.code + ' to (last day)');
   $('#lblDays').textContent = t.kind === 'duty' ? 'Days (empty = until changed)' : 'Days';
   var duty = t.kind === 'duty', dm = duty ? 'range' : UI.dmode;
-  $('#haltWrap').hidden = !t.halt; $('#remarkWrap').hidden = !!t.halt;
+  $('#outWrap').hidden = !t.out; $('#remarkWrap').hidden = !!t.out;
+  document.querySelectorAll('#scopeSeg [data-sc]').forEach(function(b){ b.setAttribute('aria-checked', b.dataset.sc === UI.scope ? 'true' : 'false'); });
+  $('#natOtherWrap').hidden = $('#fNatSel').value !== 'other';
+  // FN / AN for leaves that start "day before, AN" (CL, PL, EL …)
+  var halfOk = t.start === 'prevAN';
+  $('#halfWrap').hidden = !halfOk;
+  if (halfOk){
+    if (!UI.halfManual) UI.half = autoHalf($('#fFrom').value);
+    document.querySelectorAll('#halfSeg [data-h]').forEach(function(b){ b.setAttribute('aria-checked', b.dataset.h === UI.half ? 'true' : 'false'); });
+    var f0 = $('#fFrom').value;
+    $('#halfNote').hidden = !f0;
+    if (f0) $('#halfNote').textContent = UI.half === 'FN' ? 'Shown as ' + dmy(f0) + 'FN — ' + dmy(f0) + ' also counts.' : 'Shown as ' + dmy(addDays(f0, -1)) + 'AN — ' + dmy(f0) + ' is the first ' + t.code + ' day.';
+  } else $('#halfNote').hidden = true;
   document.querySelectorAll('#dMode [data-dm]').forEach(function(b){ b.setAttribute('aria-checked', b.dataset.dm === UI.dmode ? 'true' : 'false'); });
   $('#dMode').hidden = duty;
   $('#daysWrap').hidden = dm !== 'days'; $('#toWrap').hidden = dm === 'days';
@@ -1005,7 +1045,21 @@ function renderForm(){
   $('#formTitle').textContent = UI.editId ? 'Edit entry' : (t.kind === 'duty' ? 'Add duty' : 'Add leave');
   $('#editActs').hidden = !UI.editId;
 }
-$('#typeChips').addEventListener('click', function(e){ var b = e.target.closest('[data-type]'); if (!b) return; UI.type = b.dataset.type; renderChips(); renderForm(); });
+$('#typeChips').addEventListener('click', function(e){ var b = e.target.closest('[data-type]'); if (!b) return; UI.type = b.dataset.type; afterRollCallDate(); renderChips(); renderForm(); });
+/* FN / AN: entry made today before the evening roll call = FN (today counts); later or for another day = AN */
+UI.half = 'AN'; UI.halfManual = false; UI.scope = 'IS';
+function rcMinutes(){ var m = /^(\d{1,2})[:.](\d{2})/.exec(S.settings.time || '17:15'); return m ? (+m[1]) * 60 + (+m[2]) : 17 * 60 + 15; }
+function nowMinutes(){ var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function autoHalf(from){ return from === today() && nowMinutes() < rcMinutes() ? 'FN' : 'AN'; }
+function afterRollCallDate(){   // after the evening roll call a new CL starts tomorrow
+  if (UI.editId) return;
+  var t = typeOf(UI.type);
+  if (t.start === 'prevAN' && nowMinutes() >= rcMinutes() && $('#fFrom').value === today()) $('#fFrom').value = addDays(today(), 1);
+}
+$('#halfSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-h]'); if (!b) return; UI.half = b.dataset.h; UI.halfManual = true; renderForm(); });
+$('#scopeSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-sc]'); if (!b) return; UI.scope = b.dataset.sc; renderForm(); });
+$('#fNatSel').addEventListener('change', function(){ renderForm(); if (this.value === 'other') $('#fNature').focus(); });
+document.querySelectorAll('[data-clr]').forEach(function(b){ b.addEventListener('click', function(ev){ ev.preventDefault(); var i = $('#' + b.dataset.clr); i.value = ''; i.dispatchEvent(new Event('change')); }); });
 $('#dMode').addEventListener('click', function(e){
   var b = e.target.closest('[data-dm]'); if (!b) return;
   var p = formPlan();
@@ -1015,19 +1069,23 @@ $('#dMode').addEventListener('click', function(e){
   renderForm();
 });
 ['#fGnos','#fFrom','#fTo','#fDays'].forEach(function(id){ $(id).addEventListener('input', renderForm); $(id).addEventListener('change', renderForm); });
-$('#fFrom').addEventListener('change', function(){ if ($('#fTo').value && $('#fTo').value < $('#fFrom').value) $('#fTo').value = $('#fFrom').value; renderForm(); });
-function resetForm(){ UI.editId = null; $('#fGnos').value = ''; $('#fRemark').value = ''; $('#fHalt').value = ''; $('#fNature').value = ''; $('#fDays').value = ''; renderForm(); }
+$('#fFrom').addEventListener('change', function(){ if ($('#fTo').value && $('#fTo').value < $('#fFrom').value) $('#fTo').value = $('#fFrom').value; UI.halfManual = false; renderForm(); });
+function resetForm(){ UI.editId = null; UI.halfManual = false; UI.scope = 'IS'; $('#fGnos').value = ''; $('#fRemark').value = ''; $('#fHalt').value = ''; $('#fNature').value = ''; $('#fNatSel').value = 'trg'; $('#fDays').value = ''; renderForm(); }
 $('#fCancel').addEventListener('click', resetForm);
 onSubmit('#entryForm', function(ev){
   ev.preventDefault();
   var p = formPlan(); if (!p.found.length || p.bad) return;
-  var data = {type:p.t.code, gnos:p.found.map(function(m){ return normG(m.gno); }), from:p.from, to:p.to || '', remark:p.t.halt ? '' : $('#fRemark').value.trim()};
-  data.halt = p.t.halt ? $('#fHalt').value.trim() : ''; data.nature = p.t.halt ? $('#fNature').value.trim() : '';
+  var data = {type:p.t.code, gnos:p.found.map(function(m){ return normG(m.gno); }), from:p.from, to:p.to || '', remark:p.t.out ? '' : $('#fRemark').value.trim()};
+  var oth = p.t.out && $('#fNatSel').value === 'other' && $('#fNature').value.trim();
+  data.halt = p.t.out ? $('#fHalt').value.trim() : '';
+  data.nature = p.t.out ? (oth ? $('#fNature').value.trim() : 'Training / Courses') : '';
+  data.natOther = !!oth; data.scope = p.t.out ? UI.scope : '';
+  data.half = p.t.start === 'prevAN' ? UI.half : '';
   if (!UI.editId && p.own){
     // members with the same dates go into one entry
     var groups = {}, order = [], now = Date.now();
     p.items.forEach(function(x){ var k = x.from + '|' + (x.to || ''); if (!groups[k]){ groups[k] = {from:x.from, to:x.to || '', gnos:[]}; order.push(k); } groups[k].gnos.push(normG(x.m.gno)); });
-    order.forEach(function(k, i){ var g = groups[k]; S.entries.push({id:'e' + now.toString(36) + i + Math.random().toString(36).slice(2,5), createdAt:now + i, reported:{}, noReport:{}, type:p.t.code, gnos:g.gnos, from:g.from, to:g.to, remark:data.remark, halt:data.halt || '', nature:data.nature || ''}); });
+    order.forEach(function(k, i){ var g = groups[k]; S.entries.push({id:'e' + now.toString(36) + i + Math.random().toString(36).slice(2,5), createdAt:now + i, reported:{}, noReport:{}, type:p.t.code, gnos:g.gnos, from:g.from, to:g.to, remark:data.remark, halt:data.halt || '', nature:data.nature || '', natOther:data.natOther, scope:data.scope, half:data.half}); });
     toast(p.t.code + ' added: ' + p.found.length + ' member' + (p.found.length > 1 ? 's' : '') + (p.miss.length ? ' (' + p.miss.length + ' skipped)' : ''));
     save(); resetForm(); renderLog(); return;
   }
@@ -1069,7 +1127,8 @@ $('#entryLog').addEventListener('click', function(ev){
     var idx = memIdx();
     UI.editId = e.id; UI.type = e.type;
     $('#fGnos').value = e.gnos.map(function(k){ return idx[k] ? idx[k].gno : k; }).join(', ');
-    $('#fFrom').value = e.from; $('#fTo').value = e.to || ''; $('#fRemark').value = e.remark || ''; $('#fHalt').value = e.halt || ''; $('#fNature').value = e.nature || '';
+    $('#fFrom').value = e.from; $('#fTo').value = e.to || ''; $('#fRemark').value = e.remark || ''; $('#fHalt').value = e.halt || ''; $('#fNature').value = e.natOther ? (e.nature || '') : ''; $('#fNatSel').value = e.natOther ? 'other' : 'trg';
+  UI.scope = e.scope || 'IS'; if (e.half){ UI.half = e.half; UI.halfManual = true; } else UI.halfManual = false;
     $('#fDays').value = e.to ? dayNum(e.to) - dayNum(e.from) + 1 : '';
     renderChips(); renderForm(); $('#entryForm').scrollIntoView({behavior:'smooth'});
   }

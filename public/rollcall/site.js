@@ -39,7 +39,7 @@
   function taWanted(S, typeOf) {
     var want = {};
     (S.entries || []).forEach(function (e) {
-      var t = typeOf(e.type), map = t.ta || 'bn', base = 'rc_' + e.id;
+      var t = typeOf(e.type), map = t.out ? (e.scope === 'OS' ? 'OS' : 'OD') : (t.ta || 'bn'), base = 'rc_' + e.id;
       if (!e.gnos || !e.gnos.length) return;
       if (map !== 'bn') {
         var out = map === 'OD' || map === 'OS';

@@ -28,7 +28,7 @@
   .h-n{left:50%;top:-8px;margin-left:-7px;cursor:ns-resize}.h-s{left:50%;bottom:-8px;margin-left:-7px;cursor:ns-resize}
   .h-e{right:-8px;top:50%;margin-top:-7px;cursor:ew-resize}.h-w{left:-8px;top:50%;margin-top:-7px;cursor:ew-resize}
   .draft{position:absolute;border:2px dashed var(--red);background:rgba(200,16,46,.08);pointer-events:none}
-  .side{position:sticky;top:64px}
+  .side{position:sticky;top:118px;max-height:calc(100vh - 128px);overflow:auto}
   .side .card{padding:14px}
   .side h3{margin:0 0 8px;font-size:17px}
   .side ol{margin:0;padding-left:20px;font-size:15px;line-height:1.7}
@@ -43,7 +43,7 @@
   .controw select{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 6px;font:inherit}
   .contnow{font-size:14px;line-height:1.5}
   .loading{padding:60px;text-align:center;color:var(--muted)}
-  @media (max-width:900px){ .lay{grid-template-columns:1fr} .side{position:static} }
+  @media (max-width:900px){ .lay{grid-template-columns:1fr} .side{position:static;max-height:none;overflow:visible} }
 .howto summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none}
 .howto summary::-webkit-details-marker{display:none}
 .howto summary h3{margin:0;white-space:nowrap}
@@ -52,6 +52,25 @@
 .howto[open] summary::after{transform:rotate(90deg)}
 .howto[open] summary .small{display:none}
 .howto ol{margin:10px 0 0}
+  .pwrap{margin-bottom:18px;scroll-margin-top:118px}
+  .plabel{display:flex;align-items:center;gap:8px;font-weight:bold;color:var(--muted);margin:2px 2px 6px;font-size:14px}
+  .plabel b{background:var(--navy);color:#fff;border-radius:999px;padding:1px 10px}
+  .pagebox{background:#f4f5f8}
+  .pagebox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .bx.lsrc{border-color:#0a7a3b;background:rgba(10,122,59,.14);box-shadow:0 0 0 3px rgba(10,122,59,.25)}
+  .linking .pagebox{cursor:alias}
+  .linking .bx{cursor:alias}
+  .linking .bx:hover{background:rgba(10,122,59,.22);border-color:#0a7a3b}
+  .linkbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0a7a3b;color:#fff;border-radius:999px;padding:10px 16px;font-weight:bold;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:40;display:none;align-items:center;gap:12px}
+  .linkbar button{background:#fff;color:#0a7a3b;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-weight:bold;cursor:pointer}
+  .linking .linkbar{display:flex}
+  .selinfo{font-size:14px;line-height:1.55}
+  .selacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  details.opt summary{cursor:pointer;font-weight:bold;list-style:none}
+  details.opt summary::-webkit-details-marker{display:none}
+  details.opt summary::after{content:" ▸";color:var(--muted)}
+  details.opt[open] summary::after{content:" ▾"}
+
 </style>
 </head>
 <body>
@@ -72,30 +91,25 @@
   <button class="btn sm" id="clearBtn">Clear</button>
   <span id="state" class="small muted"></span>
   <button class="btn green" id="saveBtn">Save</button>
-  <button class="btn navy" id="pubBtn" title="Save this page, publish this paper and open it on the E-Paper page">🚀 Save &amp; Publish</button>
+  <button class="btn navy" id="pubBtn" title="Save every changed page, publish this paper and open it on the E-Paper page">🚀 Save &amp; Publish</button>
 </div></div>
 
 <div class="lay">
   <div class="stage"><div id="stage"><div class="loading">Choose a date…</div></div></div>
   <div class="side">
-    <details class="card howto" style="margin-bottom:12px">
-      <summary><h3>📖 Instructions</h3><span class="small muted">tap to open</span></summary>
-      <ol>
-        <li>At the top, choose Daily paper / Monthly journal and the date (month).</li>
-        <li><b>Fastest:</b> in InDesign run <a href="/epaper/indesign/Suraksha-Map-Export.jsx" download>Suraksha-Map-Export.jsx</a>, then press <b>📥 Import InDesign map</b> here and choose the <i>-map.json</i> file. All pages get their boxes at once.</li>
-        <li>Or press <b>🔍 Auto</b>. Boxes appear around the news items.</li>
-        <li>Click a wrong box and drag its edges to fix it. Drag inside to move it.</li>
-        <li>New box: draw with the mouse on an empty area.</li>
-        <li>To remove: select the box and press <b>Delete</b> (or the Delete key).</li>
-        <li>Press <b>Save</b> and go to the next page.</li>
-        <li>When all pages are done, press <b>🚀 Save &amp; Publish</b> (or Publish in Admin). Only then can readers see it.</li>
-        <li>If a story continues on another page: draw a box there too and Save. Then select the first part's box and, under <b>🔗 Continued</b>, choose that page and box and press <b>Link</b>.</li>
-      </ol>
-    </details>
-    <div class="card" id="contCard" style="margin-bottom:12px;display:none">
-      <h3>🔗 Continued</h3>
-      <div class="contnow" id="contNow"></div>
-      <div class="small muted" style="margin-top:6px">Where is the rest of this story ("continued on page 2")? Which page and box?</div>
+    <div class="card" id="selCard" style="margin-bottom:12px">
+      <h3>Selected box</h3>
+      <div class="selinfo" id="selInfo">Click a news box on any page.</div>
+      <div class="selacts" id="selActs" hidden>
+        <button class="btn sm green" id="linkBtn">🔗 Link</button>
+        <button class="btn sm" id="unlinkBtn">Unlink</button>
+        <button class="btn sm" id="delBtn2">🗑 Delete</button>
+      </div>
+    </div>
+    <details class="card opt" id="contCard" style="margin-bottom:12px">
+      <summary>⚙ Link options (manual)</summary>
+      <div class="contnow" id="contNow" style="margin-top:8px"></div>
+      <div class="small muted" style="margin-top:6px">Rest of the selected story is on: page and box</div>
       <div class="controw">
         Page <select id="contPage"></select>
         Box <select id="contBox"></select>
@@ -104,16 +118,28 @@
         <button class="btn sm green" id="contSet">🔗 Link</button>
         <button class="btn sm" id="contDel">Remove</button>
       </div>
-      <div class="small muted">First draw and save a box on the page with the rest of the story. Whichever part readers tap, both parts come as one image.</div>
-    </div>
+    </details>
+    <details class="card howto" style="margin-bottom:12px">
+      <summary><h3>📖 Instructions</h3><span class="small muted">tap to open</span></summary>
+      <ol>
+        <li>At the top, choose Daily paper / Monthly journal and the date (month). All pages come one below the other — just scroll.</li>
+        <li><b>Fastest:</b> in InDesign run <a href="/epaper/indesign/Suraksha-Map-Export.jsx" download>Suraksha-Map-Export.jsx</a>, then press <b>📥 Import InDesign map</b> and choose the <i>-map.json</i> file.</li>
+        <li>Or press <b>🔍 Auto</b> for the page you are on.</li>
+        <li>Click a box and drag its edges to fix it. Drag inside to move it. Draw on an empty area for a new box.</li>
+        <li><b>Continued story:</b> click the first part → press <b>🔗 Link</b> → scroll to the other page and click the rest of the story. Done. (Works from either page.)</li>
+        <li>To remove: select the box and press <b>Delete</b>.</li>
+        <li>Press <b>Save</b> (saves every changed page), then <b>🚀 Save &amp; Publish</b>.</li>
+      </ol>
+    </details>
     <div class="card">
       <h3>Pages</h3>
-      <div class="small muted">Number beside = saved boxes</div>
+      <div class="small muted">Tap to jump · number beside = boxes</div>
       <div class="pages" id="pages"></div>
       <div class="msg" id="msg"></div>
     </div>
   </div>
 </div>
+<div class="linkbar" id="linkBar">🔗 Now click the box with the rest of the story (any page) <button type="button" id="linkCancel">Cancel</button></div>
 
 <script src="/app.js"></script>
 <script type="module">
@@ -121,7 +147,9 @@ import * as pdfjsLib from "/epaper/lib/pdf.min.js";
 import { textRegions, refineEdges } from "/epaper/detect.js";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/epaper/lib/pdf.worker.min.js";
 
-let pdf = null, dateKey = "", pg = 1, maps = {}, boxes = [], selIdx = -1, dirty = false, canvas = null, curPage = null;
+/* All pages one below the other. maps[p] = boxes of page p (working copy); dirtyPages = pages not saved yet */
+let pdf = null, dateKey = "", pg = 1, maps = {}, sel = null, linkFrom = null, loadToken = 0;
+const dirtyPages = new Set(), canvases = {}, pageObjs = {};
 const p2 = n => String(n).padStart(2, "0");
 const newId = () => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
 const withIds = list => (list || []).map(b => ({ ...b, id: b.id || newId() }));
@@ -129,123 +157,191 @@ const toKey = iso => { const p = iso.split("-"); return p.length === 2 ? p[1] + 
 const isMonthly = () => $("kind").value === "monthly";
 const pdfPath = k => "/epaper/" + (isMonthly() ? "monthly/" : "papers/") + k + ".pdf";
 function showKind(){ $("date").style.display = isMonthly() ? "none" : ""; $("month").style.display = isMonthly() ? "" : "none"; }
+const selBox = () => sel ? (maps[sel.p] || [])[sel.i] : null;
+const findBox = (p, id) => (maps[p] || []).findIndex(b => b.id === id);
 
-function setDirty(d){ dirty = d; $("state").textContent = d ? "Not saved" : ""; $("state").className = d ? "small dirty" : "small muted"; }
+function markDirty(p){ dirtyPages.add(+p); stateText(); pagesList(); }
+function stateText(){ const n = dirtyPages.size; $("state").textContent = n ? n + " page" + (n > 1 ? "s" : "") + " not saved" : ""; $("state").className = n ? "small dirty" : "small muted"; }
 function pagesList(){
   if (!pdf) { $("pages").innerHTML = ""; return; }
   let h = "";
-  for (let i = 1; i <= pdf.numPages; i++){ const c = (maps[i] || []).length; h += `<span class="pg${i === pg ? " on" : ""}" data-p="${i}">${i}<span class="c">${c ? "· " + c : ""}</span></span>`; }
+  for (let i = 1; i <= pdf.numPages; i++){ const c = (maps[i] || []).length; h += `<span class="pg${i === pg ? " on" : ""}" data-p="${i}" title="${dirtyPages.has(i) ? "not saved" : ""}">${i}${dirtyPages.has(i) ? "*" : ""}<span class="c">${c ? "· " + c : ""}</span></span>`; }
   $("pages").innerHTML = h;
+  $("pginfo").textContent = "Page " + pg + " / " + pdf.numPages;
+  $("prev").disabled = pg <= 1; $("next").disabled = pg >= pdf.numPages;
 }
-$("pages").onclick = e => { const t = e.target.closest("[data-p]"); if (t) goPage(+t.dataset.p); };
+function jump(p){ const el = $("pw" + p); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); setPg(p); }
+function setPg(p){ if (p !== pg){ pg = p; pagesList(); } }
+$("pages").onclick = e => { const t = e.target.closest("[data-p]"); if (t) jump(+t.dataset.p); };
+$("prev").onclick = () => jump(Math.max(1, pg - 1));
+$("next").onclick = () => jump(Math.min(pdf ? pdf.numPages : 1, pg + 1));
 
 async function loadDate(){
-  if (dirty && !confirm("Changes on this page are not saved. Discard them?")) return;
+  if (dirtyPages.size && !confirm("Some pages are not saved. Discard the changes?")) return;
   const v = isMonthly() ? $("month").value : $("date").value;
   if (!v) { $("stage").innerHTML = '<div class="loading">Choose a ' + (isMonthly() ? "month" : "date") + '…</div>'; return; }
-  dateKey = toKey(v); setDirty(false);
+  const token = ++loadToken;
+  dateKey = toKey(v); dirtyPages.clear(); stateText(); sel = null; stopLink();
   $("stage").innerHTML = '<div class="loading">Loading the paper…</div>';
   try { if (pdf) pdf.destroy(); } catch(e){}
-  pdf = null; maps = {};
+  pdf = null; maps = {}; for (const k in canvases) delete canvases[k]; for (const k in pageObjs) delete pageObjs[k];
   try {
-    const head = await fetch(pdfPath(dateKey), { method: "HEAD", cache: "no-cache" });
+    const head = await fetch(pdfPath(dateKey), { method: "HEAD", credentials: "same-origin", cache: "no-store" });
     if (!head.ok || !(head.headers.get("content-type") || "").includes("pdf")) throw new Error("none");
     pdf = await pdfjsLib.getDocument({ url: pdfPath(dateKey), disableRange: true, disableStream: true }).promise;
   } catch(e){
     $("stage").innerHTML = '<div class="loading">The PDF for ' + esc(dateKey) + ' is not uploaded yet.</div>'; pagesList(); $("pginfo").textContent = "–"; return;
   }
-  try { maps = (await api("/api/maps?date=" + dateKey)).pages || {}; } catch(e){ maps = {}; }
-  pg = 1; await showPage();
+  try { const m = (await api("/api/maps?date=" + dateKey)).pages || {}; for (const k in m) maps[k] = withIds(m[k]); } catch(e){ maps = {}; }
+  if (token !== loadToken) return;
+  // one block per page (correct height first, picture drawn when it comes near the screen)
+  let h = "";
+  for (let p = 1; p <= pdf.numPages; p++) h += `<div class="pwrap" id="pw${p}" data-p="${p}"><div class="plabel"><b>Page ${p}</b><span id="pc${p}"></span></div><div class="pagebox" id="pb${p}" data-p="${p}"><div class="ph">Loading page ${p}…</div></div></div>`;
+  $("stage").innerHTML = h;
+  for (let p = 1; p <= pdf.numPages; p++){
+    const page = await pdf.getPage(p); if (token !== loadToken) return;
+    pageObjs[p] = page; const vp = page.getViewport({ scale: 1 });
+    $("pb" + p).style.aspectRatio = vp.width + " / " + vp.height;
+    bind($("pb" + p), p); renderBoxes(p);
+  }
+  pg = 1; pagesList(); renderSel(); watchPages(token);
+}
+let io = null, vio = null;
+function watchPages(token){
+  if (io) io.disconnect(); if (vio) vio.disconnect();
+  io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); drawPage(+e.target.dataset.p, token); } }), { rootMargin: "800px 0px" });
+  vio = new IntersectionObserver(es => {
+    let best = null; es.forEach(e => { if (e.isIntersecting && (!best || e.intersectionRatio > best.intersectionRatio)) best = e; });
+    if (best && !sel) setPg(+best.target.dataset.p);
+  }, { threshold: [0.2, 0.5, 0.8] });
+  for (let p = 1; p <= pdf.numPages; p++){ io.observe($("pb" + p)); vio.observe($("pw" + p)); }
+}
+async function drawPage(p, token){
+  const page = pageObjs[p]; if (!page || canvases[p]) return;
+  const vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1500 / vp0.width });
+  const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+  if (token !== loadToken) return;
+  canvases[p] = cv;
+  const pb = $("pb" + p); const ph = pb.querySelector(".ph"); if (ph) ph.remove();
+  pb.insertBefore(cv, pb.firstChild);
 }
 
-async function showPage(){
-  $("pginfo").textContent = "Page " + pg + " / " + pdf.numPages;
-  $("prev").disabled = pg <= 1; $("next").disabled = pg >= pdf.numPages;
-  pagesList();
-  const page = await pdf.getPage(pg); curPage = page;
-  const vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1800 / vp0.width });
-  canvas = document.createElement("canvas"); canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
-  await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-  const box = document.createElement("div"); box.className = "pagebox"; box.id = "pb";
-  box.appendChild(canvas);
-  $("stage").innerHTML = ""; $("stage").appendChild(box);
-  boxes = withIds(maps[pg]); selIdx = -1; setDirty(false);
-  bind(box); render();
+function incoming(p, id){
+  if (!id) return null;
+  for (const q of Object.keys(maps)) { if (+q === +p) continue; const i = (maps[q] || []).findIndex(x => x.cont && +x.cont.p === +p && x.cont.id === id); if (i >= 0) return { p: +q, i }; }
+  return null;
 }
-
-function render(){
-  const pb = $("pb"); if (!pb) return;
+function renderBoxes(p){
+  const pb = $("pb" + p); if (!pb) return;
   pb.querySelectorAll(".bx").forEach(e => e.remove());
-  boxes.forEach((b, i) => {
-    const d = document.createElement("div"); d.className = "bx" + (i === selIdx ? " sel" : ""); d.dataset.i = i;
+  (maps[p] || []).forEach((b, i) => {
+    const d = document.createElement("div");
+    const isSel = sel && sel.p === p && sel.i === i, isSrc = linkFrom && linkFrom.p === p && linkFrom.id === b.id;
+    d.className = "bx" + (isSel ? " sel" : "") + (isSrc ? " lsrc" : ""); d.dataset.i = i;
     d.style.left = b.l * 100 + "%"; d.style.top = b.t * 100 + "%"; d.style.width = (b.r - b.l) * 100 + "%"; d.style.height = (b.b - b.t) * 100 + "%";
-    const inc = incoming(b.id);
+    const inc = incoming(p, b.id);
     d.innerHTML = `<span class="no">${i + 1}</span>` + ["nw","n","ne","e","se","s","sw","w"].map(h => `<div class="h h-${h}" data-h="${h}"></div>`).join("")
       + (b.cont ? `<span class="lk">→ Page ${b.cont.p}</span>` : "") + (inc ? `<span class="lk in">← Page ${inc.p}</span>` : "");
     pb.appendChild(d);
   });
+  const c = (maps[p] || []).length; const pc = $("pc" + p); if (pc) pc.textContent = c ? c + " boxes" + (dirtyPages.has(p) ? " · not saved" : "") : "no boxes";
+}
+function renderAll(){ if (pdf) for (let p = 1; p <= pdf.numPages; p++) renderBoxes(p); pagesList(); renderSel(); }
+
+/* ---- side: selected box + quick link ---- */
+function boxName(p, id){ const i = findBox(p, id); return i >= 0 ? "page " + p + ", box " + (i + 1) : null; }
+function renderSel(){
+  const b = selBox();
+  $("selActs").hidden = !b;
+  if (!b){ $("selInfo").innerHTML = "Click a news box on any page."; contCard(); return; }
+  let t = "<b>Page " + sel.p + " · Box " + (sel.i + 1) + "</b>";
+  if (b.cont){ const n = boxName(b.cont.p, b.cont.id); t += "<br>🔗 rest of the story → <b>" + (n || "missing box") + "</b>"; }
+  const inc = incoming(sel.p, b.id); if (inc) t += "<br>🔗 continues from <b>page " + inc.p + ", box " + (inc.i + 1) + "</b>";
+  if (!b.cont && !inc) t += "<br><span class='muted'>Not linked.</span>";
+  $("selInfo").innerHTML = t;
+  $("unlinkBtn").disabled = !b.cont && !inc;
   contCard();
 }
-/* వేరే పేజీలోని ఏ డబ్బా ఈ డబ్బాకు కొనసాగింపు ఇస్తోంది */
-function incoming(id){
-  if (!id) return null;
-  for (const p of Object.keys(maps)) { if (+p === pg) continue; const i = (maps[p] || []).findIndex(x => x.cont && x.cont.p === pg && x.cont.id === id); if (i >= 0) return { p: +p, i }; }
-  return null;
+function select(p, i){
+  const old = sel; sel = (p == null) ? null : { p, i };
+  if (old) renderBoxes(old.p); if (sel && (!old || old.p !== sel.p)) renderBoxes(sel.p);
+  if (sel) setPg(sel.p);
+  renderSel();
 }
-function boxLabel(p, id){ const i = (p === pg ? boxes : (maps[p] || [])).findIndex(x => x.id === id); return i >= 0 ? "Page " + p + ", box " + (i + 1) : null; }
+function startLink(){
+  const b = selBox(); if (!b) return;
+  linkFrom = { p: sel.p, id: b.id }; document.body.classList.add("linking"); renderBoxes(sel.p);
+}
+function stopLink(){ const f = linkFrom; linkFrom = null; document.body.classList.remove("linking"); if (f) renderBoxes(f.p); }
+function makeLink(a, b){   // a, b = {p, id}; the part on the earlier page points to the later one
+  const [first, second] = a.p < b.p ? [a, b] : [b, a];
+  // remove any old link to/from these two boxes
+  for (const q of Object.keys(maps)) (maps[q] || []).forEach(x => { if (x.cont && ((+x.cont.p === first.p && x.cont.id === first.id) || (+x.cont.p === second.p && x.cont.id === second.id))) { delete x.cont; markDirty(q); } });
+  const fb = maps[first.p][findBox(first.p, first.id)];
+  fb.cont = { p: second.p, id: second.id };
+  markDirty(first.p);
+}
+$("linkBtn").onclick = startLink;
+$("linkCancel").onclick = stopLink;
+$("unlinkBtn").onclick = () => {
+  const b = selBox(); if (!b) return;
+  if (b.cont){ delete b.cont; markDirty(sel.p); }
+  const inc = incoming(sel.p, b.id); if (inc){ delete maps[inc.p][inc.i].cont; markDirty(inc.p); renderBoxes(inc.p); }
+  renderBoxes(sel.p); renderSel(); showMsg($("msg"), "Unlinked. Press Save.", true);
+};
+
+/* ---- old manual way (optional): choose page + box from lists ---- */
 function contCard(){
-  const card = $("contCard"), b = boxes[selIdx];
-  if (!b || !pdf) { card.style.display = "none"; return; }
-  card.style.display = "";
-  let now = "<b>Box " + (selIdx + 1) + "</b>: ";
-  if (b.cont) { const l = boxLabel(b.cont.p, b.cont.id); now += l ? "rest of the story → <b>" + l + "</b>" : "linked box not found (deleted?)"; }
-  else now += "no continuation";
-  const inc = incoming(b.id);
-  if (inc) now += "<br>This continues the story in <b>page " + inc.p + ", box " + (inc.i + 1) + "</b>.";
-  $("contNow").innerHTML = now;
-  const ps = $("contPage"), keep = ps.value;
-  let h = "";
-  for (let i = 1; i <= pdf.numPages; i++) if (i !== pg) h += `<option value="${i}">${i}${(maps[i] || []).length ? "" : " (no boxes)"}</option>`;
+  const b = selBox();
+  if (!b || !pdf){ $("contNow").textContent = "Select a box first."; $("contPage").innerHTML = ""; $("contBox").innerHTML = ""; $("contSet").disabled = true; return; }
+  $("contNow").innerHTML = "<b>Page " + sel.p + ", box " + (sel.i + 1) + "</b>" + (b.cont ? " → " + (boxName(b.cont.p, b.cont.id) || "missing") : ": no continuation");
+  const ps = $("contPage"), keep = ps.value; let h = "";
+  for (let i = 1; i <= pdf.numPages; i++) if (i !== sel.p) h += `<option value="${i}">${i}${(maps[i] || []).length ? "" : " (no boxes)"}</option>`;
   ps.innerHTML = h;
-  ps.value = b.cont ? String(b.cont.p) : (keep && keep !== String(pg) ? keep : String(pg < pdf.numPages ? pg + 1 : pg - 1));
+  ps.value = b.cont ? String(b.cont.p) : (keep && keep !== String(sel.p) ? keep : String(sel.p < pdf.numPages ? sel.p + 1 : sel.p - 1));
   fillContBox();
 }
 function fillContBox(){
-  const p = +$("contPage").value, list = maps[p] || [], b = boxes[selIdx];
+  const p = +$("contPage").value, list = maps[p] || [], b = selBox();
   $("contBox").innerHTML = list.length ? list.map((x, i) => `<option value="${i}">${i + 1}</option>`).join("") : '<option value="">–</option>';
-  if (b && b.cont && b.cont.p === p) { const i = list.findIndex(x => x.id === b.cont.id); if (i >= 0) $("contBox").value = String(i); }
+  if (b && b.cont && +b.cont.p === p) { const i = findBox(p, b.cont.id); if (i >= 0) $("contBox").value = String(i); }
   $("contSet").disabled = !list.length;
 }
 $("contPage").onchange = fillContBox;
-$("contSet").onclick = async () => {
-  const b = boxes[selIdx]; if (!b) return;
+$("contSet").onclick = () => {
+  const b = selBox(); if (!b) return;
   const p = +$("contPage").value, i = +$("contBox").value, list = maps[p] || [];
-  if (!list[i]) { showMsg($("msg"), "First draw a box on page " + p + " and Save."); return; }
-  if (!list[i].id) {   // పాతగా save చేసిన డబ్బాలకు గుర్తు లేకపోతే ఇప్పుడు ఇచ్చి ఆ పేజీ save చేస్తాం
-    const fixed = withIds(list);
-    try { await api("/api/maps", { method: "PUT", body: { date: dateKey, page: p, boxes: fixed } }); maps[p] = fixed; }
-    catch(e){ showMsg($("msg"), e.message); return; }
-  }
-  b.cont = { p, id: maps[p][i].id };
-  if (await save()) showMsg($("msg"), "Linked ✓ box " + (selIdx + 1) + " → page " + p + ", box " + (i + 1), true);
-  render();
+  if (!list[i]) { showMsg($("msg"), "Page " + p + " has no boxes."); return; }
+  makeLink({ p: sel.p, id: b.id }, { p, id: list[i].id }); renderAll();
+  showMsg($("msg"), "Linked ✓ Press Save.", true);
 };
-$("contDel").onclick = async () => {
-  const b = boxes[selIdx]; if (!b || !b.cont) return;
-  delete b.cont; if (await save()) showMsg($("msg"), "Continuation removed", true); render();
-};
+$("contDel").onclick = () => { const b = selBox(); if (!b || !b.cont) return; delete b.cont; markDirty(sel.p); renderAll(); };
 
-function bind(pb){
+/* ---- drawing / moving / resizing on any page ---- */
+function bind(pb, p){
   let act = null;
   const frac = e => { const r = pb.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
   pb.addEventListener("pointerdown", e => {
+    const bx = e.target.closest(".bx");
+    if (linkFrom){   // quick link: click the other part
+      e.preventDefault();
+      if (!bx) return;
+      const tb = maps[p][+bx.dataset.i];
+      if (p === linkFrom.p){ showMsg($("msg"), "Choose a box on another page (the rest of the story)."); return; }
+      makeLink(linkFrom, { p, id: tb.id });
+      const fromP = linkFrom.p; stopLink(); renderBoxes(fromP); renderBoxes(p);
+      select(p, +bx.dataset.i);
+      showMsg($("msg"), "Linked ✓ page " + Math.min(fromP, p) + " ↔ page " + Math.max(fromP, p) + ". Press Save.", true);
+      return;
+    }
     e.preventDefault(); pb.setPointerCapture(e.pointerId);
-    const f = frac(e), bx = e.target.closest(".bx"), h = e.target.dataset.h;
+    const f = frac(e), h = e.target.dataset.h;
     if (bx){
-      selIdx = +bx.dataset.i; render();
-      act = h ? { type: "resize", h, i: selIdx, o: { ...boxes[selIdx] } } : { type: "move", i: selIdx, fx: f.x, fy: f.y, o: { ...boxes[selIdx] } };
+      const i = +bx.dataset.i; select(p, i);
+      act = h ? { type: "resize", h, i, o: { ...maps[p][i] } } : { type: "move", i, fx: f.x, fy: f.y, o: { ...maps[p][i] } };
     } else {
-      selIdx = -1; render();
+      select(null);
       const d = document.createElement("div"); d.className = "draft"; pb.appendChild(d);
       act = { type: "draw", fx: f.x, fy: f.y, el: d };
     }
@@ -257,10 +353,11 @@ function bind(pb){
       Object.assign(act.el.style, { left: l * 100 + "%", top: t * 100 + "%", width: (r - l) * 100 + "%", height: (b - t) * 100 + "%" });
       act.box = { l, t, r, b, id: newId() }; return;
     }
-    const o = act.o, B = boxes[act.i], MIN = 0.015;
+    const o = act.o, B = maps[p][act.i], MIN = 0.015;
     if (act.type === "move"){
       const w = o.r - o.l, hh = o.b - o.t;
-      let l = Math.max(0, Math.min(1 - w, o.l + f.x - act.fx)), t = Math.max(0, Math.min(1 - hh, o.t + f.y - act.fy));
+      const l = Math.max(0, Math.min(1 - w, o.l + f.x - act.fx)), t = Math.max(0, Math.min(1 - hh, o.t + f.y - act.fy));
+      if (Math.abs(l - o.l) + Math.abs(t - o.t) < 0.002) return;
       Object.assign(B, { l, t, r: l + w, b: t + hh });
     } else {
       if (act.h.includes("w")) B.l = Math.min(f.x, o.r - MIN);
@@ -270,50 +367,71 @@ function bind(pb){
     }
     const el = pb.querySelector(`.bx[data-i="${act.i}"]`);
     Object.assign(el.style, { left: B.l * 100 + "%", top: B.t * 100 + "%", width: (B.r - B.l) * 100 + "%", height: (B.b - B.t) * 100 + "%" });
-    setDirty(true);
+    act.changed = true;
   });
   const end = () => {
     if (!act) return;
-    if (act.type === "draw"){ act.el.remove(); if (act.box && act.box.r - act.box.l > 0.02 && act.box.b - act.box.t > 0.015){ boxes.push(act.box); selIdx = boxes.length - 1; setDirty(true); } render(); }
+    if (act.type === "draw"){
+      act.el.remove();
+      if (act.box && act.box.r - act.box.l > 0.02 && act.box.b - act.box.t > 0.015){ (maps[p] = maps[p] || []).push(act.box); markDirty(p); renderBoxes(p); select(p, maps[p].length - 1); }
+    } else if (act.changed) { markDirty(p); renderBoxes(p); }
     act = null;
   };
   pb.addEventListener("pointerup", end); pb.addEventListener("pointercancel", end);
 }
 
-function delSel(){ if (selIdx < 0) return; boxes.splice(selIdx, 1); selIdx = -1; setDirty(true); render(); }
-$("delBtn").onclick = delSel;
-document.addEventListener("keydown", e => { if ((e.key === "Delete" || e.key === "Backspace") && e.target.tagName !== "INPUT") { e.preventDefault(); delSel(); } });
-$("clearBtn").onclick = () => { if (boxes.length && confirm("Remove all boxes on this page?")) { boxes = []; selIdx = -1; setDirty(true); render(); } };
+function delSel(){
+  const b = selBox(); if (!b) return;
+  const p = sel.p;
+  // links that pointed to this box go too
+  for (const q of Object.keys(maps)) (maps[q] || []).forEach(x => { if (x.cont && +x.cont.p === p && x.cont.id === b.id){ delete x.cont; markDirty(q); renderBoxes(+q); } });
+  maps[p].splice(sel.i, 1); sel = null; markDirty(p); renderBoxes(p); renderSel();
+}
+$("delBtn").onclick = delSel; $("delBtn2").onclick = delSel;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ if (linkFrom) stopLink(); else select(null); return; }
+  if ((e.key === "Delete" || e.key === "Backspace") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); delSel(); }
+});
+$("clearBtn").onclick = () => { const p = sel ? sel.p : pg; if ((maps[p] || []).length && confirm("Remove all boxes on page " + p + "?")) { maps[p] = []; sel = null; markDirty(p); renderBoxes(p); renderSel(); } };
 $("autoBtn").onclick = async () => {
-  if (!curPage) return;
-  if (boxes.length && !confirm("Replace the current boxes with Auto boxes?")) return;
+  const p = sel ? sel.p : pg; if (!pageObjs[p]) return;
+  if ((maps[p] || []).length && !confirm("Replace the boxes on page " + p + " with Auto boxes?")) return;
   $("autoBtn").disabled = true;
   try {
-    const regs = await textRegions(curPage, pdfjsLib);
-    boxes = regs.map(r => ({ ...refineEdges({ ...r }, canvas), id: newId() }));
-    selIdx = -1; setDirty(true); render();
-    if (!boxes.length) showMsg($("msg"), "Could not find news on this page. Draw boxes by hand.");
+    if (!canvases[p]) await drawPage(p, loadToken);
+    const regs = await textRegions(pageObjs[p], pdfjsLib);
+    maps[p] = regs.map(r => ({ ...refineEdges({ ...r }, canvases[p]), id: newId() }));
+    sel = null; markDirty(p); renderBoxes(p); renderSel();
+    if (!maps[p].length) showMsg($("msg"), "Could not find news on page " + p + ". Draw boxes by hand.");
   } catch(e){ showMsg($("msg"), "Auto failed: " + e.message); }
   $("autoBtn").disabled = false;
 };
 async function save(){
+  if (!pdf) return false;
+  if (!dirtyPages.size){ showMsg($("msg"), "Nothing to save ✓", true); return true; }
   try {
-    const r = await api("/api/maps", { method: "PUT", body: { date: dateKey, page: pg, boxes } });
-    maps[pg] = boxes.map(b => ({ ...b })); setDirty(false); pagesList();
-    showMsg($("msg"), "Page " + pg + ": " + r.saved + " news boxes saved ✓", true);
+    const list = [...dirtyPages].sort((a, b) => a - b);
+    for (const p of list){
+      const boxes = (maps[p] || []).map(b => ({ ...b }));
+      $("state").textContent = "Saving page " + p + "…";
+      await api("/api/maps", { method: "PUT", body: { date: dateKey, page: p, boxes } });
+      dirtyPages.delete(p); renderBoxes(p);
+    }
+    stateText(); pagesList();
+    showMsg($("msg"), "Saved ✓ page" + (list.length > 1 ? "s " : " ") + list.join(", "), true);
     return true;
-  } catch(e){ showMsg($("msg"), e.message); return false; }
+  } catch(e){ stateText(); showMsg($("msg"), e.message); return false; }
 }
 $("saveBtn").onclick = save;
-/* Save & Publish: save this page, publish the paper, then open it on the E-Paper / Monthly page */
+/* Save & Publish: save every changed page, publish the paper, then open it on the E-Paper / Monthly page */
 $("pubBtn").onclick = async () => {
   if (!pdf || !dateKey) { showMsg($("msg"), "First choose the date whose PDF is uploaded."); return; }
   const kind = isMonthly() ? "monthly" : "daily";
   const done = Object.keys(maps).filter(p => (maps[p] || []).length).length;
-  if (!confirm("Publish " + dateKey + "?\n\n" + (done || (boxes.length ? 1 : 0)) + " of " + pdf.numPages + " pages have news boxes. Everyone can see the paper once it is published.")) return;
+  if (!confirm("Publish " + dateKey + "?\n\n" + done + " of " + pdf.numPages + " pages have news boxes. Everyone can see the paper once it is published.")) return;
   $("pubBtn").disabled = true;
   try {
-    if (dirty && !(await save())) { $("pubBtn").disabled = false; return; }
+    if (!(await save())) { $("pubBtn").disabled = false; return; }
     await api("/api/editions", { method: "PUT", body: { kind, key: dateKey, published: true } });
     location.href = (kind === "monthly" ? "/masapatrika/" : "/epaper/") + "?date=" + encodeURIComponent(dateKey);
   } catch(e){ showMsg($("msg"), "Publish failed: " + e.message); $("pubBtn").disabled = false; }
@@ -338,24 +456,17 @@ $("impFile").onchange = async () => {
       if (!list.length) continue;
       $("state").textContent = "Importing page " + p + " / " + n + "…";
       await api("/api/maps", { method: "PUT", body: { date: dateKey, page: p, boxes: list } });
-      maps[p] = list; pagesDone++; total += list.length;
+      maps[p] = list; dirtyPages.delete(p); pagesDone++; total += list.length;
     }
-    boxes = withIds(maps[pg]); selIdx = -1; setDirty(false); render(); pagesList();
-    showMsg($("msg"), "Imported ✓ " + total + " news boxes on " + pagesDone + " pages. Check each page, then Publish in Admin.", true);
+    sel = null; stateText(); renderAll();
+    showMsg($("msg"), "Imported ✓ " + total + " news boxes on " + pagesDone + " pages. Check the pages, then Save & Publish.", true);
   } catch(e){ showMsg($("msg"), "Import stopped: " + e.message); }
-  $("state").textContent = ""; $("impBtn").disabled = false;
+  $("impBtn").disabled = false;
 };
-async function goPage(n){
-  if (!pdf || n < 1 || n > pdf.numPages || n === pg) return;
-  if (dirty){ if (confirm("Save the changes on page " + pg + "?")) { if (!(await save())) return; } }
-  pg = n; await showPage();
-}
-$("prev").onclick = () => goPage(pg - 1);
-$("next").onclick = () => goPage(pg + 1);
 $("date").onchange = loadDate;
 $("month").onchange = loadDate;
 $("kind").onchange = () => { showKind(); loadDate(); };
-window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (dirtyPages.size){ e.preventDefault(); e.returnValue = ""; } });
 
 (async () => {
   const me = (await api("/api/me")).user;

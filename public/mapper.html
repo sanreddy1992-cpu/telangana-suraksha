@@ -57,6 +57,8 @@
   <span class="pginfo" id="pginfo">–</span>
   <button class="btn sm icon" id="next" title="Next page">›</button>
   <span class="spacer"></span>
+  <button class="btn sm" id="impBtn" title="Boxes made in InDesign with Suraksha-Map-Export.jsx">📥 Import InDesign map</button>
+  <input type="file" id="impFile" accept=".json,application/json" hidden>
   <button class="btn sm" id="autoBtn" title="Find the news on this page automatically">🔍 Auto</button>
   <button class="btn sm" id="delBtn" title="Delete the selected box">🗑 Delete</button>
   <button class="btn sm" id="clearBtn">Clear</button>
@@ -71,7 +73,8 @@
       <h3>How to</h3>
       <ol>
         <li>At the top, choose Daily paper / Monthly journal and the date (month).</li>
-        <li>Press <b>🔍 Auto</b>. Boxes appear around the news items.</li>
+        <li><b>Fastest:</b> in InDesign run <a href="/epaper/indesign/Suraksha-Map-Export.jsx" download>Suraksha-Map-Export.jsx</a>, then press <b>📥 Import InDesign map</b> here and choose the <i>-map.json</i> file. All pages get their boxes at once.</li>
+        <li>Or press <b>🔍 Auto</b>. Boxes appear around the news items.</li>
         <li>Click a wrong box and drag its edges to fix it. Drag inside to move it.</li>
         <li>New box: draw with the mouse on an empty area.</li>
         <li>To remove: select the box and press <b>Delete</b> (or the Delete key).</li>
@@ -293,6 +296,33 @@ async function save(){
   } catch(e){ showMsg($("msg"), e.message); return false; }
 }
 $("saveBtn").onclick = save;
+/* Import the map made in InDesign (Suraksha-Map-Export.jsx) */
+$("impBtn").onclick = () => { if (!pdf) { showMsg($("msg"), "First choose the date whose PDF is uploaded."); return; } $("impFile").value = ""; $("impFile").click(); };
+$("impFile").onchange = async () => {
+  const f = $("impFile").files[0]; if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch(e){ showMsg($("msg"), "This is not a map file."); return; }
+  if (!data || data.kind !== "suraksha-map" || typeof data.pages !== "object") { showMsg($("msg"), "This is not a Suraksha map file (made by Suraksha-Map-Export.jsx)."); return; }
+  const n = pdf.numPages;
+  if (data.pageCount && data.pageCount !== n && !confirm("The InDesign file has " + data.pageCount + " pages but this PDF has " + n + ". Import anyway?")) return;
+  const had = Object.keys(maps).filter(p => (maps[p] || []).length).length;
+  if (had && !confirm("Some pages already have boxes. Replace them with the InDesign boxes? (Pages with no InDesign boxes stay as they are.)")) return;
+  $("impBtn").disabled = true; let pagesDone = 0, total = 0;
+  try {
+    for (let p = 1; p <= n; p++){
+      const list = (data.pages[p] || []).filter(b => b && b.r - b.l >= 0.01 && b.b - b.t >= 0.01)
+        .map(b => { const o = { l: +b.l, t: +b.t, r: +b.r, b: +b.b, id: /^[a-z0-9]{4,10}$/.test(b.id) ? b.id : newId() };
+          if (b.cont && b.cont.p >= 1 && b.cont.p <= n && b.cont.p !== p && /^[a-z0-9]{4,10}$/.test(b.cont.id)) o.cont = { p: +b.cont.p, id: b.cont.id }; return o; });
+      if (!list.length) continue;
+      $("state").textContent = "Importing page " + p + " / " + n + "…";
+      await api("/api/maps", { method: "PUT", body: { date: dateKey, page: p, boxes: list } });
+      maps[p] = list; pagesDone++; total += list.length;
+    }
+    boxes = withIds(maps[pg]); selIdx = -1; setDirty(false); render(); pagesList();
+    showMsg($("msg"), "Imported ✓ " + total + " news boxes on " + pagesDone + " pages. Check each page, then Publish in Admin.", true);
+  } catch(e){ showMsg($("msg"), "Import stopped: " + e.message); }
+  $("state").textContent = ""; $("impBtn").disabled = false;
+};
 async function goPage(n){
   if (!pdf || n < 1 || n > pdf.numPages || n === pg) return;
   if (dirty){ if (confirm("Save the changes on page " + pg + "?")) { if (!(await save())) return; } }

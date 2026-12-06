@@ -351,7 +351,7 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="status" id="saveStatus" aria-live="polite"></div>
-    <nav class="tnav"><a class="tbtn" href="/">🏠 Home</a><a class="tbtn" href="/admin.html">Admin</a><button class="tbtn" type="button" onclick="fetch('/api/logout',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:'{}'}).finally(function(){location.href='/'})">Logout</button></nav>
+    <nav class="tnav"><a class="tbtn" href="/">🏠 Home</a><a class="tbtn" href="/admin.html">Dashboard</a><a class="tbtn" href="/epaper/">E-Paper</a><button class="tbtn" type="button" onclick="fetch('/api/logout',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:'{}'}).finally(function(){location.href='/'})">Logout</button></nav>
   </header>
   <div id="adminNav" data-current="ta" hidden></div>
 

@@ -2,6 +2,8 @@
     For InDesign 2019 (and newer).  File → Scripts → Scripts panel → double-click this script.
 
     What becomes one news box on a page:
+      0) AUTOMATIC – no grouping needed: every big headline + the photos, captions and text below it
+         (inside the headline's width, until the next headline) become one news box
       1) every GROUP on the page (group the headline + text + photo of one news item: select them, Ctrl+G)
       2) every story put in the ARTICLES panel (Window → Articles) – one article = one news item
       3) any frame with a Script Label (Window → Utilities → Script Label), e.g. news-12
@@ -38,10 +40,14 @@
     do { s = ""; for (var i = 0; i < 7; i++) s += c.charAt(Math.floor(Math.random() * c.length)); } while (usedIds[s]);
     usedIds[s] = 1; return s;
   }
+  // page.pageItems gives plain "PageItem"s – getElements() turns them into the real TextFrame / Rectangle / Group
+  function real(it) { try { var e = it.getElements(); return e && e.length ? e[0] : it; } catch (x) { return it; } }
   function lbl(it) { try { return String(it.label || "").replace(/^\s+|\s+$/g, ""); } catch (e) { return ""; } }
   function skipLabel(s) { s = s.toLowerCase(); return s === "skip" || s === "ad" || s === "ads"; }
   function pageNo(it) { try { var p = it.parentPage; return p ? p.documentOffset + 1 : 0; } catch (e) { return 0; } }
-  function frac(b, pg) {   // b = [y1, x1, y2, x2] ; page bounds the same
+  var PAD = 2 * 2.83465;   // 2 mm white margin all around every box, so the last line is never cut
+  function frac(b0, pg) {   // b = [y1, x1, y2, x2] ; page bounds the same
+    var b = [b0[0] - PAD, b0[1] - PAD, b0[2] + PAD, b0[3] + PAD];
     var pb = pg.bounds, w = pb[3] - pb[1], h = pb[2] - pb[0];
     function cl(v) { return Math.max(0, Math.min(1, Math.round(v * 10000) / 10000)); }
     return { l: cl((b[1] - pb[1]) / w), t: cl((b[0] - pb[0]) / h), r: cl((b[3] - pb[1]) / w), b: cl((b[2] - pb[0]) / h) };
@@ -57,9 +63,9 @@
   }
   function storiesIn(it) {   // stories of text frames inside an item (for automatic "continued")
     var r = [], list = [];
-    try { if (it.constructor.name === "TextFrame") list = [it]; else list = it.allPageItems; } catch (e) {}
+    try { if (real(it).constructor.name === "TextFrame") list = [it]; else list = it.allPageItems; } catch (e) {}
     for (var i = 0; i < list.length; i++) {
-      try { if (list[i].constructor.name === "TextFrame" && list[i].parentStory) r.push("s" + list[i].parentStory.id); } catch (e) {}
+      try { var li = real(list[i]); if (li.constructor.name === "TextFrame" && li.parentStory) r.push("s" + li.parentStory.id); } catch (e) {}
     }
     return r;
   }
@@ -72,7 +78,7 @@
     for (var ai = 0; ai < doc.articles.length; ai++) {
       var art = doc.articles[ai], per = {};
       for (var mi = 0; mi < art.articleMembers.length; mi++) {
-        var item = art.articleMembers[mi].itemRef, pn = pageNo(item);
+        var item = real(art.articleMembers[mi].itemRef), pn = pageNo(item);
         if (!pn || skipLabel(lbl(item))) continue;
         per[pn] = union(per[pn], item.visibleBounds); markUsed(item);
       }
@@ -80,22 +86,161 @@
     }
   } catch (e) {}
 
-  // 2) groups and labelled frames on each page
+  // text frames of every page (also those inside groups), and where each threaded story starts
+  function tlen(tf) { try { return tf.contents.length; } catch (e) { return 0; } }
+  function skey(tf) { try { return "s" + tf.parentStory.id; } catch (e) { return ""; } }
+  var firstPageOf = {}, framesOf = {};   // story → first page ; story → {page: bounds}
+  for (var i1 = 0; i1 < nPages; i1++) {
+    var all1 = []; try { all1 = pages[i1].allPageItems || []; } catch (e) {}
+    for (var k1 = 0; k1 < all1.length; k1++) {
+      var f1 = real(all1[k1]); if (f1.constructor.name !== "TextFrame") continue;
+      var sk1 = skey(f1); if (!sk1) continue;
+      if (!(sk1 in firstPageOf)) firstPageOf[sk1] = i1 + 1;
+      framesOf[sk1] = framesOf[sk1] || {};
+      framesOf[sk1][i1 + 1] = union(framesOf[sk1][i1 + 1], f1.visibleBounds);
+    }
+  }
   var storyBoxes = [];   // {pn, box, stories[]}
+
+  // 2a) "continued" part of a story on a later page: only its own text frames (no repeated headline)
+  for (var i3 = 0; i3 < nPages; i3++) {
+    var pn3 = i3 + 1, all3 = [], cu3 = {};
+    try { all3 = pages[i3].allPageItems || []; } catch (e) {}
+    for (var k3 = 0; k3 < all3.length; k3++) {
+      var f3 = real(all3[k3]); if (f3.constructor.name !== "TextFrame") continue;
+      var sk3 = skey(f3);
+      if (sk3 && firstPageOf[sk3] < pn3) { cu3[sk3] = union(cu3[sk3], f3.visibleBounds); used[f3.id] = 1; }
+    }
+    for (var c3 in cu3) { var cb3 = addBox(pn3, cu3[c3], "story:" + c3); if (cb3) storyBoxes.push({ pn: pn3, box: cb3, stories: [c3] }); }
+  }
+
+  // 2) groups (and labelled frames) on each page = one news box each, with the 2 mm margin
+  var pageHasGroups = {};
   for (var i = 0; i < nPages; i++) {
     var pg = pages[i], items = pg.pageItems, pn = i + 1;
     for (var k = 0; k < items.length; k++) {
-      var it = items[k];
+      var it = real(items[k]);
       if (used[it.id]) continue;
       var L = lbl(it); if (skipLabel(L)) continue;
       var isGroup = it.constructor.name === "Group";
       if (!isGroup && !L) continue;
       try { if (it.itemLayer && !it.itemLayer.visible) continue; } catch (e) {}
+      if (isGroup) {
+        pageHasGroups[pn] = 1;
+        // a group holding only a "continued" part (already boxed above) → skip
+        var inner = [], news = 0, contOnly = 0; try { inner = it.allPageItems || []; } catch (e) {}
+        for (var g = 0; g < inner.length; g++) { var gi = real(inner[g]); if (gi.constructor.name !== "TextFrame" || tlen(gi) <= 40) continue; if (used[gi.id]) contOnly++; else news++; }
+        if (!news && contOnly) { markUsed(it); continue; }
+      }
       var box = addBox(pn, it.visibleBounds, L ? "lbl:" + L : "");
       markUsed(it);
       if (box) storyBoxes.push({ pn: pn, box: box, stories: storiesIn(it) });
     }
   }
+  // 2b) AUTOMATIC: the rest (not grouped / labelled): headline + what is below it inside its width
+  function firstSize(tf) {   // biggest letter size in the first line(s), with frame / text scaling
+    var mx = 0;
+    try {
+      var c = tf.characters, n = Math.min(c.length, 40);
+      for (var q = 0; q < n; q++) {
+        var ch = c[q], v = ch.pointSize, vs = 100;
+        try { vs = ch.verticalScale; } catch (e) {}
+        if (typeof v === "number" && typeof vs === "number") v = v * vs / 100;
+        if (typeof v === "number" && v > mx) mx = v;
+      }
+    } catch (e) {}
+    var fs = 100; try { fs = tf.absoluteVerticalScale; } catch (e) {}
+    if (typeof fs === "number" && fs > 0) mx = mx * fs / 100;
+    return mx;
+  }
+  var diag = [];
+  function textLen(tf) { try { return tf.contents.length; } catch (e) { return 0; } }
+  function kindOf(it) { try { return real(it).constructor.name; } catch (e) { return ""; } }
+  var autoCount = 0, storyFirstPage = {};
+  function storyKey(tf) { try { return "s" + tf.parentStory.id; } catch (e) { return ""; } }
+  for (var i0 = 0; i0 < nPages; i0++) {       // on which page does each story start?
+    var its0 = pages[i0].pageItems;
+    for (var k0 = 0; k0 < its0.length; k0++) {
+      var t0 = real(its0[k0]);
+      if (kindOf(t0) !== "TextFrame") continue;
+      var sk0 = storyKey(t0); if (sk0 && !(sk0 in storyFirstPage)) storyFirstPage[sk0] = i0 + 1;
+    }
+  }
+  for (var i2 = 0; i2 < nPages; i2++) {
+    if (pageHasGroups[i2 + 1]) continue;     // you grouped this page yourself – use only your groups
+    var pg2 = pages[i2], pn2 = i2 + 1, pb2 = pg2.bounds, PW = pb2[3] - pb2[1], PH = pb2[2] - pb2[0];
+    var free = [], sizes = [];
+    for (var k2 = 0; k2 < pg2.pageItems.length; k2++) {
+      var it2 = real(pg2.pageItems[k2]), kn = kindOf(it2);
+      if (used[it2.id] || skipLabel(lbl(it2))) continue;
+      if (kn !== "TextFrame" && kn !== "Rectangle" && kn !== "Oval" && kn !== "Polygon") continue;
+      try { if (it2.itemLayer && !it2.itemLayer.visible) continue; } catch (e) {}
+      var vb = it2.visibleBounds;
+      if ((vb[3] - vb[1]) < PW * 0.02 || (vb[2] - vb[0]) < PH * 0.008) continue;     // lines, dots
+      var rec = { it: it2, b: vb, text: kn === "TextFrame", size: 0, len: 0 };
+      if (rec.text) { rec.size = firstSize(it2); rec.len = textLen(it2); if (rec.len > 40 && rec.size) sizes.push(rec.size); }
+      free.push(rec);
+    }
+    if (!free.length) continue;
+    sizes.sort(function (a, b) { return a - b; });
+    var body = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 9;
+    if (i2 < 2) {   // for the "nothing found" message
+      var nT = 0, nR = 0, big = [];
+      for (var dq = 0; dq < free.length; dq++) { if (free[dq].text) { nT++; big.push(free[dq]); } else nR++; }
+      big.sort(function (a, b) { return b.size - a.size; });
+      var tops = []; for (var dt = 0; dt < Math.min(5, big.length); dt++) tops.push(Math.round(big[dt].size * 10) / 10 + "pt/" + big[dt].len + "ch/" + Math.round((big[dt].b[3] - big[dt].b[1]) / PW * 100) + "%w");
+      diag.push("Page " + pn2 + ": all items " + pg2.pageItems.length + ", text frames " + nT + ", pictures " + nR + ", body " + Math.round(body * 10) / 10 + "pt; biggest: " + tops.join(", "));
+    }
+    var heads = [];
+    for (var h = 0; h < free.length; h++) {
+      var r0 = free[h];
+      if (r0.text && r0.size >= Math.max(12, body * 1.45) && r0.len > 3 && r0.len < 260 && (r0.b[3] - r0.b[1]) >= PW * 0.12) { r0.head = true; r0.members = [r0]; heads.push(r0); }
+    }
+    var tol = PW * 0.02, contParts = {};
+    for (var m2 = 0; m2 < free.length; m2++) {
+      var r1 = free[m2]; if (r1.head) continue;
+      if (r1.text) {    // rest of a story that started on an earlier page = its own box ("continued from page …")
+        var skc = storyKey(r1.it);
+        if (skc && storyFirstPage[skc] && storyFirstPage[skc] < pn2) { (contParts[skc] = contParts[skc] || []).push(r1); continue; }
+      }
+      var cx = (r1.b[1] + r1.b[3]) / 2, best = null;
+      for (var hh = 0; hh < heads.length; hh++) {
+        var H2 = heads[hh];
+        if (cx < H2.b[1] - tol || cx > H2.b[3] + tol) continue;          // not under this headline's width
+        if (r1.b[0] < H2.b[0] - PH * 0.01) continue;                     // above the headline
+        if (!best || H2.b[0] > best.b[0]) best = H2;                     // nearest headline above
+      }
+      if (best) best.members.push(r1);
+    }
+    for (var ck in contParts) {
+      var cu = null; for (var ci = 0; ci < contParts[ck].length; ci++) { cu = union(cu, contParts[ck][ci].b); markUsed(contParts[ck][ci].it); }
+      var cbx = addBox(pn2, cu, "");
+      if (cbx) { storyBoxes.push({ pn: pn2, box: cbx, stories: [ck] }); autoCount++; }
+    }
+    for (var hz = 0; hz < heads.length; hz++) {
+      var H3 = heads[hz], ub = null, st2 = [], hasBody = false;
+      for (var hb = 0; hb < H3.members.length; hb++) if (H3.members[hb] !== H3 && H3.members[hb].text && H3.members[hb].len > 40) hasBody = true;
+      if (!hasBody) continue;      // page header, date strip … (no news text under it)
+      for (var mm = 0; mm < H3.members.length; mm++) {
+        ub = union(ub, H3.members[mm].b); markUsed(H3.members[mm].it);
+        st2 = st2.concat(storiesIn(H3.members[mm].it));
+      }
+      var bx2 = addBox(pn2, ub, "");
+      if (bx2) { storyBoxes.push({ pn: pn2, box: bx2, stories: st2 }); autoCount++; }
+    }
+  }
+
+  // first part of a threaded story that is in no box yet → its own text frames
+  for (var fs1 in firstPageOf) {
+    var fr = framesOf[fs1], np = 0; for (var pq in fr) np++;
+    if (np < 2) continue;
+    var fp = firstPageOf[fs1], has = false;
+    for (var sb0 = 0; sb0 < storyBoxes.length; sb0++) if (storyBoxes[sb0].pn === fp) { var stl = storyBoxes[sb0].stories; for (var y0 = 0; y0 < stl.length; y0++) if (stl[y0] === fs1) has = true; }
+    if (has) continue;
+    var fb = addBox(fp, fr[fp], "story:" + fs1);
+    if (fb) storyBoxes.push({ pn: fp, box: fb, stories: [fs1] });
+  }
+
   // threaded stories that run from a box on one page to a box on another page
   var byStory = {};
   for (var s = 0; s < storyBoxes.length; s++) {
@@ -147,7 +292,9 @@
   function q2(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
 
   if (!total) {
-    alert("No news boxes found.\n\nGroup each news item (headline + text + photo → Ctrl+G), or put them in the Articles panel, then run the script again.");
+    var kinds = {}; try { var a0 = pages[0].pageItems; for (var z0 = 0; z0 < a0.length; z0++) { var kk = kindOf(a0[z0]); kinds[kk] = (kinds[kk] || 0) + 1; } } catch (e) {}
+    var ks = []; for (var kx in kinds) ks.push(kx + " " + kinds[kx]);
+    alert("No news boxes found.\n\nPlease send a screenshot of this message to Claude.\n\n" + diag.join("\n") + "\nPage 1 item types: " + ks.join(", ") + "\nPages: " + nPages);
     return;
   }
   var base = doc.name.replace(/\.indd$/i, ""), folder;
@@ -158,6 +305,6 @@
   pick.encoding = "UTF-8"; pick.lineFeed = "Unix";
   if (!pick.open("w")) { alert("Could not write the file."); return; }
   pick.write(js); pick.close();
-  alert("Done ✓\n\n" + total + " news boxes on " + nPages + " pages, " + links + " \"continued\" links.\n\n" + summary.join("\n") +
+  alert("Done ✓\n\n" + total + " news boxes on " + nPages + " pages (" + autoCount + " found automatically), " + links + " \"continued\" links.\n\n" + summary.join("\n") +
     "\n\nSaved: " + pick.fsName + "\n\nWebsite: Admin → E-Paper → Map → 📥 Import InDesign map.");
 })();

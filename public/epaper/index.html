@@ -182,6 +182,7 @@
       <span class="today"><span class="dot"></span><span id="edDate"></span></span>
       <span class="spacer"></span>
       <span class="site" id="siteName"></span>
+      <a class="lo" id="epDash" href="/admin.html" hidden style="text-decoration:none">Dashboard</a>
       <button class="lo" id="epLogout" type="button" hidden>Logout</button>
     </div>
   </div>
@@ -952,6 +953,8 @@ if (MONTHLY){
 // logged in? show Logout at the top
 fetch("/api/me", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then(d => {
   if (!d || !d.user) return; const b = $("epLogout"); b.hidden = false;
+  const u = d.user, dash = $("epDash"); dash.hidden = false;
+  dash.href = u.role === "admin" ? "/admin.html" : (u.district ? "/district.html" : "/rollcall/");
   b.onclick = () => fetch("/api/logout", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).finally(() => location.href = "/");
 }).catch(() => {});
 </script>

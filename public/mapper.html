@@ -44,12 +44,20 @@
   .contnow{font-size:14px;line-height:1.5}
   .loading{padding:60px;text-align:center;color:var(--muted)}
   @media (max-width:900px){ .lay{grid-template-columns:1fr} .side{position:static} }
+.howto summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary h3{margin:0;white-space:nowrap}
+.howto summary .small{white-space:nowrap;margin-left:auto}
+.howto summary::after{content:"▸";font-size:18px;color:var(--muted);transition:transform .15s}
+.howto[open] summary::after{transform:rotate(90deg)}
+.howto[open] summary .small{display:none}
+.howto ol{margin:10px 0 0}
 </style>
 </head>
 <body>
 <div id="adminNav" data-current="epaper" hidden style="padding:10px 10px 0"></div>
 <div class="bar2"><div class="bar2-in">
-  <a class="btn sm" href="/">🏠 Home</a> <a class="btn sm" href="/admin.html#epaper">← Admin</a> <button class="btn sm" type="button" onclick="logout()">Logout</button>
+  <a class="btn sm" href="/">🏠 Home</a> <a class="btn sm" href="/admin.html#epaper">Dashboard</a> <a class="btn sm" href="/epaper/">E-Paper</a> <button class="btn sm" type="button" onclick="logout()">Logout</button>
   <select class="in" id="kind"><option value="daily">Daily paper</option><option value="monthly">Monthly journal</option></select>
   <input class="in" type="date" id="date">
   <input class="in" type="month" id="month" style="display:none">
@@ -64,13 +72,14 @@
   <button class="btn sm" id="clearBtn">Clear</button>
   <span id="state" class="small muted"></span>
   <button class="btn green" id="saveBtn">Save</button>
+  <button class="btn navy" id="pubBtn" title="Save this page, publish this paper and open it on the E-Paper page">🚀 Save &amp; Publish</button>
 </div></div>
 
 <div class="lay">
   <div class="stage"><div id="stage"><div class="loading">Choose a date…</div></div></div>
   <div class="side">
-    <div class="card" style="margin-bottom:12px">
-      <h3>How to</h3>
+    <details class="card howto" style="margin-bottom:12px">
+      <summary><h3>📖 Instructions</h3><span class="small muted">tap to open</span></summary>
       <ol>
         <li>At the top, choose Daily paper / Monthly journal and the date (month).</li>
         <li><b>Fastest:</b> in InDesign run <a href="/epaper/indesign/Suraksha-Map-Export.jsx" download>Suraksha-Map-Export.jsx</a>, then press <b>📥 Import InDesign map</b> here and choose the <i>-map.json</i> file. All pages get their boxes at once.</li>
@@ -79,10 +88,10 @@
         <li>New box: draw with the mouse on an empty area.</li>
         <li>To remove: select the box and press <b>Delete</b> (or the Delete key).</li>
         <li>Press <b>Save</b> and go to the next page.</li>
-        <li>When all pages are done, press <b>🚀 Publish</b> in Admin. Only then can readers see it.</li>
+        <li>When all pages are done, press <b>🚀 Save &amp; Publish</b> (or Publish in Admin). Only then can readers see it.</li>
         <li>If a story continues on another page: draw a box there too and Save. Then select the first part's box and, under <b>🔗 Continued</b>, choose that page and box and press <b>Link</b>.</li>
       </ol>
-    </div>
+    </details>
     <div class="card" id="contCard" style="margin-bottom:12px;display:none">
       <h3>🔗 Continued</h3>
       <div class="contnow" id="contNow"></div>
@@ -296,6 +305,19 @@ async function save(){
   } catch(e){ showMsg($("msg"), e.message); return false; }
 }
 $("saveBtn").onclick = save;
+/* Save & Publish: save this page, publish the paper, then open it on the E-Paper / Monthly page */
+$("pubBtn").onclick = async () => {
+  if (!pdf || !dateKey) { showMsg($("msg"), "First choose the date whose PDF is uploaded."); return; }
+  const kind = isMonthly() ? "monthly" : "daily";
+  const done = Object.keys(maps).filter(p => (maps[p] || []).length).length;
+  if (!confirm("Publish " + dateKey + "?\n\n" + (done || (boxes.length ? 1 : 0)) + " of " + pdf.numPages + " pages have news boxes. Everyone can see the paper once it is published.")) return;
+  $("pubBtn").disabled = true;
+  try {
+    if (dirty && !(await save())) { $("pubBtn").disabled = false; return; }
+    await api("/api/editions", { method: "PUT", body: { kind, key: dateKey, published: true } });
+    location.href = (kind === "monthly" ? "/masapatrika/" : "/epaper/") + "?date=" + encodeURIComponent(dateKey);
+  } catch(e){ showMsg($("msg"), "Publish failed: " + e.message); $("pubBtn").disabled = false; }
+};
 /* Import the map made in InDesign (Suraksha-Map-Export.jsx) */
 $("impBtn").onclick = () => { if (!pdf) { showMsg($("msg"), "First choose the date whose PDF is uploaded."); return; } $("impFile").value = ""; $("impFile").click(); };
 $("impFile").onchange = async () => {

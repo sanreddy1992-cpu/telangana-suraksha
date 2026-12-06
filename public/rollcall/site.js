@@ -99,7 +99,7 @@
     if (nav && api.me){
       nav.hidden = false;
       document.getElementById('topWho').textContent = api.me.role === 'admin' ? 'Admin · ' + api.me.username : api.me.username;
-      document.getElementById('rcAdmin').hidden = api.me.role !== 'admin';
+      document.getElementById('rcAdmin').href = api.me.role === 'admin' ? '/admin.html' : (api.me.district ? '/district.html' : '/rollcall/');
       document.getElementById('rcLogout').onclick = function () { fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }).finally(function () { location.href = '/'; }); };
     }
   });

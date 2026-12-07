@@ -423,6 +423,7 @@ async function save(){
   } catch(e){ stateText(); showMsg($("msg"), e.message); return false; }
 }
 $("saveBtn").onclick = save;
+window.SurakshaIdleSave = () => dirtyPages.size ? save() : true;   // auto logout: save the map first
 /* Save & Publish: save every changed page, publish the paper, then open it on the E-Paper / Monthly page */
 $("pubBtn").onclick = async () => {
   if (!pdf || !dateKey) { showMsg($("msg"), "First choose the date whose PDF is uploaded."); return; }
@@ -481,5 +482,6 @@ window.addEventListener("beforeunload", e => { if (dirtyPages.size){ e.preventDe
 })().catch(e => { if (e.message !== "Please log in") alert(e.message); });
 </script>
 <script src="/adminnav.js"></script>
+<script src="/idle.js"></script>
 </body>
 </html>

@@ -958,5 +958,6 @@ fetch("/api/me", { credentials: "same-origin" }).then(r => r.ok ? r.json() : nul
   b.onclick = () => fetch("/api/logout", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).finally(() => location.href = "/");
 }).catch(() => {});
 </script>
+<script src="/idle.js"></script>
 </body>
 </html>

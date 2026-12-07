@@ -109,5 +109,6 @@ async function load() { items = (await api("/api/subscribers")).items; view(); }
   await load();
 })().catch(e => { if (e.message !== "Please log in") alert(e.message); });
 </script>
+<script src="/idle.js"></script>
 </body>
 </html>

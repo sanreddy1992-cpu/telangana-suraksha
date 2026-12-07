@@ -787,10 +787,10 @@ function reportState(e, k, list, M, lastM){
   var later = list.some(function(x){ return x !== e && x.createdAt > e.createdAt && span(x).startM > lastM && span(x).startM <= M; });
   if (later) return null;
   var rep = (e.reported || {})[k], no = Object.assign({}, (e.noReport || {})[k] || {});
-  if (IGNORE_M != null){ if (rep === IGNORE_M) rep = undefined; delete no[IGNORE_M]; }
+  if (IGNORE_M != null){ if (rep != null && rep >= IGNORE_M) rep = undefined; delete no[IGNORE_M]; }   // listing who to ask: a later "reported" does not answer this statement
   var noKeys = Object.keys(no);
   if (rep != null && M >= rep) return null;
-  if (rep != null && M < rep) return {code:'OSL', e:e};
+  if (rep != null && M < rep) return no[M] ? {code:'OSL', e:e} : {code:'OSL', e:e, ask:true, was:noKeys.length > 0};   // reported only in a later statement: still ask for this one
   if (no[M]) return {code:'OSL', e:e};
   if (!noKeys.length && M > lastM + 6) return null;          // never answered for 3 days: taken as reported
   if (noKeys.some(function(x){ return +x < M; }) || !noKeys.length) return {code:'OSL', e:e, ask:true, was:noKeys.length > 0};

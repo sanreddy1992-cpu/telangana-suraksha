@@ -217,6 +217,7 @@ html[data-theme="dark"] .tabs button[aria-selected=true],html[data-theme="dark"]
 .drow:first-of-type{border-top:0}
 .drow .who{flex:1;min-width:200px;font-size:13.5px}
 .drow select{min-height:36px;max-width:240px}
+.btn.mailb{background:#c5221f;border-color:#c5221f;color:#fff}.btn.wab{background:#1faa53;border-color:#1faa53;color:#fff}
 .dsrbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dsrwrap{overflow-x:auto;padding:10px}
 .dsrwrap .dsr{min-width:2400px;font-size:12px}
@@ -404,6 +405,8 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
           <span style="flex:1"></span>
           <button class="btn green" type="button" id="dXlsx">⬇ Download Excel</button>
           <button class="btn" type="button" id="dPrint">🖨 Print</button>
+          <button class="btn mailb" type="button" id="dMail">📧 Save &amp; Send Mail</button>
+          <button class="btn wab" type="button" id="dWa">🟢 Save &amp; Send WhatsApp</button>
         </div>
         <div class="card sheet dsrwrap" id="dsrSheet" style="margin-top:12px"></div>
       </div>
@@ -503,6 +506,10 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         <div class="row">
           <label class="field"><span>Heading</span><input type="text" id="dsrTitle"></label>
           <label class="field" style="flex:0 1 220px"><span>Group (left side)</span><input type="text" id="dsrGroup"></label>
+        </div>
+        <div class="row">
+          <label class="field"><span>📧 Send DSR mail to (emails, comma)</span><input type="text" id="dsrMail" placeholder="e.g. controlroom@gmail.com"></label>
+          <label class="field" style="flex:0 1 260px"><span>🟢 WhatsApp number (optional)</span><input type="tel" id="dsrWa" placeholder="e.g. 9876543210"></label>
         </div>
         <div class="scroll"><table class="typetbl dsrset"><thead><tr><th>Row</th><th>Teams</th><th>No of Sections</th><th>I/C Name &amp; Contact No</th><th>Post / Place of Deployment</th><th>Place of Accommodation</th><th>Nature of Duties</th><th>Date of Deployment</th><th>District / Commissionerate</th><th>Zone</th><th></th></tr></thead><tbody id="dsrRows"></tbody></table></div>
         <div class="acts"><button class="btn sm" type="button" id="dsrAddRow">+ Add row</button><button class="btn sm ghost" type="button" id="dsrReset">Reset to the original DSR</button></div>
@@ -616,7 +623,7 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function pad(n){ return String(n).padStart(2,'0'); }
 var tt = null;
-function toast(m){ var t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function(){ t.hidden = true; }, 3800); }
+function toast(m, ms){ var t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function(){ t.hidden = true; }, ms || 3800); }
 
 /* ---------- dates & moments (each day: FN = parade, AN = roll call) ---------- */
 function dayNum(iso){ var p = iso.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
@@ -2172,13 +2179,51 @@ function dsrSheet(md){
   var yr = rows.length + 1; rows.push({h:61.5, cells:blank(st({fill:'FFFF00'}))}); merges.push('A' + yr + ':AC' + yr);
   return {name:'DSR', cols:widths, rows:rows, merges:merges, page:{paper:8, orient:'landscape', scale:40}};
 }
-$('#dXlsx').addEventListener('click', function(){
+function dsrFile(){
   var md = dsrModel(dsrDate());
-  if (md.asks && !confirm(md.asks + ' member(s): reporting not answered yet. Make the Excel anyway?')) return;
-  var bytes; try { bytes = buildXlsx([dsrSheet(md)]); } catch(err){ console.error(err); toast('The Excel file could not be made.'); return; }
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  a.download = 'DSR_AS_ON_' + dmy(md.D) + '_.xlsx'; document.body.appendChild(a); a.click(); a.remove();
-  toast('DSR Excel downloaded.');
+  if (md.asks && !confirm(md.asks + ' member(s): reporting not answered yet. Make the Excel anyway?')) return null;
+  var bytes; try { bytes = buildXlsx([dsrSheet(md)]); } catch(err){ console.error(err); toast('The Excel file could not be made.'); return null; }
+  var name = 'DSR_AS_ON_' + dmy(md.D) + '_.xlsx', type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  return {md:md, name:name, blob:new Blob([bytes], {type:type}), type:type, text:String(md.title || ('DSR ' + dmy(md.D))).trim()};
+}
+function dsrDownload(f){ var a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+function isPhone(){ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); }
+/* phone: share sheet with the Excel attached (pick Gmail / WhatsApp). Otherwise: save the file, then open mail / WhatsApp to attach it. */
+function dsrShare(f, app, fallback){
+  var file; try { file = new File([f.blob], f.name, {type:f.type}); } catch(e){ file = null; }
+  if (file && navigator.canShare && navigator.share && isPhone()){
+    var data = {files:[file], title:f.name, text:f.text};
+    var ok = false; try { ok = navigator.canShare(data); } catch(e){}
+    if (ok){
+      navigator.share(data).then(function(){ toast('DSR sent.'); }).catch(function(err){ if (err && err.name === 'AbortError') return; dsrDownload(f); fallback(); });
+      toast('Pick ' + app + ' — the Excel is attached.');
+      return;
+    }
+  }
+  dsrDownload(f); fallback();
+}
+$('#dXlsx').addEventListener('click', function(){
+  var f = dsrFile(); if (!f) return;
+  dsrDownload(f); toast('DSR Excel downloaded.');
+});
+$('#dMail').addEventListener('click', function(){
+  var f = dsrFile(); if (!f) return;
+  var cfg = dsrCfg(), to = String(cfg.mail || '').replace(/\s+/g, '');
+  dsrShare(f, 'Gmail', function(){
+    var body = 'Sir,\n\nPlease find the DSR ' + dmy(f.md.D) + ' attached (' + f.name + ').\n\n' + (S.settings.sigR || '');
+    setTimeout(function(){ location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(f.text) + '&body=' + encodeURIComponent(body); }, 400);
+    toast('Excel saved in Downloads (' + f.name + '). Attach it in the mail.', 6000);
+  });
+});
+$('#dWa').addEventListener('click', function(){
+  var f = dsrFile(); if (!f) return;
+  var num = String(dsrCfg().wa || '').replace(/\D/g, ''); if (num.length === 10) num = '91' + num;
+  dsrShare(f, 'WhatsApp', function(){
+    var txt = encodeURIComponent(f.text + '\n(' + f.name + ')');
+    var url = isPhone() ? 'whatsapp://send?' + (num ? 'phone=' + num + '&' : '') + 'text=' + txt : 'https://web.whatsapp.com/send?' + (num ? 'phone=' + num + '&' : '') + 'text=' + txt;
+    setTimeout(function(){ if (isPhone()) location.href = url; else window.open(url, '_blank'); }, 400);
+    toast('Excel saved in Downloads (' + f.name + '). Attach it in WhatsApp (📎 → Document).', 6000);
+  });
 });
 $('#dPrint').addEventListener('click', function(){
   var md = dsrModel(dsrDate());
@@ -2198,7 +2243,7 @@ var DSR_CSS = '.dsr{border-collapse:collapse;font-family:Calibri,Arial,sans-seri
 var DSR_F = ['name','teams','sections','ic','post','accom','nature','date','district','zone'];
 function renderDsrSettings(){
   var cfg = dsrCfg();
-  $('#dsrTitle').value = cfg.title || ''; $('#dsrGroup').value = cfg.group || '';
+  $('#dsrTitle').value = cfg.title || ''; $('#dsrGroup').value = cfg.group || ''; $('#dsrMail').value = cfg.mail || ''; $('#dsrWa').value = cfg.wa || '';
   $('#dsrRows').innerHTML = cfg.rows.map(function(r, i){
     return '<tr data-i="' + i + '">' + DSR_F.map(function(f){
       if (f === 'date') return '<td><input type="date" data-df="date" value="' + esc(r.date || '') + '"></td>';
@@ -2209,6 +2254,8 @@ function renderDsrSettings(){
 }
 $('#dsrTitle').addEventListener('change', function(){ dsrCfg().title = this.value; save(); });
 $('#dsrGroup').addEventListener('change', function(){ dsrCfg().group = this.value; save(); });
+$('#dsrMail').addEventListener('change', function(){ dsrCfg().mail = this.value.trim(); save(); });
+$('#dsrWa').addEventListener('change', function(){ dsrCfg().wa = this.value.trim(); save(); });
 $('#dsrRows').addEventListener('change', function(e){
   var tr = e.target.closest('tr'), f = e.target.dataset.df; if (!tr || !f) return;
   dsrCfg().rows[+tr.dataset.i][f] = e.target.value; save();

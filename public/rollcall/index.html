@@ -199,6 +199,11 @@ html[data-theme="dark"] .tabs button[aria-selected=true],html[data-theme="dark"]
 .dclr:hover{color:var(--red);border-color:var(--red)}
 .halfrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .halfrow .seg small{font-weight:600;opacity:.8}
+.dsrbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dsrwrap{overflow-x:auto;padding:10px}
+.dsrwrap .dsr{min-width:2400px;font-size:12px}
+.dsrset textarea{min-height:58px;font-size:13px}
+.dsrset input,.dsrset textarea{min-width:120px}
 [hidden]{display:none!important}
 @media print{
   body{background:#fff}
@@ -242,6 +247,7 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
   <nav class="tabs" id="tabs">
     <button data-tab="entry">Leave / Duty entry</button>
     <button data-tab="stmt">Statement</button>
+    <button data-tab="dsr">📊 DSR</button>
     <button data-tab="settings">Settings</button>
   </nav>
 
@@ -345,6 +351,26 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
   </section>
 
   <!-- SETTINGS -->
+  <section id="tab-dsr" hidden>
+    <div class="stack">
+      <div class="card noprint dsrbar">
+        <div class="sshead" style="margin:0"><b>📊</b>DSR — Control Room Information</div>
+        <div class="dpick" style="max-width:340px">
+          <button class="btn ghost dstep" type="button" id="dPrevD" aria-label="Previous day">‹</button>
+          <input type="date" id="dDate">
+          <button class="btn ghost dstep" type="button" id="dNextD" aria-label="Next day">›</button>
+        </div>
+        <button class="btn sm ghost" type="button" id="dTodayD">Today</button>
+        <span class="dshow" id="dDay"></span>
+        <span style="flex:1"></span>
+        <button class="btn green" type="button" id="dXlsx">⬇ Download Excel</button>
+        <button class="btn" type="button" id="dPrint">🖨 Print</button>
+      </div>
+      <div id="dCheck"></div>
+      <div class="card sheet dsrwrap" id="dsrSheet"></div>
+      <div class="hint noprint">Made from the same Leave / Duty entries as the Statement (status at the morning Parade of the date). Team details (I/C, place, nature of duties …) and which leave goes to which column: Settings → DSR and Settings → Leave &amp; duty types.</div>
+    </div>
+  </section>
   <section id="tab-settings" hidden>
     <div class="card lockcard" id="setLock" hidden>
       <div class="lockic">🔒</div>
@@ -362,6 +388,7 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         <button data-sec="types">Leave &amp; duty types</button>
         <button data-sec="teams">Members &amp; Teams</button>
         <button data-sec="heads">Headings &amp; strength</button>
+        <button data-sec="dsr">📊 DSR</button>
         <button data-sec="data">Backup</button>
       </div>
       <div data-sec="types" class="stack">
@@ -369,7 +396,7 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         <p class="hint">Rows appear in the statement in this order (change it with ↑ ↓).</p>
         <div class="box">
           <div class="stephead">Leaves</div>
-          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>In TA register</th><th></th></tr></thead><tbody id="typeRows"></tbody></table></div>
+          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>DSR column</th><th>In TA register</th><th></th></tr></thead><tbody id="typeRows"></tbody></table></div>
           <form class="row" id="typeAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
             <label class="field" style="flex:0 1 110px"><span>Code</span><input type="text" id="tCode" maxlength="8" placeholder="e.g. SCL" required></label>
             <label class="field"><span>Row name</span><input type="text" id="tLabel" placeholder="e.g. Special Casual Leave"></label>
@@ -378,7 +405,7 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         </div>
         <div class="box">
           <div class="stephead">Duties</div>
-          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>In TA register</th><th></th></tr></thead><tbody id="dutyRows"></tbody></table></div>
+          <div class="scroll"><table class="typetbl"><thead><tr><th>Code</th><th>Row name in statement</th><th>Starts</th><th>After last day</th><th>Dates in statement</th><th>Team name</th><th>DSR column</th><th>In TA register</th><th></th></tr></thead><tbody id="dutyRows"></tbody></table></div>
           <form class="row" id="dutyAdd" style="margin-top:12px;align-items:flex-end" autocomplete="off">
             <label class="field" style="flex:0 1 110px"><span>Code</span><input type="text" id="dCode" maxlength="8" placeholder="e.g. VIP" required></label>
             <label class="field"><span>Row name</span><input type="text" id="dLabel" placeholder="e.g. VIP Bandobast"></label>
@@ -431,6 +458,16 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
         <div class="scroll" id="memWrap"></div>
       </div>
           </div>
+      <div data-sec="dsr" class="stack">
+        <h2>DSR (Control Room Information)</h2>
+        <p class="hint">Heading ({date} = the DSR date), group name, and one row per platoon / section. "Teams" = which teams of Members &amp; Teams go in that row (comma between).</p>
+        <div class="row">
+          <label class="field"><span>Heading</span><input type="text" id="dsrTitle"></label>
+          <label class="field" style="flex:0 1 220px"><span>Group (left side)</span><input type="text" id="dsrGroup"></label>
+        </div>
+        <div class="scroll"><table class="typetbl dsrset"><thead><tr><th>Row</th><th>Teams</th><th>No of Sections</th><th>I/C Name &amp; Contact No</th><th>Post / Place of Deployment</th><th>Place of Accommodation</th><th>Nature of Duties</th><th>Date of Deployment</th><th>District / Commissionerate</th><th>Zone</th><th></th></tr></thead><tbody id="dsrRows"></tbody></table></div>
+        <div class="acts"><button class="btn sm" type="button" id="dsrAddRow">+ Add row</button><button class="btn sm ghost" type="button" id="dsrReset">Reset to the original DSR</button></div>
+      </div>
       <div data-sec="heads" class="stack">
         <h2>Headings &amp; strength</h2>
         <label class="field"><span>Parade statement title (before "AS ON date")</span><input type="text" id="setPTitle"></label>
@@ -905,7 +942,7 @@ function strengthBlock(ms, keepEmpty, notes){
 
 /* ---------- render: top + tabs ---------- */
 function renderTop(){ $('#storeWarn').hidden = STORE_OK || !!SITE; $('#abWarn').hidden = !(AB.handle && !AB.ok); $('#topStat').textContent = S.members.length + ' members · ' + S.teams.length + ' teams · ' + S.entries.length + ' entries'; }
-var TABS = ['entry','stmt','settings'];
+var TABS = ['entry','stmt','dsr','settings'];
 function setTab(t){
   UI.tab = t; try { localStorage.setItem(LS + '-tab', t); } catch(e){}
   document.querySelectorAll('#tabs button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
@@ -923,6 +960,7 @@ function render(){
   renderTop();
   if (UI.tab === 'entry'){ renderChips(); renderForm(); renderLog(); }
   else if (UI.tab === 'stmt') renderStatement();
+  else if (UI.tab === 'dsr') renderDsr();
   else if (!renderLock()) renderSettings();
 }
 onSubmit('#unlockForm', function(e){
@@ -1513,7 +1551,7 @@ function buildXlsx(sheets){
       var f = fontId({name:s.font || 'Calibri', sz:s.sz || 11, b:!!s.b, color:s.color || ''}), fl = fillId(s.fill), nf = s.nf || 0;
       xfIx[k] = xfs.length;
       xfs.push('<xf numFmtId="' + nf + '" fontId="' + f + '" fillId="' + fl + '" borderId="' + (s.border === false ? 0 : 1) + '" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"' + (nf ? ' applyNumberFormat="1"' : '') + (fl ? ' applyFill="1"' : '') + '>' +
-        '<alignment' + (s.h ? ' horizontal="' + s.h + '"' : '') + ' vertical="' + (s.v || 'center') + '"' + (s.wrap ? ' wrapText="1"' : '') + '/></xf>');
+        '<alignment' + (s.h ? ' horizontal="' + s.h + '"' : '') + ' vertical="' + (s.v || 'center') + '"' + (s.rot ? ' textRotation="' + s.rot + '"' : '') + (s.wrap ? ' wrapText="1"' : '') + '/></xf>');
     }
     return xfIx[k];
   }
@@ -1763,12 +1801,14 @@ function renderSettings(){
       '<td>' + (osl ? '–' : '<select data-f="after">' + opts(AFTER_OPTS, t.after) + '</select>') + '</td>' +
       '<td><select data-f="dates">' + opts(DATE_OPTS, t.dates) + '</select></td>' +
       '<td><select data-f="team">' + opts([['1','Show'],['0','Hide']], t.team ? '1' : '0') + '</select></td>' +
+      '<td><select data-f="dsr">' + opts([['', 'Auto (' + (t.kind === 'osl' ? 'OSL' : (DSR_DEF_COL[t.code] || 'Remarks')) + ')']].concat(DSR_COLS.map(function(c){ return [c, c]; }), [['present', 'Present (in team)']]), t.dsr || '') + '</select></td>' +
       '<td><select data-f="ta">' + opts([['bn','In BN'],['OD','Out duty (Full TA)'],['OS','Other state (Full TA)'],['leave','Leave (No TA)']], t.ta) + '</select></td>' +
       '<td><div class="acts" style="flex-wrap:nowrap"><button class="btn sm ghost" data-up="' + i + '"' + (nb(i, -1) >= 0 ? '' : ' disabled') + '>↑</button><button class="btn sm ghost" data-down="' + i + '"' + (nb(i, 1) >= 0 ? '' : ' disabled') + '>↓</button>' + (osl ? '' : '<button class="btn sm danger" data-tdel="' + i + '">✕</button>') + '</div></td></tr>';
   }
   var lvH = '', dtH = '';
   S.types.forEach(function(t, i){ if (t.kind === 'duty') dtH += rowHtml(t, i); else lvH += rowHtml(t, i); });
   $('#typeRows').innerHTML = lvH; $('#dutyRows').innerHTML = dtH;
+  if (UI.setSec === 'dsr') renderDsrSettings();
   var em = S.settings.empty || {}; $('#setEmptyP').value = em.parade === false ? '0' : '1'; $('#setEmptyR').value = em.rollcall === false ? '0' : '1';
   if (UI.setSec === 'teams') renderTeams();
   Object.keys(SETF).forEach(function(id){ if (document.activeElement !== $(id)) $(id).value = S.settings[SETF[id]] || ''; });
@@ -1869,6 +1909,206 @@ $('#bClear').addEventListener('click', function(){
   S.entries = []; S.notes = {}; save(); render(); toast('All entries deleted.');
 });
 
+/* ---------- DSR: Control Room Information (Daily Strength Return) ----------
+   Built from the same entries as the Statement: status of every member at the morning (Parade) of the date. */
+var DSR_COLS = ['Record permission','CL','EL','EOL','SICK/ML','PL','OSL','AWL','Desertion','Under Suspension','Training Courses','Attached to BN Hqrs/ COYS','Attached to Other Units','Tappal Duty/ If any','Attached from Other Coys','Remarks'];
+var DSR_HEADS = ['Record permission','CL','EL','EOL','SICK/ML','PL','OSL','AWL','Desertion','Under \nSuspension','Training Courses','Attached to BN Hqrs/ COYS','Attached to Other Units ','Tappal Duty/\nIf any','Attached from Other Coys ','Remarks'];
+var DSR_DEF_COL = {CL:'CL', EL:'EL', ASLS:'EL', EOL:'EOL', ML:'SICK/ML', SICK:'SICK/ML', PL:'PL', OSL:'OSL', AWL:'AWL', TRG:'Training Courses', OUT:'Training Courses',
+  ATT:'Tappal Duty/ If any', SPT:'Tappal Duty/ If any', BND:'Attached to BN Hqrs/ COYS', EC:'present', STR:'present'};
+function dsrDefaults(){
+  var post = '12TH BN TGSP, ANNEPARTHY, NALGONDA', acc = 'BN HQRS, ANNEPARTHY, NALGONDA.', nat = 'Classes on MFR, CSSR, Swimming, Boat Handling', dist = 'ANNEPARTHY, NALGONDA.';
+  return {title:'CONTROL ROOM INFRMATION OF SDRF GROUP 12th BN TGSP AS ON {date}.', group:'SDRF GROUP', rows:[
+    {name:'GROUP HQrs', teams:'Admin Staff, ' + (S.settings.ecTeam || 'Employed Coy'), sections:'GROUP HQrs', ic:'Sri Y.Ravinder- RI,\n8712596494', post:post, accom:acc, nature:nat, date:'2025-11-11', district:dist, zone:''},
+    {name:'TEAM-01', teams:'TEAM-01', sections:'3', ic:'Sri K.Ramesh-RSI\n8686888802', post:post, accom:acc, nature:nat, date:'2026-04-03', district:dist, zone:''},
+    {name:'TEAM-02', teams:'TEAM-02', sections:'3', ic:'Sri A.Ramesh-RSI\n8712505207', post:post, accom:acc, nature:nat, date:'2026-04-03', district:dist, zone:''},
+    {name:'TEAM-03', teams:'TEAM-03', sections:'3', ic:'Sri Ch.Muralidhar \nARSI-1387, \n8712584998', post:post, accom:acc, nature:nat, date:'2026-04-03', district:dist, zone:''}]};
+}
+function dsrCfg(){ if (!S.settings.dsr) S.settings.dsr = dsrDefaults(); return S.settings.dsr; }
+function dsrColOf(t, e){
+  if (!t) return 'Remarks';
+  if (t.out && e && e.natOther) return 'Attached to Other Units';
+  if (t.dsr) return t.dsr;
+  if (t.kind === 'osl') return 'OSL';
+  return DSR_DEF_COL[t.code] || (t.kind === 'duty' ? 'Remarks' : 'Remarks');
+}
+function baseTeam(m){ return (m.team === S.settings.ecTeam && m.homeTeam != null) ? (m.homeTeam || '') : (m.team || ''); }
+function dsrModel(D){
+  var cfg = dsrCfg(), M = momentOf(D, 'parade');
+  var rows = cfg.rows.map(function(r){ return {r:r, teams:String(r.teams || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean), present:[], cols:{}}; });
+  var asks = 0;
+  function rowFor(m){
+    var t = baseTeam(m);
+    for (var i = 0; i < rows.length; i++) if (rows[i].teams.indexOf(t) >= 0) return rows[i];
+    var nr = {r:{name:t || 'No team', teams:t, sections:'', ic:'', post:'', accom:'', nature:'', date:'', district:'', zone:''}, teams:[t], present:[], cols:{}, extra:true};
+    rows.push(nr); return nr;
+  }
+  S.members.forEach(function(m){
+    var st = statusOn(m, M), row = rowFor(m);
+    if (st.ask) asks++;
+    if (st.code === 'PARADE'){ row.present.push(m); return; }
+    var t = st.code === 'OSLFROM' || st.code === 'OSL' ? null : typeOf(st.code);
+    var col = st.code === 'OSLFROM' || st.code === 'OSL' ? 'OSL' : dsrColOf(t, st.e);
+    if (col === 'present'){ row.present.push(m); return; }
+    if (DSR_COLS.indexOf(col) < 0) col = 'Remarks';
+    var per, suffix = '';
+    if (st.code === 'OSLFROM' || (st.code === 'OSL' && !st.manual)) per = st.e && st.e.to ? '(' + dmy(st.e.to) + 'AN)' : '';
+    else if (st.e && !(t && t.kind === 'duty' && !st.e.to)) per = periodText(st.e, 'full');   // open-ended duty (e.g. attached): no dates
+    if (t && t.code !== col && t.kind !== 'duty' && ['CL','EL','EOL','PL','OSL','AWL'].indexOf(t.code) < 0 && t.code !== 'ML') suffix = t.code;     // e.g. ASLS shown in the EL column
+    var ex = st.e ? extraText(st.e) : '';
+    var key = per + '|' + suffix + '|' + ex;
+    var c = row.cols[col] = row.cols[col] || {n:0, groups:{}, order:[]};
+    if (!c.groups[key]){ c.groups[key] = {per:per, suffix:suffix, ex:ex, ms:[]}; c.order.push(key); }
+    c.groups[key].ms.push(m); c.n++;
+  });
+  rows.forEach(function(x){ x.total = x.present.length + DSR_COLS.reduce(function(a, c){ return a + (x.cols[c] ? x.cols[c].n : 0); }, 0); });
+  var tot = {present:0, cols:{}, all:0};
+  rows.forEach(function(x){ tot.present += x.present.length; tot.all += x.total; DSR_COLS.forEach(function(c){ tot.cols[c] = (tot.cols[c] || 0) + (x.cols[c] ? x.cols[c].n : 0); }); });
+  return {D:D, cfg:cfg, rows:rows, tot:tot, asks:asks, title:String(cfg.title || '').replace('{date}', dmy(D))};
+}
+function p2n(n){ return (n < 10 ? '0' : '') + n; }
+/* one cell as runs: [{t, color, b}] */
+function dsrPresentRuns(ms){ if (!ms.length) return []; return [{t:'T-' + p2n(ms.length), color:'FF0000', b:true}, {t:'\n' + plain(memberSegs(ms)), b:true}]; }
+function dsrColRuns(c){
+  if (!c || !c.n) return [];
+  var out = [{t:'T-' + p2n(c.n), color:'FF0000', b:true}];
+  c.order.forEach(function(k){
+    var g = c.groups[k];
+    out.push({t:'\n' + plain(memberSegs(g.ms)), b:true});
+    if (g.ex) out.push({t:' (' + g.ex + ')', b:false});
+    if (g.per) out.push({t:'\n' + g.per, b:false});
+    if (g.suffix) out.push({t:' ' + g.suffix, color:'FF0000', b:true});
+  });
+  return out;
+}
+function runsHtml(runs){ return runs.map(function(r){ return '<span style="' + (r.color ? 'color:#' + r.color + ';' : '') + (r.b ? 'font-weight:700' : 'font-weight:400') + '">' + esc(r.t).replace(/\n/g, '<br>') + '</span>'; }).join(''); }
+function dsrDateText(iso){ if (!iso) return ''; var p = iso.split('-'); return +p[1] + '/' + +p[2] + '/' + p[0]; }
+function dsrTableHtml(md){
+  var cfg = md.cfg, H = ['','coy ','No of Sections ','I/C Name &\n Contact No','Post/\nPlace of \nDeployment','Place of \nAccommodation','Nature of Duties ','Date of\n Deployment ','District /\nCommissionerate','Zone','Present Strength Present / With  G.No'].concat(DSR_HEADS, ['Platoon/\nSection Total','TOTAL']);
+  var h = '<table class="dsr"><tr><td colspan="29" class="dt">' + esc(md.title) + '</td></tr><tr class="dh">';
+  H.forEach(function(x, i){ h += '<th' + (i === 1 ? ' class="rot"' : '') + '>' + (i === 1 ? '<span>' + esc(x) + '</span>' : esc(x).replace(/\n/g, '<br>')) + '</th>'; });
+  h += '</tr><tr class="dn">';
+  for (var i = 1; i <= 29; i++) h += '<td>' + (i === 28 ? '' : (i === 29 ? 28 : i)) + '</td>';
+  h += '</tr><tr class="dy"><td colspan="29"></td></tr>';
+  md.rows.forEach(function(x, ri){
+    var r = x.r;
+    h += '<tr class="dr">' + '<td></td>' + (ri === 0 ? '<td class="rot" rowspan="' + (md.rows.length + 1) + '"><span>' + esc(cfg.group) + '</span></td>' : '') +
+      '<td>' + esc(r.sections) + '</td><td>' + esc(r.ic).replace(/\n/g, '<br>') + '</td><td>' + esc(r.post) + '</td><td>' + esc(r.accom) + '</td><td>' + esc(r.nature) + '</td><td>' + esc(dsrDateText(r.date)) + '</td><td>' + esc(r.district) + '</td><td>' + esc(r.zone) + '</td>' +
+      '<td class="pl">' + runsHtml(dsrPresentRuns(x.present)) + '</td>' +
+      DSR_COLS.map(function(c){ return '<td>' + runsHtml(dsrColRuns(x.cols[c])) + '</td>'; }).join('') +
+      '<td class="b">' + x.total + '</td>' + (ri === 0 ? '<td class="b" rowspan="' + (md.rows.length + 1) + '">' + md.tot.all + '</td>' : '') + '</tr>';
+  });
+  h += '<tr class="dt2"><td></td><td colspan="8">Total Coy Strength</td><td>' + (md.tot.present || '') + '</td>' + DSR_COLS.map(function(c){ return '<td>' + (md.tot.cols[c] || '') + '</td>'; }).join('') + '<td>' + md.tot.all + '</td></tr>';
+  h += '<tr class="dy big"><td colspan="29"></td></tr></table>';
+  return h;
+}
+function renderDsr(){
+  if (!$('#dDate').value) $('#dDate').value = today();
+  var D = $('#dDate').value, md = dsrModel(D), DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  $('#dDay').textContent = dmy(D) + ' · ' + DW[new Date(dayNum(D) * 864e5).getUTCDay()] + ' · as on the morning Parade';
+  $('#dCheck').innerHTML = md.asks ? '<div class="warnbar">⚠ ' + md.asks + ' member' + (md.asks > 1 ? 's' : '') + ': reporting after leave not answered yet (shown in OSL). Answer it in Statement → Generate.</div>'
+    : (md.tot.all === S.members.length ? '<div class="okbar">✓ Total ' + md.tot.all + ' = members ' + S.members.length + '. DSR ready.</div>' : '<div class="warnbar">Total ' + md.tot.all + ', members ' + S.members.length + '. They do not match.</div>');
+  $('#dsrSheet').innerHTML = dsrTableHtml(md);
+}
+$('#dDate').addEventListener('change', renderDsr);
+$('#dPrevD').addEventListener('click', function(){ $('#dDate').value = addDays($('#dDate').value || today(), -1); renderDsr(); });
+$('#dNextD').addEventListener('click', function(){ $('#dDate').value = addDays($('#dDate').value || today(), 1); renderDsr(); });
+$('#dTodayD').addEventListener('click', function(){ $('#dDate').value = today(); renderDsr(); });
+
+/* Excel in the same layout as the DSR sheet */
+function dsrSheet(md){
+  var F = 'Calibri';
+  function st(o){ return Object.assign({font:F, sz:12, b:true, h:'center', v:'center', wrap:true}, o || {}); }
+  var widths = [7.3, 12.9, 15.3, 27.1, 19.7, 17.4, 16, 13.7, 16.3, 8.3, 44.9, 35.7, 19.6, 21.3, 20.1, 21.3, 19.9, 19.1, 12.6, 11, 12.7, 22.5, 22.6, 19.9, 16.9, 19, 10, 11.9, 10];
+  var rows = [], merges = [], n = md.rows.length;
+  function blank(s){ var a = []; for (var i = 0; i < 29; i++) a.push({s:s}); return a; }
+  var r1 = blank(st({sz:14})); r1[0] = {v:md.title, s:st({sz:14})}; rows.push({h:61.5, cells:r1}); merges.push('A1:AC1');
+  var H = ['','coy ','No of Sections ','I/C Name &\n Contact No','Post/\nPlace of \nDeployment\n','Place of \nAccommodation\n','Nature of Duties ','Date of\n Deployment ','District /\nCommissionerate','Zone','Present Strength Present / With  G.No'].concat(DSR_HEADS, ['Platoon/\nSection Total','TOTAL']);
+  rows.push({h:61.5, cells:H.map(function(x, i){ return {v:x, s:st(i === 1 ? {rot:90} : {})}; })});
+  rows.push({h:15.5, cells:H.map(function(x, i){ return {v:i === 27 ? '' : (i === 28 ? 28 : i + 1), s:st()}; })});
+  rows.push({h:15.5, cells:blank(st({fill:'FFFF00'}))}); merges.push('A4:AC4');
+  var first = 5;
+  md.rows.forEach(function(x, ri){
+    var r = x.r, cells = [], lines = 1;
+    function L(runs){ var t = runs.map(function(a){ return a.t; }).join(''); var k = 0; t.split('\n').forEach(function(seg){ k += Math.max(1, Math.ceil(seg.length / 40)); }); lines = Math.max(lines, k); return runs; }
+    cells.push({s:st()});
+    cells.push(ri === 0 ? {v:md.cfg.group, s:st({rot:90})} : {s:st({rot:90})});
+    cells.push({v:r.sections || '', s:st()});
+    cells.push({v:r.ic || '', s:st()});
+    cells.push({v:r.post || '', s:st()}); cells.push({v:r.accom || '', s:st()}); cells.push({v:r.nature || '', s:st()});
+    cells.push({v:dsrDateText(r.date), s:st()});
+    cells.push({v:r.district || '', s:st()}); cells.push({v:r.zone || '', s:st()});
+    var pr = L(dsrPresentRuns(x.present)); cells.push(pr.length ? {runs:pr, s:st({h:'left', v:'top'})} : {s:st({h:'left', v:'top'})});
+    DSR_COLS.forEach(function(c){ var rr = L(dsrColRuns(x.cols[c])); cells.push(rr.length ? {runs:rr, s:st()} : {s:st()}); });
+    cells.push({v:x.total, s:st()});
+    cells.push(ri === 0 ? {v:md.tot.all, s:st()} : {s:st()});
+    rows.push({h:Math.max(65.5, lines * 16.5), cells:cells});
+  });
+  var tr = rows.length + 1, tc = [{s:st({fill:'B7DDE8'})}];
+  tc.push({s:st({rot:90})});
+  tc.push({v:'Total Coy Strength ', s:st({fill:'B7DDE8'})}); for (var i = 0; i < 7; i++) tc.push({s:st({fill:'B7DDE8'})});
+  tc.push({v:md.tot.present, s:st({fill:'B7DDE8'})});
+  DSR_COLS.forEach(function(c){ tc.push({v:md.tot.cols[c] || '', s:st({fill:'B7DDE8'})}); });
+  tc.push({v:md.tot.all, s:st({fill:'B7DDE8'})}); tc.push({s:st()});
+  rows.push({h:61.5, cells:tc}); merges.push('C' + tr + ':J' + tr);
+  merges.push('B' + first + ':B' + tr); merges.push('AC' + first + ':AC' + tr);
+  var yr = rows.length + 1; rows.push({h:61.5, cells:blank(st({fill:'FFFF00'}))}); merges.push('A' + yr + ':AC' + yr);
+  return {name:'DSR', cols:widths, rows:rows, merges:merges, page:{paper:8, orient:'landscape', scale:40}};
+}
+$('#dXlsx').addEventListener('click', function(){
+  var md = dsrModel($('#dDate').value || today());
+  if (md.asks && !confirm(md.asks + ' member(s): reporting not answered yet. Make the Excel anyway?')) return;
+  var bytes; try { bytes = buildXlsx([dsrSheet(md)]); } catch(err){ console.error(err); toast('The Excel file could not be made.'); return; }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download = 'DSR_AS_ON_' + dmy(md.D) + '_.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+  toast('DSR Excel downloaded.');
+});
+$('#dPrint').addEventListener('click', function(){
+  var md = dsrModel($('#dDate').value || today());
+  var w = window.open('', '_blank'); if (!w){ toast('Allow pop-ups to print.'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>DSR ' + esc(dmy(md.D)) + '</title><style>' + DSR_CSS + '@page{size:A3 landscape;margin:8mm}body{margin:0;font-family:Calibri,Arial,sans-serif}.dsr{width:100%;font-size:8.5px}</style></head><body>' + dsrTableHtml(md) + '<script>setTimeout(function(){print()},300)<\/script><script src="/adminnav.js"></script>
+</body></html>');
+  w.document.close();
+});
+var DSR_CSS = '.dsr{border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-weight:700;color:#000;background:#fff}' +
+  '.dsr td,.dsr th{border:1px solid #000;padding:3px 4px;text-align:center;vertical-align:middle;font-size:inherit}' +
+  '.dsr .dt{font-size:1.25em;height:46px;border:0;border-bottom:1px solid #000}.dsr .dh th{height:70px;font-weight:700}' +
+  '.dsr .rot span{display:inline-block;transform:rotate(-90deg);white-space:nowrap}.dsr .dn td{font-size:.9em}' +
+  '.dsr .dy td{background:#ffff00;height:10px}.dsr .dy.big td{height:40px}.dsr .pl{text-align:left;vertical-align:top}' +
+  '.dsr .dt2 td{background:#b7dde8;height:42px}';
+(function(){ var s = document.createElement('style'); s.textContent = DSR_CSS; document.head.appendChild(s); })();
+
+/* Settings → DSR */
+var DSR_F = ['name','teams','sections','ic','post','accom','nature','date','district','zone'];
+function renderDsrSettings(){
+  var cfg = dsrCfg();
+  $('#dsrTitle').value = cfg.title || ''; $('#dsrGroup').value = cfg.group || '';
+  $('#dsrRows').innerHTML = cfg.rows.map(function(r, i){
+    return '<tr data-i="' + i + '">' + DSR_F.map(function(f){
+      if (f === 'date') return '<td><input type="date" data-df="date" value="' + esc(r.date || '') + '"></td>';
+      if (f === 'ic' || f === 'post' || f === 'accom' || f === 'nature') return '<td><textarea data-df="' + f + '">' + esc(r[f] || '') + '</textarea></td>';
+      return '<td><input type="text" data-df="' + f + '" value="' + esc(r[f] || '') + '"></td>';
+    }).join('') + '<td><div class="acts" style="flex-wrap:nowrap"><button class="btn sm ghost" data-dup="' + i + '"' + (i ? '' : ' disabled') + '>↑</button><button class="btn sm ghost" data-ddown="' + i + '"' + (i < cfg.rows.length - 1 ? '' : ' disabled') + '>↓</button><button class="btn sm danger" data-ddel="' + i + '">✕</button></div></td></tr>';
+  }).join('');
+}
+$('#dsrTitle').addEventListener('change', function(){ dsrCfg().title = this.value; save(); });
+$('#dsrGroup').addEventListener('change', function(){ dsrCfg().group = this.value; save(); });
+$('#dsrRows').addEventListener('change', function(e){
+  var tr = e.target.closest('tr'), f = e.target.dataset.df; if (!tr || !f) return;
+  dsrCfg().rows[+tr.dataset.i][f] = e.target.value; save();
+});
+$('#dsrRows').addEventListener('click', function(e){
+  var rows = dsrCfg().rows, u = e.target.closest('[data-dup]'), d = e.target.closest('[data-ddown]'), x = e.target.closest('[data-ddel]');
+  function sw(a, b){ var t = rows[a]; rows[a] = rows[b]; rows[b] = t; }
+  if (u) sw(+u.dataset.dup, +u.dataset.dup - 1);
+  else if (d) sw(+d.dataset.ddown, +d.dataset.ddown + 1);
+  else if (x){ if (!confirm('Remove this DSR row?')) return; rows.splice(+x.dataset.ddel, 1); }
+  else return;
+  save(); renderDsrSettings();
+});
+$('#dsrAddRow').addEventListener('click', function(){ dsrCfg().rows.push({name:'', teams:'', sections:'', ic:'', post:'', accom:'', nature:'', date:'', district:'', zone:''}); save(); renderDsrSettings(); });
+$('#dsrReset').addEventListener('click', function(){ if (!confirm('Put back the heading and rows of the original DSR (07-12-2026)?')) return; S.settings.dsr = dsrDefaults(); save(); renderDsrSettings(); });
+
+
 /* ---------- start ---------- */
 function boot(){
 load();
@@ -1888,6 +2128,5 @@ else boot();
 })();
 
 </script>
-<script src="/adminnav.js"></script>
 </body>
 </html>

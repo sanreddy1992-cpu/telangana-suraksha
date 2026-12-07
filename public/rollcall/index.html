@@ -2065,8 +2065,7 @@ $('#dXlsx').addEventListener('click', function(){
 $('#dPrint').addEventListener('click', function(){
   var md = dsrModel($('#dDate').value || today());
   var w = window.open('', '_blank'); if (!w){ toast('Allow pop-ups to print.'); return; }
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>DSR ' + esc(dmy(md.D)) + '</title><style>' + DSR_CSS + '@page{size:A3 landscape;margin:8mm}body{margin:0;font-family:Calibri,Arial,sans-serif}.dsr{width:100%;font-size:8.5px}</style></head><body>' + dsrTableHtml(md) + '<script>setTimeout(function(){print()},300)<\/script><script src="/adminnav.js"></script>
-</body></html>');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>DSR ' + esc(dmy(md.D)) + '</title><style>' + DSR_CSS + '@page{size:A3 landscape;margin:8mm}body{margin:0;font-family:Calibri,Arial,sans-serif}.dsr{width:100%;font-size:8.5px}<\/style><\/head><body>' + dsrTableHtml(md) + '<script>setTimeout(function(){print()},300)<\/script><\/body><\/html>');
   w.document.close();
 });
 var DSR_CSS = '.dsr{border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-weight:700;color:#000;background:#fff}' +
@@ -2128,5 +2127,6 @@ else boot();
 })();
 
 </script>
+<script src="/adminnav.js"></script>
 </body>
 </html>

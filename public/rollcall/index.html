@@ -199,6 +199,24 @@ html[data-theme="dark"] .tabs button[aria-selected=true],html[data-theme="dark"]
 .dclr:hover{color:var(--red);border-color:var(--red)}
 .halfrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .halfrow .seg small{font-weight:600;opacity:.8}
+.dsrsteps{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:12px;align-items:start}
+.dsrsteps #ds2,.dsrsteps #ds3{grid-column:2}
+.dsrsteps #ds1{grid-row:1/span 2}
+@media(max-width:760px){.dsrsteps{grid-template-columns:1fr}.dsrsteps #ds2,.dsrsteps #ds3,.dsrsteps #ds1{grid-column:1;grid-row:auto}}
+.dsrsteps .dpick input{width:auto;flex:1;min-width:0}
+.dsrsteps .dquick .btn{flex:1}
+.dtl{width:100%;border-collapse:collapse;font-size:13.5px}
+.dtl th,.dtl td{border-bottom:1px solid var(--line2);padding:6px 6px;text-align:left;vertical-align:top}
+.dtl th{font-size:12px;color:var(--muted);font-weight:700}
+.dtl .tg{display:inline-block;border-radius:6px;padding:1px 7px;font-weight:800;font-size:12px;color:#fff;background:var(--acc)}
+.dtl .tg.lv{background:#c0392b}
+.dsec{border:1.5px solid var(--line2);border-radius:12px;padding:8px 10px;margin-top:8px}
+.dsec h4{margin:0 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
+.dsec h4 .n{background:var(--acc);color:#fff;border-radius:20px;padding:0 9px;font-size:12px}
+.drow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line2)}
+.drow:first-of-type{border-top:0}
+.drow .who{flex:1;min-width:200px;font-size:13.5px}
+.drow select{min-height:36px;max-width:240px}
 .dsrbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dsrwrap{overflow-x:auto;padding:10px}
 .dsrwrap .dsr{min-width:2400px;font-size:12px}
@@ -353,22 +371,43 @@ html[data-theme="dark"] dialog{background:var(--card);color:var(--ink)}
   <!-- SETTINGS -->
   <section id="tab-dsr" hidden>
     <div class="stack">
-      <div class="card noprint dsrbar">
-        <div class="sshead" style="margin:0"><b>📊</b>DSR — Control Room Information</div>
-        <div class="dpick" style="max-width:340px">
-          <button class="btn ghost dstep" type="button" id="dPrevD" aria-label="Previous day">‹</button>
-          <input type="date" id="dDate">
-          <button class="btn ghost dstep" type="button" id="dNextD" aria-label="Next day">›</button>
+      <div class="dsrsteps noprint">
+        <div class="card sstep" id="ds1">
+          <div class="sshead"><b>1</b>DSR date</div>
+          <div class="dpick">
+            <button class="btn ghost dstep" type="button" id="dPrevD" aria-label="Previous day">‹</button>
+            <input type="date" id="dDate">
+            <button class="btn ghost dstep" type="button" id="dNextD" aria-label="Next day">›</button>
+          </div>
+          <div class="dquick"><button class="btn sm ghost" type="button" data-dq="0">Today</button><button class="btn sm ghost" type="button" data-dq="1">Tomorrow</button></div>
+          <div class="dshow" id="dDay"></div>
+          <button class="btn snext" type="button" id="dsNext1">Next ›</button>
         </div>
-        <button class="btn sm ghost" type="button" id="dTodayD">Today</button>
-        <span class="dshow" id="dDay"></span>
-        <span style="flex:1"></span>
-        <button class="btn green" type="button" id="dXlsx">⬇ Download Excel</button>
-        <button class="btn" type="button" id="dPrint">🖨 Print</button>
+        <div class="card sstep" id="ds2" hidden>
+          <div class="sshead"><b>2</b><span id="ds2Head">Leaves &amp; duties added today</span></div>
+          <div id="dsToday"></div>
+          <div class="acts" style="justify-content:space-between"><button class="btn ghost" type="button" id="dsBack2">‹ Back</button><button class="btn ghost" type="button" id="dsAdd">✏ Add / change</button><button class="btn snext" type="button" id="dsNext2">OK ›</button></div>
+        </div>
+        <div class="card sstep" id="ds3" hidden>
+          <div class="sshead"><b>3</b>Duties → DSR section</div>
+          <div class="hint">Members on duty on the DSR date, put in the DSR column of their duty. Change the section if needed (it is remembered for that entry).</div>
+          <div id="dsDuty"></div>
+          <div id="dCheck"></div>
+          <div class="acts" style="justify-content:space-between"><button class="btn ghost" type="button" id="dsBack3">‹ Back</button></div>
+          <button class="btn green sgen" type="button" id="dGen">▶ Generate DSR</button>
+        </div>
       </div>
-      <div id="dCheck"></div>
-      <div class="card sheet dsrwrap" id="dsrSheet"></div>
-      <div class="hint noprint">Made from the same Leave / Duty entries as the Statement (status at the morning Parade of the date). Team details (I/C, place, nature of duties …) and which leave goes to which column: Settings → DSR and Settings → Leave &amp; duty types.</div>
+      <div class="card spl" id="dPlace"><div class="spl-ic">📊</div><b>Make the DSR in 3 steps</b><div class="hint">1 · Pick the date → Next (after 5 pm it is tomorrow)<br>2 · Check today's leaves &amp; duties → OK<br>3 · Duties into DSR sections → Generate DSR</div></div>
+      <div id="dOut" hidden>
+        <div class="card noprint dsrbar">
+          <div class="sshead" style="margin:0"><b>✓</b><span id="dOutHead">DSR ready</span></div>
+          <span style="flex:1"></span>
+          <button class="btn green" type="button" id="dXlsx">⬇ Download Excel</button>
+          <button class="btn" type="button" id="dPrint">🖨 Print</button>
+        </div>
+        <div class="card sheet dsrwrap" id="dsrSheet" style="margin-top:12px"></div>
+      </div>
+      <div class="hint noprint">Made from the same Leave / Duty entries as the Statement (status at the morning Parade of the date). Team details (I/C, place, nature of duties …): Settings → DSR. Default column of each leave / duty: Settings → Leave &amp; duty types.</div>
     </div>
   </section>
   <section id="tab-settings" hidden>
@@ -1926,6 +1965,7 @@ function dsrDefaults(){
 function dsrCfg(){ if (!S.settings.dsr) S.settings.dsr = dsrDefaults(); return S.settings.dsr; }
 function dsrColOf(t, e){
   if (!t) return 'Remarks';
+  if (e && e.dsrCol && (e.dsrCol === 'present' || DSR_COLS.indexOf(e.dsrCol) >= 0)) return e.dsrCol;   // chosen in DSR step 3
   if (t.out && e && e.natOther) return 'Attached to Other Units';
   if (t.dsr) return t.dsr;
   if (t.kind === 'osl') return 'OSL';
@@ -2001,18 +2041,96 @@ function dsrTableHtml(md){
   h += '<tr class="dy big"><td colspan="29"></td></tr></table>';
   return h;
 }
-function renderDsr(){
-  if (!$('#dDate').value) $('#dDate').value = today();
-  var D = $('#dDate').value, md = dsrModel(D), DW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  $('#dDay').textContent = dmy(D) + ' · ' + DW[new Date(dayNum(D) * 864e5).getUTCDay()] + ' · as on the morning Parade';
-  $('#dCheck').innerHTML = md.asks ? '<div class="warnbar">⚠ ' + md.asks + ' member' + (md.asks > 1 ? 's' : '') + ': reporting after leave not answered yet (shown in OSL). Answer it in Statement → Generate.</div>'
-    : (md.tot.all === S.members.length ? '<div class="okbar">✓ Total ' + md.tot.all + ' = members ' + S.members.length + '. DSR ready.</div>' : '<div class="warnbar">Total ' + md.tot.all + ', members ' + S.members.length + '. They do not match.</div>');
-  $('#dsrSheet').innerHTML = dsrTableHtml(md);
+/* DSR wizard: 1 date → 2 leaves & duties added today → 3 duties into DSR sections → Generate */
+var DSR_DUTY_COLS = ['Training Courses','Attached to BN Hqrs/ COYS','Attached to Other Units','Tappal Duty/ If any','Record permission','Attached from Other Coys','Remarks'];
+var DW7 = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+UI.dStep = 1; UI.dsrKey = null;
+function isoOf(ms){ var d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function dsrDate(){ return $('#dDate').value || today(); }
+function entMembers(e){
+  var by = {}; S.members.forEach(function(m){ by[normG(m.gno)] = m; });
+  var ms = [], miss = [];
+  (e.gnos || []).forEach(function(g){ var m = by[normG(g)]; if (m) ms.push(m); else miss.push(g); });
+  return {ms:ms, miss:miss};
 }
-$('#dDate').addEventListener('change', renderDsr);
-$('#dPrevD').addEventListener('click', function(){ $('#dDate').value = addDays($('#dDate').value || today(), -1); renderDsr(); });
-$('#dNextD').addEventListener('click', function(){ $('#dDate').value = addDays($('#dDate').value || today(), 1); renderDsr(); });
-$('#dTodayD').addEventListener('click', function(){ $('#dDate').value = today(); renderDsr(); });
+function whoText(ms, miss){ return (ms.length ? plain(memberSegs(ms)) : '') + (miss && miss.length ? (ms.length ? ', ' : '') + miss.join(', ') : ''); }
+function dsrStep(n){ UI.dStep = n; if (n < 4) UI.dsrKey = null; renderDsr(); }
+function dsrTodayHtml(){
+  var td = today(), list = S.entries.filter(function(e){ return e.createdAt && isoOf(e.createdAt) === td; }).sort(function(a, b){ return a.createdAt - b.createdAt; });
+  if (!list.length) return '<div class="okbar">No leaves or duties were added today (' + esc(dmy(td)) + ').</div>';
+  function part(kind, title){
+    var l = list.filter(function(e){ var t = typeOf(e.type); return kind === 'duty' ? t.kind === 'duty' : t.kind !== 'duty'; });
+    if (!l.length) return '';
+    return '<h4 style="margin:10px 0 4px">' + title + ' (' + l.length + ')</h4><table class="dtl"><tr><th>Type</th><th>Members</th><th>Period</th></tr>' + l.map(function(e){
+      var t = typeOf(e.type), w = entMembers(e), ex = extraText(e);
+      return '<tr><td><span class="tg' + (kind === 'duty' ? '' : ' lv') + '">' + esc(t.code) + '</span></td><td>' + esc(whoText(w.ms, w.miss)) + (ex ? ' <span class="hint">(' + esc(ex) + ')</span>' : '') + '</td><td>' + esc(periodText(e, 'full') || ('from ' + dmy(e.from))) + '</td></tr>';
+    }).join('') + '</table>';
+  }
+  return part('leave', '🌴 Leaves') + part('duty', '🛡 Duties');
+}
+function dsrDutyHtml(D){
+  var M = momentOf(D, 'parade'), ents = {}, order = [];
+  S.members.forEach(function(m){
+    var st = statusOn(m, M); if (!st.e || st.code === 'OSL' || st.code === 'OSLFROM') return;
+    var t = typeOf(st.code); if (t.kind !== 'duty' || t.code === 'EC' || t.code === 'STR') return;
+    if (!ents[st.e.id]){ ents[st.e.id] = {e:st.e, t:t, ms:[]}; order.push(st.e.id); }
+    ents[st.e.id].ms.push(m);
+  });
+  if (!order.length) return '<div class="okbar">No member is on duty on ' + esc(dmy(D)) + '.</div>';
+  var secs = {}, so = [];
+  order.forEach(function(id){ var x = ents[id], c = dsrColOf(x.t, x.e); if (!secs[c]){ secs[c] = []; } secs[c].push(x); });
+  DSR_DUTY_COLS.concat(['present']).forEach(function(c){ if (secs[c]) so.push(c); });
+  Object.keys(secs).forEach(function(c){ if (so.indexOf(c) < 0) so.push(c); });
+  return so.map(function(c){
+    var n = secs[c].reduce(function(a, x){ return a + x.ms.length; }, 0);
+    return '<div class="dsec"><h4>' + esc(c === 'present' ? 'Present (On Parade)' : c) + ' <span class="n">' + n + '</span></h4>' + secs[c].map(function(x){
+      var ex = extraText(x.e), opts = DSR_DUTY_COLS.slice(); if (opts.indexOf(c) < 0 && c !== 'present') opts.unshift(c);
+      return '<div class="drow"><span class="who"><span class="tg" style="display:inline-block;border-radius:6px;padding:1px 7px;font-weight:800;font-size:12px;color:#fff;background:var(--acc)">' + esc(x.t.code) + '</span> <b>' + esc(plain(memberSegs(x.ms))) + '</b>' + (ex ? ' <span class="hint">(' + esc(ex) + ')</span>' : '') + '<br><span class="hint">' + esc(x.e.to ? periodText(x.e, 'full') : 'from ' + dmy(x.e.from)) + '</span></span>' +
+        '<select data-dcol="' + esc(x.e.id) + '">' + opts.map(function(o){ return '<option value="' + esc(o) + '"' + (o === c ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '<option value="present"' + (c === 'present' ? ' selected' : '') + '>Present (On Parade)</option></select></div>';
+    }).join('') + '</div>';
+  }).join('');
+}
+function renderDsr(){
+  if (!$('#dDate').value) $('#dDate').value = afterFive() ? addDays(today(), 1) : today();
+  var D = dsrDate(), dn = new Date(dayNum(D) * 864e5);
+  $('#dDay').textContent = dmy(D) + ' · ' + DW7[dn.getUTCDay()] + ' · as on the morning Parade';
+  var st = UI.dStep;
+  $('#ds2').hidden = st < 2; $('#ds3').hidden = st < 3;
+  $('#dsNext1').hidden = st >= 2; $('#dsNext2').hidden = st >= 3;
+  $('#dsBack2').hidden = st >= 3; $('#dsAdd').hidden = st >= 3;
+  $('#ds1').classList.toggle('done', st > 1); $('#ds2').classList.toggle('done', st > 2);
+  if (st >= 2){ $('#ds2Head').textContent = 'Leaves & duties added today (' + dmy(today()) + ')'; $('#dsToday').innerHTML = dsrTodayHtml(); }
+  var md = dsrModel(D);
+  if (st >= 3){
+    $('#dsDuty').innerHTML = dsrDutyHtml(D);
+    $('#dCheck').innerHTML = md.asks ? '<div class="warnbar">⚠ ' + md.asks + ' member' + (md.asks > 1 ? 's' : '') + ': reporting after leave not answered yet (shown in OSL). Generate the ' + esc(dmy(D)) + ' Parade Statement first and answer it.</div>'
+      : (md.tot.all === S.members.length ? '<div class="okbar">✓ Total ' + md.tot.all + ' = members ' + S.members.length + '.</div>' : '<div class="warnbar">Total ' + md.tot.all + ', members ' + S.members.length + '. They do not match.</div>');
+  }
+  var ok = UI.dsrKey === D;
+  $('#dGen').textContent = ok ? '↻ Generate again' : '▶ Generate DSR';
+  $('#dOut').hidden = !ok; $('#dPlace').hidden = ok || st >= 2;
+  if (ok){ $('#dOutHead').textContent = 'DSR ' + dmy(D) + ' ready'; $('#dsrSheet').innerHTML = dsrTableHtml(md); }
+}
+$('#dDate').addEventListener('change', function(){ dsrStep(1); });
+$('#dPrevD').addEventListener('click', function(){ $('#dDate').value = addDays(dsrDate(), -1); dsrStep(1); });
+$('#dNextD').addEventListener('click', function(){ $('#dDate').value = addDays(dsrDate(), 1); dsrStep(1); });
+document.querySelector('#ds1 .dquick').addEventListener('click', function(e){ var b = e.target.closest('[data-dq]'); if (!b) return; $('#dDate').value = addDays(today(), +b.dataset.dq); dsrStep(1); });
+$('#dsNext1').addEventListener('click', function(){ dsrStep(2); });
+$('#dsNext2').addEventListener('click', function(){ dsrStep(3); });
+$('#dsBack2').addEventListener('click', function(){ dsrStep(1); });
+$('#dsBack3').addEventListener('click', function(){ dsrStep(2); });
+$('#dsAdd').addEventListener('click', function(){ setTab('entry'); });
+$('#dsDuty').addEventListener('change', function(e){
+  var id = e.target.dataset.dcol; if (!id) return;
+  var en = S.entries.filter(function(x){ return x.id === id; })[0]; if (!en) return;
+  en.dsrCol = e.target.value; save(); renderDsr(); toast('Moved to ' + (e.target.value === 'present' ? 'Present' : e.target.value) + '.');
+});
+$('#dGen').addEventListener('click', function(){
+  var md = dsrModel(dsrDate());
+  if (md.asks && !confirm(md.asks + ' member(s): reporting not answered yet (they will be in OSL). Generate anyway?')) return;
+  UI.dStep = 4; UI.dsrKey = dsrDate(); renderDsr();
+  setTimeout(function(){ var o = $('#dOut'); if (o.scrollIntoView) o.scrollIntoView({behavior:'smooth', block:'start'}); }, 30);
+});
 
 /* Excel in the same layout as the DSR sheet */
 function dsrSheet(md){
@@ -2055,7 +2173,7 @@ function dsrSheet(md){
   return {name:'DSR', cols:widths, rows:rows, merges:merges, page:{paper:8, orient:'landscape', scale:40}};
 }
 $('#dXlsx').addEventListener('click', function(){
-  var md = dsrModel($('#dDate').value || today());
+  var md = dsrModel(dsrDate());
   if (md.asks && !confirm(md.asks + ' member(s): reporting not answered yet. Make the Excel anyway?')) return;
   var bytes; try { bytes = buildXlsx([dsrSheet(md)]); } catch(err){ console.error(err); toast('The Excel file could not be made.'); return; }
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
@@ -2063,7 +2181,7 @@ $('#dXlsx').addEventListener('click', function(){
   toast('DSR Excel downloaded.');
 });
 $('#dPrint').addEventListener('click', function(){
-  var md = dsrModel($('#dDate').value || today());
+  var md = dsrModel(dsrDate());
   var w = window.open('', '_blank'); if (!w){ toast('Allow pop-ups to print.'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>DSR ' + esc(dmy(md.D)) + '</title><style>' + DSR_CSS + '@page{size:A3 landscape;margin:8mm}body{margin:0;font-family:Calibri,Arial,sans-serif}.dsr{width:100%;font-size:8.5px}<\/style><\/head><body>' + dsrTableHtml(md) + '<script>setTimeout(function(){print()},300)<\/script><\/body><\/html>');
   w.document.close();

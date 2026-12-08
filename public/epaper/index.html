@@ -347,7 +347,7 @@ async function openEdition(i, page){
   pdf = doc.doc;
   if (pgIdx >= pdf.numPages) pgIdx = 0;
   // Admin save చేసిన వార్తల map (ఉంటే)
-  if (!MAPS[k]) fetch("/api/maps?date=" + k).then(r => r.ok ? r.json() : null).then(d => { if (d && d.pages) MAPS[k] = d.pages; }).catch(() => {});
+  if (!MAPS[k]) loadMap(k);
   mainShown = new Promise(r => { mainShownResolve = r; });
   buildThumbs(token);
   await showPage();
@@ -680,15 +680,32 @@ async function selectArticleAt(clientX, clientY){
   window.addEventListener("pointercancel", () => { tap = null; pan = null; viewer.classList.remove("panning"); });
 })();
 /* ===== crop పైన: ఆ రోజు పత్రిక 1వ పేజీ పైభాగం (logo + పక్క panels + తేదీ పట్టీ) ===== */
-const HEAD = {};
+const HEAD = {}, HEADBOX = {}, MAPLOAD = {};
+// Admin save చేసిన వార్తల map + Admin "Select Head" తో ఎంచుకున్న head
+function loadMap(k){
+  if (!MAPLOAD[k]) MAPLOAD[k] = fetch("/api/maps?date=" + k).then(r => r.ok ? r.json() : null).then(d => {
+    if (d && d.pages) MAPS[k] = d.pages;
+    HEADBOX[k] = d && d.head ? d.head : null;
+  }).catch(() => { HEADBOX[k] = null; });
+  return MAPLOAD[k];
+}
 async function getHeader(){
-  if (MONTHLY) return null;      // మాసపత్రిక 1వ పేజీ cover కాబట్టి పైన logo మాత్రమే
   const k = EDS[edIdx]; if (k in HEAD) return HEAD[k];
+  try { await Promise.race([loadMap(k), new Promise(r => setTimeout(r, 4000))]); } catch(e){}
+  let hb = HEADBOX[k];
+  if (hb && MONTHLY && hb.src !== "date") hb = null;   // మాసపత్రిక: దానికే ఎంచుకున్న head ఉంటేనే
+  if (MONTHLY && !hb) return null;      // మాసపత్రిక 1వ పేజీ cover కాబట్టి పైన logo మాత్రమే
   try {
     const page = await pdf.getPage(1);
     const vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1600 / vp0.width });
     const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
     await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+    if (hb){   // Admin ఎంచుకున్న head - సరిగ్గా అదే భాగం
+      const sx = Math.round(hb.l * cv.width), sy = Math.round(hb.t * cv.height), sw = Math.max(1, Math.round((hb.r - hb.l) * cv.width)), sh = Math.max(1, Math.round((hb.b - hb.t) * cv.height));
+      const out = document.createElement("canvas"); out.width = sw; out.height = sh;
+      out.getContext("2d").drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+      return (HEAD[k] = out);
+    }
     const W = cv.width, H = cv.height, y0 = Math.round(H * 0.04), y1 = Math.round(H * 0.32);
     const d = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, y0, W, y1 - y0).data;
     // నీలం తేదీ పట్టీ: వెడల్పంతా నీలం ఉన్న వరుసలు, కనీసం కొంత ఎత్తు (logo అంచు గీతలు కాకుండా)

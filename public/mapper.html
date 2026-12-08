@@ -27,6 +27,17 @@
   .h-ne{right:-8px;top:-8px;cursor:nesw-resize}.h-sw{left:-8px;bottom:-8px;cursor:nesw-resize}
   .h-n{left:50%;top:-8px;margin-left:-7px;cursor:ns-resize}.h-s{left:50%;bottom:-8px;margin-left:-7px;cursor:ns-resize}
   .h-e{right:-8px;top:50%;margin-top:-7px;cursor:ew-resize}.h-w{left:-8px;top:50%;margin-top:-7px;cursor:ew-resize}
+  .hd{position:absolute;border:2px dashed #e8710a;background:rgba(232,113,10,.10);pointer-events:none}
+  .hd span{position:absolute;left:-2px;top:-2px;background:#e8710a;color:#fff;font:bold 12px/20px sans-serif;padding:0 8px;border-radius:0 0 8px 0}
+  .heading .bx{pointer-events:none;opacity:.35}
+  .heading #pb1{cursor:crosshair;outline:3px solid #e8710a}
+  .heading .pwrap:not(#pw1){opacity:.35}
+  .headbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c1d22;color:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:40;display:none;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:96vw;font-size:14px}
+  .heading .headbar{display:flex}
+  .headbar button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:bold;cursor:pointer}
+  .headbar .ok{background:#1fa855;color:#fff}.headbar .ok:disabled{opacity:.45;cursor:default}
+  .headbar .no{background:#c8102e;color:#fff}.headbar .rm{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
+  .headbar label{display:flex;gap:6px;align-items:center;cursor:pointer}
   .draft{position:absolute;border:2px dashed var(--red);background:rgba(200,16,46,.08);pointer-events:none}
   .side{position:sticky;top:118px;max-height:calc(100vh - 128px);overflow:auto}
   .side .card{padding:14px}
@@ -86,6 +97,7 @@
   <span class="spacer"></span>
   <button class="btn sm" id="impBtn" title="Boxes made in InDesign with Suraksha-Map-Export.jsx">📥 Import InDesign map</button>
   <input type="file" id="impFile" accept=".json,application/json" hidden>
+  <button class="btn sm" id="headBtn" title="Draw a box around the paper's head (logo strip) on page 1. It goes on top of every cropped news.">🧢 Select Head</button>
   <button class="btn sm" id="autoBtn" title="Find the news on this page automatically">🔍 Auto</button>
   <button class="btn sm" id="delBtn" title="Delete the selected box">🗑 Delete</button>
   <button class="btn sm" id="clearBtn">Clear</button>
@@ -140,6 +152,13 @@
   </div>
 </div>
 <div class="linkbar" id="linkBar">🔗 Now click the box with the rest of the story (any page) <button type="button" id="linkCancel">Cancel</button></div>
+<div class="headbar" id="headBar">
+  <span id="headMsg">🧢 Page 1: drag a box around the head (logo strip).</span>
+  <label><input type="checkbox" id="headAll" checked> Use for every day</label>
+  <button type="button" class="ok" id="headSave" disabled>✓ Save Head</button>
+  <button type="button" class="rm" id="headRm">Remove</button>
+  <button type="button" class="no" id="headCancel">Cancel</button>
+</div>
 
 <script src="/app.js"></script>
 <script type="module">
@@ -149,6 +168,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/epaper/lib/pdf.worker.min.js";
 
 /* All pages one below the other. maps[p] = boxes of page p (working copy); dirtyPages = pages not saved yet */
 let pdf = null, dateKey = "", pg = 1, maps = {}, sel = null, linkFrom = null, loadToken = 0;
+let headBox = null, headNew = null, headMode = false;
 const dirtyPages = new Set(), canvases = {}, pageObjs = {};
 const p2 = n => String(n).padStart(2, "0");
 const newId = () => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
@@ -192,7 +212,8 @@ async function loadDate(){
   } catch(e){
     $("stage").innerHTML = '<div class="loading">The PDF for ' + esc(dateKey) + ' is not uploaded yet.</div>'; pagesList(); $("pginfo").textContent = "–"; return;
   }
-  try { const m = (await api("/api/maps?date=" + dateKey)).pages || {}; for (const k in m) maps[k] = withIds(m[k]); } catch(e){ maps = {}; }
+  headBox = null; headNew = null; stopHead();
+  try { const d = await api("/api/maps?date=" + dateKey), m = d.pages || {}; for (const k in m) maps[k] = withIds(m[k]); headBox = d.head || null; } catch(e){ maps = {}; }
   if (token !== loadToken) return;
   // one block per page (correct height first, picture drawn when it comes near the screen)
   let h = "";
@@ -234,7 +255,14 @@ function incoming(p, id){
 }
 function renderBoxes(p){
   const pb = $("pb" + p); if (!pb) return;
-  pb.querySelectorAll(".bx").forEach(e => e.remove());
+  pb.querySelectorAll(".bx,.hd").forEach(e => e.remove());
+  const hb = p === 1 ? (headNew || headBox) : null;
+  if (hb){
+    const d = document.createElement("div"); d.className = "hd";
+    Object.assign(d.style, { left: hb.l * 100 + "%", top: hb.t * 100 + "%", width: (hb.r - hb.l) * 100 + "%", height: (hb.b - hb.t) * 100 + "%" });
+    d.innerHTML = "<span>HEAD" + (headNew ? " (new, not saved)" : hb.src === "default" ? " (every day)" : "") + "</span>";
+    pb.appendChild(d);
+  }
   (maps[p] || []).forEach((b, i) => {
     const d = document.createElement("div");
     const isSel = sel && sel.p === p && sel.i === i, isSrc = linkFrom && linkFrom.p === p && linkFrom.id === b.id;
@@ -323,6 +351,13 @@ function bind(pb, p){
   let act = null;
   const frac = e => { const r = pb.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
   pb.addEventListener("pointerdown", e => {
+    if (headMode){
+      e.preventDefault();
+      if (p !== 1){ showMsg($("msg"), "The head is on page 1."); return; }
+      pb.setPointerCapture(e.pointerId);
+      const f = frac(e), d = document.createElement("div"); d.className = "draft"; pb.appendChild(d);
+      act = { type: "head", fx: f.x, fy: f.y, el: d }; return;
+    }
     const bx = e.target.closest(".bx");
     if (linkFrom){   // quick link: click the other part
       e.preventDefault();
@@ -348,7 +383,7 @@ function bind(pb, p){
   });
   pb.addEventListener("pointermove", e => {
     if (!act) return; const f = frac(e);
-    if (act.type === "draw"){
+    if (act.type === "draw" || act.type === "head"){
       const l = Math.min(act.fx, f.x), t = Math.min(act.fy, f.y), r = Math.max(act.fx, f.x), b = Math.max(act.fy, f.y);
       Object.assign(act.el.style, { left: l * 100 + "%", top: t * 100 + "%", width: (r - l) * 100 + "%", height: (b - t) * 100 + "%" });
       act.box = { l, t, r, b, id: newId() }; return;
@@ -371,6 +406,11 @@ function bind(pb, p){
   });
   const end = () => {
     if (!act) return;
+    if (act.type === "head"){
+      act.el.remove();
+      if (act.box && act.box.r - act.box.l > 0.05 && act.box.b - act.box.t > 0.01){ const { l, t, r, b } = act.box; headNew = { l, t, r, b }; $("headSave").disabled = false; $("headMsg").textContent = "🧢 Head selected. Drag again to change, or Save."; renderBoxes(1); }
+      act = null; return;
+    }
     if (act.type === "draw"){
       act.el.remove();
       if (act.box && act.box.r - act.box.l > 0.02 && act.box.b - act.box.t > 0.015){ (maps[p] = maps[p] || []).push(act.box); markDirty(p); renderBoxes(p); select(p, maps[p].length - 1); }
@@ -379,6 +419,29 @@ function bind(pb, p){
   };
   pb.addEventListener("pointerup", end); pb.addEventListener("pointercancel", end);
 }
+
+/* ---- Select Head: the strip on top of every cropped news ---- */
+function startHead(){
+  if (!pdf) { showMsg($("msg"), "Choose a date first."); return; }
+  stopLink(); select(null); headMode = true; headNew = null; document.body.classList.add("heading");
+  $("headSave").disabled = true; $("headRm").hidden = !headBox;
+  $("headMsg").textContent = headBox ? "🧢 Orange box = head now. Drag a new box on page 1 to change it." : "🧢 Page 1: drag a box around the head (logo strip).";
+  $("pw1").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function stopHead(){ headMode = false; headNew = null; document.body.classList.remove("heading"); if ($("pb1")) renderBoxes(1); }
+async function saveHead(box){
+  try {
+    await api("/api/head", { method: "PUT", body: { date: dateKey, box, all: $("headAll").checked } });
+    headBox = box ? { ...box, src: "date" } : null;
+    if (!box && !$("headAll").checked){ try { headBox = (await api("/api/maps?date=" + dateKey)).head || null; } catch(e){} }
+    stopHead();
+    showMsg($("msg"), box ? "Head saved ✓" + ($("headAll").checked ? " (every day)" : " (this paper)") : "Head removed.", true);
+  } catch(e){ showMsg($("msg"), e.message || "Could not save the head."); }
+}
+$("headBtn").onclick = () => headMode ? stopHead() : startHead();
+$("headCancel").onclick = stopHead;
+$("headSave").onclick = () => { if (headNew) saveHead(headNew); };
+$("headRm").onclick = () => { if (confirm("Remove the head" + ($("headAll").checked ? " (also for every day)" : "") + "?")) saveHead(null); };
 
 function delSel(){
   const b = selBox(); if (!b) return;
@@ -389,7 +452,7 @@ function delSel(){
 }
 $("delBtn").onclick = delSel; $("delBtn2").onclick = delSel;
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape"){ if (linkFrom) stopLink(); else select(null); return; }
+  if (e.key === "Escape"){ if (headMode) stopHead(); else if (linkFrom) stopLink(); else select(null); return; }
   if ((e.key === "Delete" || e.key === "Backspace") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); delSel(); }
 });
 $("clearBtn").onclick = () => { const p = sel ? sel.p : pg; if ((maps[p] || []).length && confirm("Remove all boxes on page " + p + "?")) { maps[p] = []; sel = null; markDirty(p); renderBoxes(p); renderSel(); } };

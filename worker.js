@@ -174,7 +174,7 @@ function scheduleBackup(db) {
     .catch(() => { bkPending = null; });
   return bkPending;
 }
-const BK_PATHS = /^\/api\/(subscribers|rc\/(state|ta)|maps|editions|ta\/doc)(\/|$)/;
+const BK_PATHS = /^\/api\/(subscribers|rc\/(state|ta)|maps|head|editions|ta\/doc)(\/|$)/;
 
 /* ---------- API ---------- */
 async function handleApi(req, env, url) {
@@ -227,8 +227,10 @@ async function handleApi(req, env, url) {
     const date = url.searchParams.get("date") || "";
     if (!validKey(date)) return err("Date is not valid");
     const r = await db.prepare("SELECT page, boxes FROM article_maps WHERE date = ?").bind(date).all();
-    const pages = {}; for (const x of r.results || []) { try { pages[x.page] = JSON.parse(x.boxes); } catch (e) {} }
-    return json({ date, pages });
+    const pages = {}; let head = null;
+    for (const x of r.results || []) { try { const v = JSON.parse(x.boxes); if (+x.page === 0) head = v[0] ? { ...v[0], src: "date" } : null; else pages[x.page] = v; } catch (e) {} }
+    if (!head) { const d = await db.prepare("SELECT value FROM settings WHERE key = 'head_box'").first(); if (d) { try { head = { ...JSON.parse(d.value), src: "default" }; } catch (e) {} } }
+    return json({ date, pages, head });
   }
 
   // Publish చేసిన పత్రికల జాబితా - అందరికీ
@@ -470,6 +472,26 @@ async function handleApi(req, env, url) {
       await db.batch([db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id), db.prepare("DELETE FROM users WHERE id = ?").bind(id)]);
       return json({ ok: true });
     }
+  }
+
+  // Crop పైన వచ్చే పత్రిక head (Admin Map లో "Select Head"). page 0 = ఈ తేదీకి; all = అన్ని రోజులకు default
+  if (path === "/api/head" && method === "PUT") {
+    const b = await readJson(req);
+    const date = cleanStr(b.date);
+    if (!validKey(date)) return err("Date is not valid");
+    const n = v => Math.max(0, Math.min(1, Math.round(Number(v) * 10000) / 10000));
+    let box = null;
+    if (b.box) {
+      box = { l: n(b.box.l), t: n(b.box.t), r: n(b.box.r), b: n(b.box.b) };
+      if ([box.l, box.t, box.r, box.b].some(v => Number.isNaN(v)) || box.r - box.l < 0.05 || box.b - box.t < 0.01) return err("Head box is too small");
+    }
+    if (box) await db.prepare("INSERT INTO article_maps (date, page, boxes, updated_at) VALUES (?, 0, ?, ?) ON CONFLICT(date, page) DO UPDATE SET boxes = excluded.boxes, updated_at = excluded.updated_at").bind(date, JSON.stringify([box]), now()).run();
+    else await db.prepare("DELETE FROM article_maps WHERE date = ? AND page = 0").bind(date).run();
+    if (b.all) {
+      if (box) await db.prepare("INSERT INTO settings (key, value) VALUES ('head_box', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(box)).run();
+      else await db.prepare("DELETE FROM settings WHERE key = 'head_box'").run();
+    }
+    return json({ ok: true, head: box });
   }
 
   if (path === "/api/maps" && method === "PUT") {

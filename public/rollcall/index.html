@@ -842,8 +842,10 @@ function reliefFor(D){
 }
 function ecDefault(D){ var w = new Date(dayNum(D) * 864e5).getUTCDay(); return String(S.settings.ecDays || '').split(/[^0-9]+/).indexOf(String(w)) >= 0; }
 function ecOnParade(D){ return S.ecOn[D] != null ? !!S.ecOn[D] : ecDefault(D); }
+function ecKey(D, kind){ return kind === 'rollcall' ? D + '|rc' : D; }
+function ecOnAt(D, kind){ if (kind !== 'rollcall') return ecOnParade(D); var v = S.ecOn[D + '|rc']; return v != null ? !!v : false; }   // Roll Call: default No (separate row)
 function buildStatement(M, D){
-  var groups = {PARADE:[]}, asks = [], rel = (D && M % 2 === 0) ? reliefFor(D).team : '', ect = S.settings.ecTeam, ecOn = D ? ecOnParade(D) : true;
+  var groups = {PARADE:[]}, asks = [], rel = (D && M % 2 === 0) ? reliefFor(D).team : '', ect = S.settings.ecTeam, ecOn = D ? ecOnAt(D, M % 2 ? 'rollcall' : 'parade') : true;
   rowsDef().forEach(function(r){ groups[r.key] = []; });
   if (!groups.STR) groups.STR = [];
   if (!groups.EC) groups.EC = [];
@@ -1294,7 +1296,7 @@ function renderStatement(){
   var genOk = UI.genKey === dd + '|' + kind;
   $('#sOut').hidden = !genOk; $('#sPlace').hidden = genOk;
   $('#sGen').textContent = genOk ? '↻ Generate again' : '▶ Generate Statement';
-  $('#sGenHint').textContent = genOk ? '✓ Statement ready on the right. Download Excel or Print below it.' : (kind === 'parade' ? 'Asks: Employed Coy → Standtoo platoon → reported after EL / ML / PL …' : 'Asks: reported after CL / OSL?');
+  $('#sGenHint').textContent = genOk ? '✓ Statement ready on the right. Download Excel or Print below it.' : (kind === 'parade' ? 'Asks: Employed Coy → Standtoo platoon → reported after EL / ML / PL …' : 'Asks: Employed Coy → reported after CL / OSL?');
   var md = statementModel(), box = $('#askBox');
   if (md.asks.length){
     box.innerHTML = '<h3>⚠ Reported or not? (' + md.asks.length + ' member' + (md.asks.length > 1 ? 's' : '') + ')</h3><div class="hint">' + esc(dmy(md.D) + ' ' + (md.kind === 'parade' ? 'Daily Parade Statement' : 'Roll Call Statement')) + '. Yes = back in the team. No = shown in OSL (asked again in the next statement).</div>' +
@@ -1311,7 +1313,7 @@ function renderStatement(){
   $('#reliefBox').hidden = md.kind === 'rollcall';      // Roll Call: Standtoo team stays in On Parade
   var rf = reliefFor(md.D), rot = rotTeams();
   var choices = S.teams.filter(function(t){ return (t !== 'Admin Staff' && t !== S.settings.ecTeam) || rot.indexOf(t) >= 0; });
-  var eo = ecOnParade(md.D);
+  var eo = ecOnAt(md.D, md.kind);
   $('#ecChips').innerHTML = '<button type="button" class="chip" data-ec="1" aria-pressed="' + eo + '">On Parade (last line)</button><button type="button" class="chip" data-ec="0" aria-pressed="' + !eo + '">Separate row</button>';
 
   $('#reliefChips').innerHTML = choices.map(function(t){ return '<button type="button" class="chip" data-relief="' + esc(t) + '" aria-pressed="' + (rf.team === t) + '">' + esc(t) + '</button>'; }).join('') +
@@ -1384,7 +1386,7 @@ function askEc(D){
   if (typeof dlg.showModal === 'function'){ try { dlg.showModal(); } catch(e){ dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
 }
 function closeEc(){ var d = $('#ecDlg'); if (d.open && d.close) d.close(); d.removeAttribute('open'); }
-function setEc(v){ S.ecOn[curDate()] = v; closeEc(); save(); renderStatement(); }
+function setEc(v){ S.ecOn[ecKey(curDate(), curKind())] = v; closeEc(); save(); renderStatement(); }
 $('#ecDlg').addEventListener('close', function(){ setTimeout(renderStatement, 0); });
 $('#ecYes').addEventListener('click', function(){ setEc(true); });
 $('#ecNo').addEventListener('click', function(){ setEc(false); });
@@ -1479,7 +1481,7 @@ function gClose(){ var d = $('#genDlg'); if (d.open && d.close) d.close(); d.rem
 function gBtn(id, label, cls){ return '<button class="btn gbig ' + (cls || '') + '" type="button" data-g="' + id + '">' + label + '</button>'; }
 function gSteps(){
   if (G.hasAsk == null) G.hasAsk = askListAt(momentOf(G.D, G.kind)).length > 0;
-  var st = G.kind === 'parade' ? ['ec','relief'] : [];
+  var st = G.kind === 'parade' ? ['ec','relief'] : ['ec'];
   if (G.hasAsk) st.push('osl');
   st.push('ready'); return st;
 }
@@ -1490,7 +1492,7 @@ function gRender(){
   $('#gStep').textContent = 'Step ' + (idx + 1) + ' of ' + steps.length + ' · ' + NAMES[G.step];
   var back = idx > 0 ? gBtn('back', '‹ Back', 'ghost') : '';
   if (G.step === 'ec'){
-    var ms = S.members.filter(function(m){ return m.team === S.settings.ecTeam; }), def = ecOnParade(D);
+    var ms = S.members.filter(function(m){ return m.team === S.settings.ecTeam; }), def = ecOnAt(D, G.kind);
     $('#gBody').innerHTML = '<div class="gq">' + esc(S.settings.ecTeam) + ' — show in On Parade?</div><div class="gsub">Yes = last line of On Parade. No = separate "' + esc(S.settings.ecTeam) + '" row.</div>' +
       '<div class="gcard">' + esc(plain(memberSegs(ms)) || 'No members') + '</div>';
     $('#gBtns').innerHTML = gBtn('ecno', 'No', def ? 'ghost' : '') + gBtn('ecyes', 'Yes', def ? '' : 'ghost');
@@ -1521,7 +1523,7 @@ function gRender(){
   } else {
     var sum = [];
     if (G.kind === 'parade'){
-      sum.push(esc(S.settings.ecTeam) + ': <b>' + (ecOnParade(D) ? 'On Parade (last line)' : 'Separate row') + '</b>');
+      sum.push(esc(S.settings.ecTeam) + ': <b>' + (ecOnAt(D, G.kind) ? 'On Parade (last line)' : 'Separate row') + '</b>');
       var rt = reliefFor(D).team; sum.push('Standtoo platoon: <b>' + esc(rt || 'None') + '</b>');
     }
     if (G.hasAsk) sum.push(G.oslNote || ''); else if (G.kind === 'rollcall') sum.push('No one to ask about reporting.');
@@ -1545,7 +1547,7 @@ $('#genDlg').addEventListener('click', function(e){
   var act = b.dataset.g, D = G.D, M = momentOf(D, G.kind), steps = gSteps(), i = steps.indexOf(G.step);
   function go(n){ G.step = steps[Math.max(0, Math.min(steps.length - 1, n))]; }
   if (act === 'back'){ G.pickNo = false; go(i - 1); }
-  else if (act === 'ecyes' || act === 'ecno'){ S.ecOn[D] = act === 'ecyes'; save(); go(i + 1); }
+  else if (act === 'ecyes' || act === 'ecno'){ S.ecOn[ecKey(D, G.kind)] = act === 'ecyes'; save(); go(i + 1); }
   else if (act === 'next'){
     if (G.step === 'relief'){ var rf = reliefFor(D); if (!(rf.auto && (rf.team || '-') === G.relief)) S.relief[D] = G.relief; save(); }
     if (G.step === 'osl') G.oslNote = 'No one to ask.';

@@ -11,7 +11,7 @@
     if (body !== undefined) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body); }
     return fetch(url, o).then(function (r) {
       if (r.status === 401) { goLogin(); throw new Error('login'); }
-      if (r.status === 403) { alert('You do not have Statement access. Ask the Admin.'); location.href = '/'; throw new Error('access'); }
+      if (r.status === 403) { alert('You do not have Statement access. Ask the Admin.'); location.href = '/unit.html'; throw new Error('access'); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     });
@@ -99,7 +99,7 @@
     if (nav && api.me){
       nav.hidden = false;
       document.getElementById('topWho').textContent = api.me.role === 'admin' ? 'Admin · ' + api.me.username : api.me.username;
-      document.getElementById('rcAdmin').href = api.me.role === 'admin' ? '/admin.html' : (api.me.district ? '/district.html' : '/rollcall/');
+      document.getElementById('rcAdmin').href = api.me.role === 'admin' ? '/admin.html' : '/unit.html';
       document.getElementById('rcLogout').onclick = function () { fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }).finally(function () { location.href = '/'; }); };
     }
   });

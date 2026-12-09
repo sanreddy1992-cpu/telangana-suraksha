@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book App | Telangana Suraksha</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+.btabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.btabs button{border:1.5px solid var(--line);background:#fff;border-radius:999px;height:38px;padding:0 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+.btabs button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(15,30,70,.15)}
+.btabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.stat.big{grid-column:span 2}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.filters .in{width:auto;min-width:150px;flex:0 1 auto}
+.filters #fq{flex:1 1 220px}
+.rk{display:inline-block;border-radius:999px;padding:1px 9px;font-weight:700;font-size:12.5px}
+.rk.pc{background:#e3f6ea;color:#11622f}.rk.of{background:#efe6f7;color:#6a2c91}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted)}
+.acts{display:flex;gap:5px;flex-wrap:wrap}
+.amt{font-weight:800;color:#11622f;white-space:nowrap}
+.amtbox{display:flex;justify-content:space-between;align-items:center;background:var(--navy);color:#fff;border-radius:14px;padding:12px 16px;margin-top:14px}
+.amtbox b{font-size:26px}
+.amtbox span{font-size:13px;opacity:.85}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer}
+.chips button.on{border-color:var(--red);background:#fde8eb;color:#8f0b20}
+.steps{display:flex;margin:18px 0 8px}
+.steps div{flex:1;text-align:center;position:relative;font-size:13px;font-weight:700;color:var(--muted)}
+.steps i{display:flex;width:42px;height:42px;border-radius:50%;margin:0 auto 6px;align-items:center;justify-content:center;font-style:normal;font-size:19px;border:2px solid var(--line);background:#fff;position:relative;z-index:1}
+.steps div::before{content:"";position:absolute;top:21px;left:-50%;right:50%;height:3px;background:var(--line)}
+.steps div:first-child::before{display:none}
+.steps div.done{color:#11622f}.steps div.done i{background:#1e8e3e;border-color:#1e8e3e}.steps div.done::before,.steps div.cur::before{background:#1e8e3e}
+.steps div.cur{color:var(--navy)}.steps div.cur i{border-color:var(--navy);background:#e8ebfa}
+.pager{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.pager button{min-width:36px;height:34px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.pager button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.okall{text-align:center;padding:22px;color:#11622f;font-weight:700}
+@media (max-width:640px){.stat.big{grid-column:auto}}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a></div>
+  <div class="infobar"><div class="infobar-inner">
+    <span class="who"><span id="who">…</span></span><span class="spacer"></span>
+    <a class="btn sm light" href="/">🏠 Home</a>
+    <a class="btn sm light" href="/unit.html" data-dash>Dashboard</a>
+    <a class="btn sm light" href="/epaper/">E-Paper</a>
+    <button class="btn sm light" onclick="logout()">Logout</button>
+  </div></div>
+</header>
+
+<div class="wrap">
+  <div id="adminNav" data-current="book"></div>
+  <div class="row" style="margin-bottom:10px"><h2 style="margin:0">📚 Book Subscriptions</h2><span class="spacer"></span><span class="muted small" id="priceNote">PC / HC ₹300 · ASI and above ₹380 (per book)</span></div>
+  <nav class="btabs" id="tabs"></nav>
+  <div id="view"></div>
+</div>
+
+<div class="modal" id="m">
+  <div class="modal-card" style="max-width:620px">
+    <div class="modal-head"><span id="mt"></span><span class="spacer"></span><button class="btn sm" onclick="closeM()">✕</button></div>
+    <div class="modal-body" id="mb"></div>
+    <div class="modal-foot" id="mf"></div>
+  </div>
+</div>
+<footer>© Telangana Suraksha</footer>
+
+<script src="/app.js"></script>
+<script src="/adminnav.js"></script>
+<script>
+let INFO = null, ME = null, MEMBERS = [], TAB = "", PAGE = 1, F = { q: "", unit: "", rank: "all", status: "all" };
+const PC = ["PC", "HC"], price = r => PC.includes(r) ? 300 : 380, rupee = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+const STAGES = [["pending", "📋", "Order taken"], ["processing", "🖨", "Printing & packing"], ["sent", "📮", "Posted"], ["delivered", "✅", "Delivered"]];
+const stageName = s => (STAGES.find(x => x[0] === s) || STAGES[0])[2];
+const YR = () => INFO.year;
+const unitName = id => { const u = INFO.units.find(x => x.id == id); return u ? (u.display_name || u.username) : "—"; };
+
+function rankTag(r){ return `<span class="rk ${PC.includes(r) ? "pc" : "of"}">${esc(r)}</span>`; }
+function statusTag(m){
+  if (m.status === "unsubscribed") return `<span class="pill bad">❌ ${esc(m.unsub_reason || "Unsubscribed")}</span>`;
+  if (m.renewed_year === YR()) return `<span class="pill good">✓ ${YR()}</span>`;
+  return `<span class="pill warn">⏳ Renewal due</span>`;
+}
+const isActive = m => m.status === "active", renewed = m => isActive(m) && m.renewed_year === YR();
+
+async function loadMembers(){ MEMBERS = (await api("/api/book/members")).items; }
+function tabsFor(){ return INFO.admin ? [["dash", "📊 Dashboard"], ["members", "👥 Members"], ["delivery", "📮 Delivery"], ["reports", "📈 Reports"]]
+  : [["dash", "🏠 Dashboard"], ["members", "👥 Members"], ["delivery", "📦 Delivery status"]]; }
+function go(t){
+  TAB = t; PAGE = 1;
+  $("tabs").innerHTML = tabsFor().map(x => `<button type="button" data-t="${x[0]}" class="${x[0] === t ? "on" : ""}">${x[1]}</button>`).join("");
+  ({ dash: vDash, members: vMembers, delivery: vDelivery, reports: vReports })[t]();
+  if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
+}
+$("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); };
+
+function stats(list){
+  const act = list.filter(isActive), ren = act.filter(m => m.renewed_year === YR()), books = act.reduce((s, m) => s + m.books, 0);
+  const pc = act.filter(m => PC.includes(m.rank)).reduce((s, m) => s + m.amount, 0), of = act.filter(m => !PC.includes(m.rank)).reduce((s, m) => s + m.amount, 0);
+  return `<div class="stats">
+    <div class="stat"><b>${list.length}</b><span>All members</span></div>
+    <div class="stat"><b>${act.length}</b><span>Active</span></div>
+    <div class="stat"><b>${ren.length}</b><span>${YR()} renewed</span></div>
+    <div class="stat"><b>${act.length - ren.length}</b><span>Renewal due</span></div>
+    <div class="stat"><b>${list.length - act.length}</b><span>Unsubscribed</span></div>
+    <div class="stat"><b>${books}</b><span>Books (active)</span></div>
+    <div class="stat big"><b>${rupee(pc + of)}</b><span>Total amount (active)</span><small>PC / HC ${rupee(pc)} · Officers ${rupee(of)}</small></div>
+  </div>`;
+}
+
+/* ---------- Dashboard ---------- */
+function vDash(){
+  let h = stats(MEMBERS);
+  if (INFO.admin){
+    h += `<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Unit-wise</h2><span class="spacer"></span><a class="btn sm" href="/admin.html#users">👥 Units (add / tick Book App)</a></div>` +
+      (INFO.units.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Unit</th><th>District</th><th>Active / all</th><th>${YR()} renewed</th><th>Amount</th><th>Delivery</th><th>Login</th></tr></thead><tbody>` +
+      INFO.units.map(u => { const l = MEMBERS.filter(m => m.unit_id === u.id), a = l.filter(isActive);
+        return `<tr><td><b>${esc(u.display_name || u.username)}</b></td><td>${esc(u.district || "")}</td><td>${a.length} / ${l.length}</td><td>${l.filter(renewed).length}</td>
+          <td class="amt">${rupee(a.reduce((s, m) => s + m.amount, 0))}</td><td>${esc(stageName(u.delivery_status))}</td><td><span class="pill ${u.active ? "good" : "bad"}">${u.active ? "Active" : "Disabled"}</span></td></tr>`; }).join("") + `</tbody></table></div>`
+      : `<p class="muted">No unit has the Book App yet. Admin → 👥 Units → tick <b>📚 Book App</b> for a unit.</p>`) + `</div>`;
+  } else {
+    const due = MEMBERS.filter(m => isActive(m) && m.renewed_year !== YR());
+    h += `<div class="card"><h2>⏳ Renewal due (${due.length})</h2>` + (due.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Name</th><th>Rank</th><th>Books</th><th>Amount</th><th>Last year</th><th></th></tr></thead><tbody>` +
+      due.slice(0, 12).map(m => `<tr><td><b>${esc(m.name)}</b></td><td>${rankTag(m.rank)}</td><td>${m.books}</td><td class="amt">${rupee(m.amount)}</td><td>${m.sub_year}</td><td><button class="btn sm navy" data-renew="${m.id}">🔄 Renew</button></td></tr>`).join("") +
+      (due.length > 12 ? `<tr><td colspan="6" class="muted">… and ${due.length - 12} more (see Members → Renewal due)</td></tr>` : "") + `</tbody></table></div>`
+      : `<div class="okall">🎉 Everyone has renewed for ${YR()}.</div>`) + `</div>`;
+  }
+  $("view").innerHTML = h;
+}
+
+/* ---------- Members ---------- */
+function filtered(){
+  const q = F.q.trim().toLowerCase();
+  return MEMBERS.filter(m => (!q || [m.name, m.phone, m.code, m.address].join(" ").toLowerCase().includes(q))
+    && (!F.unit || m.unit_id == F.unit)
+    && (F.rank === "all" || (F.rank === "pc" ? PC.includes(m.rank) : F.rank === "officer" ? !PC.includes(m.rank) : m.rank === F.rank))
+    && (F.status === "all" || (F.status === "active" ? isActive(m) : F.status === "unsub" ? !isActive(m) : F.status === "renewed" ? renewed(m) : isActive(m) && m.renewed_year !== YR())));
+}
+function vMembers(){
+  $("view").innerHTML = `<div class="card">
+    <div class="row" style="margin-bottom:12px"><h2 style="margin:0">Members</h2><span class="spacer"></span>
+      <button class="btn sm" id="csvBtn">⬇ Excel (CSV)</button><button class="btn green" id="addBtn">+ Add member</button></div>
+    <div class="filters">
+      <input class="in" id="fq" placeholder="Search name / phone / ID" value="${esc(F.q)}">
+      ${INFO.admin ? `<select class="in" id="fu"><option value="">All units</option>${INFO.units.map(u => `<option value="${u.id}" ${F.unit == u.id ? "selected" : ""}>${esc(u.display_name || u.username)}</option>`).join("")}</select>` : ""}
+      <select class="in" id="fr"><option value="all">All ranks</option><option value="pc" ${F.rank === "pc" ? "selected" : ""}>PC & HC (₹300)</option><option value="officer" ${F.rank === "officer" ? "selected" : ""}>Officers (₹380)</option>
+        ${INFO.ranks.map(r => `<option ${F.rank === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
+      <select class="in" id="fs">${[["all", "All"], ["active", "Active"], ["renewed", YR() + " renewed"], ["pending", "Renewal due"], ["unsub", "Unsubscribed"]].map(x => `<option value="${x[0]}" ${F.status === x[0] ? "selected" : ""}>${x[1]}</option>`).join("")}</select>
+      <span class="muted small" id="cnt"></span>
+    </div>
+    <div id="mlist"></div></div>`;
+  $("fq").oninput = e => { F.q = e.target.value; PAGE = 1; drawList(); };
+  if ($("fu")) $("fu").onchange = e => { F.unit = e.target.value; PAGE = 1; drawList(); };
+  $("fr").onchange = e => { F.rank = e.target.value; PAGE = 1; drawList(); };
+  $("fs").onchange = e => { F.status = e.target.value; PAGE = 1; drawList(); };
+  $("addBtn").onclick = () => openForm(null);
+  $("csvBtn").onclick = csv;
+  drawList();
+}
+function drawList(){
+  const list = filtered(), N = 25, pages = Math.max(1, Math.ceil(list.length / N)); if (PAGE > pages) PAGE = pages;
+  const act = list.filter(isActive);
+  $("cnt").textContent = list.length + " members · " + rupee(act.reduce((s, m) => s + m.amount, 0));
+  $("mlist").innerHTML = list.length ? `<div class="tscroll"><table class="t"><thead><tr><th>ID</th><th>Name & phone</th>${INFO.admin ? "<th>Unit</th>" : ""}<th>Rank</th><th>Books</th><th>Amount</th><th>Year</th><th>Status</th><th></th></tr></thead><tbody>` +
+    list.slice((PAGE - 1) * N, PAGE * N).map(m => `<tr><td class="code">${esc(m.code || "")}</td><td><b>${esc(m.name)}</b><br><span class="muted small">${esc(m.phone || "")}</span></td>
+      ${INFO.admin ? `<td class="small">${esc(m.unit_name || unitName(m.unit_id))}</td>` : ""}<td>${rankTag(m.rank)}</td><td style="text-align:center">${m.books}</td><td class="amt">${rupee(m.amount)}</td><td>${m.sub_year}</td><td>${statusTag(m)}</td>
+      <td><div class="acts"><button class="btn sm" data-edit="${m.id}" title="Edit">✏</button>${isActive(m)
+        ? `<button class="btn sm navy" data-renew="${m.id}" title="Renew">🔄</button><button class="btn sm red" data-unsub="${m.id}" title="Unsubscribe">❌</button>`
+        : `<button class="btn sm green" data-react="${m.id}" title="Make active again">↩</button>`}${INFO.admin ? `<button class="btn sm" data-del="${m.id}" title="Delete">🗑</button>` : ""}</div></td></tr>`).join("") + `</tbody></table></div>` +
+    (pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button type="button" data-pg="${i + 1}" class="${i + 1 === PAGE ? "on" : ""}">${i + 1}</button>`).join("")}</div>` : "")
+    : `<p class="muted">No members${MEMBERS.length ? " match" : " yet. Press “+ Add member”"}.</p>`;
+}
+function csv(){
+  const rows = [["ID", "Name", "Phone", "Address", INFO.admin ? "Unit" : null, "Rank", "Books", "Amount", "Year", "Status", "Reason"].filter(x => x !== null)].concat(filtered().map(m =>
+    [m.code, m.name, m.phone, m.address, INFO.admin ? (m.unit_name || unitName(m.unit_id)) : null, m.rank, m.books, m.amount, m.sub_year, isActive(m) ? (renewed(m) ? YR() + " renewed" : "Renewal due") : "Unsubscribed", m.unsub_reason || ""].filter((x, i) => INFO.admin || i !== 4)));
+  const text = "﻿" + rows.map(r => r.map(v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  a.download = "Book-members-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- modals ---------- */
+function openM(title, body, foot){ $("mt").textContent = title; $("mb").innerHTML = body; $("mf").innerHTML = foot; $("m").classList.add("show"); }
+function closeM(){ $("m").classList.remove("show"); }
+$("m").onclick = e => { if (e.target === $("m")) closeM(); };
+const rankOpts = sel => INFO.ranks.map(r => `<option ${r === sel ? "selected" : ""}>${esc(r)}</option>`).join("");
+function amountWatch(bk, rk, out){ const f = () => { $(out).textContent = rupee((parseInt($(bk).value, 10) || 0) * price($(rk).value)); }; $(bk).oninput = f; $(rk).onchange = f; f(); }
+function openForm(m){
+  openM(m ? "✏ Edit — " + m.name : "+ New member", `<div class="grid">
+    ${INFO.admin && !m ? `<label class="f full"><span>Unit <span class="req">*</span></span><select class="in" id="xu"><option value="">— choose —</option>${INFO.units.map(u => `<option value="${u.id}" ${F.unit == u.id ? "selected" : ""}>${esc(u.display_name || u.username)}</option>`).join("")}</select></label>` : ""}
+    <label class="f full"><span>Name <span class="req">*</span></span><input class="in" id="xn" value="${esc(m ? m.name : "")}"></label>
+    <label class="f"><span>Phone <span class="req">*</span></span><input class="in" id="xp" inputmode="numeric" maxlength="15" value="${esc(m ? m.phone : "")}" placeholder="10 digits"></label>
+    <label class="f"><span>Rank <span class="req">*</span></span><select class="in" id="xr">${rankOpts(m ? m.rank : "PC")}</select></label>
+    <label class="f full"><span>Address</span><textarea class="in" id="xa">${esc(m ? m.address : "")}</textarea></label>
+    <label class="f"><span>Books <span class="req">*</span></span><input class="in" id="xb" type="number" min="1" inputmode="numeric" value="${m ? m.books : 1}"></label>
+    <label class="f"><span>Subscription year</span><input class="in" id="xy" type="number" inputmode="numeric" value="${m ? m.sub_year : YR()}"></label>
+  </div><div class="amtbox"><div><span>Amount (auto)</span><br><b id="xamt"></b></div><span>PC / HC ₹300 · ASI and above ₹380<br>× number of books</span></div><div class="msg" id="xmsg"></div>`,
+  `<button class="btn red" onclick="closeM()">Cancel</button><button class="btn green" id="xsave">✓ Save</button>`);
+  amountWatch("xb", "xr", "xamt");
+  $("xsave").onclick = async () => {
+    const body = { name: $("xn").value, phone: $("xp").value, rank: $("xr").value, address: $("xa").value, books: $("xb").value, sub_year: $("xy").value };
+    if ($("xu")) body.unit_id = $("xu").value;
+    try {
+      const r = await api(m ? "/api/book/members/" + m.id : "/api/book/members", { method: m ? "PUT" : "POST", body });
+      await loadMembers(); closeM(); go(TAB === "dash" && !m ? "members" : TAB); toast(m ? "Saved ✓" : "Added ✓ " + body.name + " · " + rupee(r.amount));
+    } catch (x) { showMsg($("xmsg"), x.message); }
+  };
+}
+function openRenew(m){
+  openM("🔄 Renew — " + m.name, (m.renewed_year === YR() ? `<div class="msg show good">Already renewed for ${YR()}.</div>` : "") +
+    `<p class="muted">Now: ${esc(m.rank)} · ${m.books} book(s) · ${rupee(m.amount)} · last year ${m.sub_year}</p><div class="grid">
+    <label class="f"><span>Books</span><input class="in" id="rb" type="number" min="1" value="${m.books}"></label>
+    <label class="f"><span>Rank</span><select class="in" id="rr">${rankOpts(m.rank)}</select></label></div>
+    <div class="amtbox"><div><span>${YR()} amount</span><br><b id="ramt"></b></div></div><div class="msg" id="rmsg"></div>`,
+  `<button class="btn red" onclick="closeM()">Cancel</button><button class="btn green" id="rsave">✓ Renew for ${YR()}</button>`);
+  amountWatch("rb", "rr", "ramt");
+  $("rsave").onclick = async () => {
+    try { await api("/api/book/members/" + m.id + "/renew", { method: "POST", body: { books: $("rb").value, rank: $("rr").value } }); await loadMembers(); closeM(); go(TAB); toast("Renewed ✓ " + m.name); }
+    catch (x) { showMsg($("rmsg"), x.message); }
+  };
+}
+function openUnsub(m){
+  let why = "";
+  openM("❌ Unsubscribe — " + m.name, `<p class="muted">${esc(m.rank)} · ${rupee(m.amount)}</p><b>Reason</b>
+    <div class="chips" id="uc">${[["Transferred", "🔀"], ["Retired", "👴"], ["Expired", "💐"], ["Other", "✍"]].map(x => `<button type="button" data-r="${x[0]}">${x[1]} ${x[0]}</button>`).join("")}</div>
+    <input class="in" id="uo" placeholder="Write the reason" style="display:none"><div class="msg" id="umsg"></div>`,
+  `<button class="btn" onclick="closeM()">Cancel</button><button class="btn red" id="usave">❌ Unsubscribe</button>`);
+  $("uc").onclick = e => { const b = e.target.closest("[data-r]"); if (!b) return; why = b.dataset.r; $("uc").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); $("uo").style.display = why === "Other" ? "" : "none"; if (why === "Other") $("uo").focus(); };
+  $("usave").onclick = async () => {
+    const reason = why === "Other" ? $("uo").value.trim() : why;
+    if (!reason) return showMsg($("umsg"), why === "Other" ? "Write the reason" : "Pick a reason");
+    try { await api("/api/book/members/" + m.id + "/unsubscribe", { method: "POST", body: { reason } }); await loadMembers(); closeM(); go(TAB); toast("Unsubscribed: " + m.name); }
+    catch (x) { showMsg($("umsg"), x.message); }
+  };
+}
+$("view").onclick = async e => {
+  const b = e.target.closest("[data-edit],[data-renew],[data-unsub],[data-react],[data-del],[data-pg],[data-dl]"); if (!b) return;
+  if (b.dataset.pg) { PAGE = +b.dataset.pg; drawList(); return; }
+  if (b.dataset.dl) return;
+  const m = MEMBERS.find(x => x.id == (b.dataset.edit || b.dataset.renew || b.dataset.unsub || b.dataset.react || b.dataset.del)); if (!m) return;
+  try {
+    if (b.dataset.edit) openForm(m);
+    else if (b.dataset.renew) openRenew(m);
+    else if (b.dataset.unsub) openUnsub(m);
+    else if (b.dataset.react) { await api("/api/book/members/" + m.id + "/reactivate", { method: "POST", body: {} }); await loadMembers(); go(TAB); toast("Active again: " + m.name); }
+    else if (b.dataset.del && confirm("Delete " + m.name + " for good?")) { await api("/api/book/members/" + m.id, { method: "DELETE" }); await loadMembers(); go(TAB); toast("Deleted"); }
+  } catch (x) { alert(x.message); }
+};
+
+/* ---------- Delivery ---------- */
+function stepper(st){
+  const cur = Math.max(0, STAGES.findIndex(x => x[0] === st));
+  return `<div class="steps">${STAGES.map((s, i) => `<div class="${i < cur || (i === cur && i === STAGES.length - 1) ? "done" : i === cur ? "cur" : ""}"><i>${s[1]}</i>${esc(s[2])}</div>`).join("")}</div>`;
+}
+function vDelivery(){
+  if (!INFO.admin){
+    const u = INFO.units[0] || { delivery_status: "pending" };
+    $("view").innerHTML = `<div class="card" style="max-width:760px"><h2>${YR()} book delivery</h2>${stepper(u.delivery_status)}<p><b>Now:</b> ${esc(stageName(u.delivery_status))}</p></div>`;
+    return;
+  }
+  $("view").innerHTML = `<div class="card"><h2>Delivery status of each unit</h2>` + (INFO.units.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Unit</th><th>District</th><th>Books</th><th>Status</th></tr></thead><tbody>` +
+    INFO.units.map(u => `<tr><td><b>${esc(u.display_name || u.username)}</b></td><td>${esc(u.district || "")}</td><td>${MEMBERS.filter(m => m.unit_id === u.id && isActive(m)).reduce((s, m) => s + m.books, 0)}</td>
+      <td><select class="in" data-dl="${u.id}" style="width:auto">${STAGES.map(s => `<option value="${s[0]}" ${s[0] === u.delivery_status ? "selected" : ""}>${s[1]} ${esc(s[2])}</option>`).join("")}</select></td></tr>`).join("") + `</tbody></table></div>`
+    : `<p class="muted">No unit has the Book App yet.</p>`) + `</div>`;
+  $("view").querySelectorAll("[data-dl]").forEach(sel => sel.onchange = async () => {
+    try { await api("/api/book/delivery", { method: "PUT", body: { unit_id: +sel.dataset.dl, status: sel.value } }); const u = INFO.units.find(x => x.id == sel.dataset.dl); if (u) u.delivery_status = sel.value; toast("Delivery updated ✓"); }
+    catch (x) { alert(x.message); }
+  });
+}
+
+/* ---------- Reports (Admin) ---------- */
+function vReports(){
+  const act = MEMBERS.filter(isActive), byRank = INFO.ranks.map(r => { const l = act.filter(m => m.rank === r); return [r, l.length, l.reduce((s, m) => s + m.books, 0), l.reduce((s, m) => s + m.amount, 0)]; }).filter(x => x[1]);
+  const reasons = {}; MEMBERS.filter(m => !isActive(m)).forEach(m => { const k = m.unsub_reason || "—"; reasons[k] = (reasons[k] || 0) + 1; });
+  $("view").innerHTML = `<div class="card" style="margin-bottom:16px"><h2>Rank-wise (active)</h2><div class="tscroll"><table class="t"><thead><tr><th>Rank</th><th>Type</th><th>Members</th><th>Books</th><th>Price</th><th>Amount</th></tr></thead><tbody>` +
+    (byRank.length ? byRank.map(x => `<tr><td>${rankTag(x[0])}</td><td>${PC.includes(x[0]) ? "PC / HC" : "Officer"}</td><td>${x[1]}</td><td>${x[2]}</td><td>${rupee(price(x[0]))}</td><td class="amt">${rupee(x[3])}</td></tr>`).join("") +
+      `<tr><td colspan="2"><b>Total</b></td><td><b>${act.length}</b></td><td><b>${act.reduce((s, m) => s + m.books, 0)}</b></td><td></td><td class="amt">${rupee(act.reduce((s, m) => s + m.amount, 0))}</td></tr>` : `<tr><td colspan="6" class="muted">No active members</td></tr>`) +
+    `</tbody></table></div></div>` +
+    (Object.keys(reasons).length ? `<div class="card" style="margin-bottom:16px"><h2>Unsubscribe reasons</h2><table class="t"><thead><tr><th>Reason</th><th>Members</th></tr></thead><tbody>${Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(x => `<tr><td>${esc(x[0])}</td><td><b>${x[1]}</b></td></tr>`).join("")}</tbody></table></div>` : "") +
+    `<div class="card"><h2>Unit-wise</h2><div class="tscroll"><table class="t"><thead><tr><th>Unit</th><th>District</th><th>Active</th><th>Renewed</th><th>Unsub</th><th>Amount</th></tr></thead><tbody>` +
+    INFO.units.map(u => { const l = MEMBERS.filter(m => m.unit_id === u.id), a = l.filter(isActive); return `<tr><td><b>${esc(u.display_name || u.username)}</b></td><td>${esc(u.district || "")}</td><td>${a.length}</td><td>${l.filter(renewed).length}</td><td>${l.length - a.length}</td><td class="amt">${rupee(a.reduce((s, m) => s + m.amount, 0))}</td></tr>`; }).join("") +
+    `</tbody></table></div></div>`;
+}
+
+let tt; function toast(t){ let d = $("toast"); if (!d){ d = document.createElement("div"); d.id = "toast"; d.setAttribute("style", "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1b2a4e;color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3)"); document.body.appendChild(d); } d.textContent = t; d.hidden = false; clearTimeout(tt); tt = setTimeout(() => d.hidden = true, 3000); }
+
+(async () => {
+  let me;
+  try { me = (await api("/api/me", { noRedirect: true })).user; } catch (e) { location.href = "/?next=/book/"; return; }
+  ME = me;
+  if (!(me.perms || []).includes("book")) { alert("You do not have Book App access. Ask the Admin."); location.href = me.role === "admin" ? "/admin.html" : "/unit.html"; return; }
+  $("who").textContent = me.role === "admin" ? "Admin · " + me.username : (me.display_name || me.username) + (me.district ? " · " + me.district : "");
+  INFO = await api("/api/book/info");
+  if (!INFO.admin && !INFO.units.length) { $("view").innerHTML = '<div class="card"><p>Your unit is not set for the Book App. Ask the Admin.</p></div>'; return; }
+  await loadMembers();
+  const h = location.hash.slice(1);
+  go(tabsFor().some(x => x[0] === h) ? h : "dash");
+})().catch(e => { if (e.message !== "Please log in") alert(e.message); });
+</script>
+<script src="/idle.js"></script>
+</body>
+</html>

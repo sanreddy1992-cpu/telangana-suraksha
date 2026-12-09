@@ -14,15 +14,15 @@
   <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a></div>
   <div class="infobar"><div class="infobar-inner">
     <span class="who"><span id="who">…</span></span><span class="spacer"></span>
-    <a class="btn sm light" href="/rollcall/" id="rcLink" style="display:none">🗒 Statement</a>
     <a class="btn sm light" href="/">🏠 Home</a>
-    <a class="btn sm light" href="/district.html">Dashboard</a>
+    <a class="btn sm light" href="/unit.html">Dashboard</a>
     <a class="btn sm light" href="/epaper/">E-Paper</a>
     <button class="btn sm light" onclick="logout()">Logout</button>
   </div></div>
 </header>
 
 <div class="wrap">
+  <div id="adminNav" data-current="subs"></div>
   <div class="stats">
     <div class="stat"><b id="sCount">0</b><span>Subscribers</span></div>
     <div class="stat"><b id="sCopies">0</b><span>Total copies</span></div>
@@ -51,6 +51,7 @@
 <footer>© Telangana Suraksha</footer>
 
 <script src="/app.js"></script>
+<script src="/adminnav.js"></script>
 <script>
 let me = null, items = [], editId = null;
 
@@ -102,8 +103,7 @@ async function load() { items = (await api("/api/subscribers")).items; view(); }
 (async () => {
   me = (await api("/api/me")).user;
   if (me.role === "admin") { location.href = "/admin.html"; return; }
-  if (me.rollcall) $("rcLink").style.display = "";
-  if (!me.district && me.rollcall) { location.href = "/rollcall/"; return; }
+  if (!me.district || !(me.perms || []).includes("subs")) { location.href = "/unit.html"; return; }
   $("who").textContent = (me.district ? me.district + " · " : "") + me.username;
   renderForm($("fbox"), false);
   await load();

@@ -14,7 +14,7 @@
     if (body !== undefined) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body); }
     return fetch(url, o).then(function (r) {
       if (r.status === 401) { goLogin(); throw { code: 'unauthenticated' }; }
-      if (r.status === 403) { alert('The TA register is for the Admin only.'); location.href = '/'; throw { code: 'invalid_argument' }; }
+      if (r.status === 403) { alert('You do not have TA Register access. Ask the Admin.'); location.href = '/unit.html'; throw { code: 'invalid_argument' }; }
       if (r.status === 413) throw { code: 'quota_exceeded' };
       if (!r.ok) throw { code: 'error' };
       return r.json();

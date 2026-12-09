@@ -971,7 +971,7 @@ if (MONTHLY){
 fetch("/api/me", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then(d => {
   if (!d || !d.user) return; const b = $("epLogout"); b.hidden = false;
   const u = d.user, dash = $("epDash"); dash.hidden = false;
-  dash.href = u.role === "admin" ? "/admin.html" : (u.district ? "/district.html" : "/rollcall/");
+  dash.href = u.role === "admin" ? "/admin.html" : "/unit.html";
   b.onclick = () => fetch("/api/logout", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).finally(() => location.href = "/");
 }).catch(() => {});
 </script>

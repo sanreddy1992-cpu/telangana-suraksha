@@ -53,6 +53,17 @@ async function ensureSchema(db) {
   try { await db.prepare("ALTER TABLE users ADD COLUMN rollcall INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
   try { await db.prepare("ALTER TABLE users ADD COLUMN rc_lock INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
   try { await db.prepare("ALTER TABLE sessions ADD COLUMN rc_unlocked INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
+  try { await db.prepare("ALTER TABLE users ADD COLUMN perms TEXT").run(); } catch (e) { /* already there */ }
+  // Units: old users get the access they already had (Addresses if a district, Statement if Roll Call)
+  await db.prepare(`UPDATE users SET perms = TRIM((CASE WHEN district IS NOT NULL AND district != '' THEN 'subs,' ELSE '' END) || (CASE WHEN rollcall = 1 THEN 'statement' ELSE '' END), ',') WHERE perms IS NULL AND role != 'admin'`).run();
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS book_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, unit_id INTEGER NOT NULL, code TEXT, name TEXT NOT NULL, phone TEXT, address TEXT DEFAULT '',
+      rank TEXT NOT NULL, books INTEGER NOT NULL DEFAULT 1, sub_year INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'active',
+      unsub_reason TEXT DEFAULT '', renewed_year INTEGER, amount INTEGER NOT NULL, created_at TEXT, updated_at TEXT)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_book_unit ON book_members(unit_id)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS book_units (unit_id INTEGER PRIMARY KEY, delivery_status TEXT NOT NULL DEFAULT 'pending')`),
+  ]);
   schemaReady = true;
 }
 
@@ -87,12 +98,21 @@ const sessionCookie = (token, maxAge) => `sid=${token}; HttpOnly; Secure; SameSi
 async function currentUser(req, db) {
   const token = getCookie(req, "sid");
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const row = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.rc_lock, s.expires, s.rc_unlocked, s.token
+  const row = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.rc_lock, u.perms, s.expires, s.rc_unlocked, s.token
       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`).bind(token).first();
   if (!row || !row.active || row.expires < Date.now()) return null;
   return row;
 }
-const publicUser = u => ({ id: u.id, username: u.username, display_name: u.display_name, district: u.district, role: u.role, rollcall: u.role === "admin" || !!u.rollcall,
+/* Unit access: Admin ticks what each unit may open */
+const ALL_PERMS = ["epaper", "monthly", "statement", "ta", "subs", "book"];
+function permsOf(u) {
+  if (u.role === "admin") return ALL_PERMS.slice();
+  if (u.perms == null) return [u.district ? "subs" : "", u.rollcall ? "statement" : ""].filter(Boolean);
+  return String(u.perms).split(",").map(x => x.trim()).filter(x => ALL_PERMS.includes(x));
+}
+const can = (u, p) => permsOf(u).includes(p);
+const cleanPerms = a => ALL_PERMS.filter(p => Array.isArray(a) && a.includes(p));
+const publicUser = u => ({ id: u.id, username: u.username, display_name: u.display_name, district: u.district, role: u.role, rollcall: can(u, "statement"), perms: permsOf(u),
   settingsLocked: u.role !== "admin" && !!u.rc_lock, settingsUnlocked: u.role === "admin" || !u.rc_lock || !!u.rc_unlocked });
 
 async function readJson(req) {
@@ -124,7 +144,7 @@ const sortKey = k => { const p = k.split("-"); return p.length === 3 ? p[2] + p[
    After every change: the whole data (TA register, Roll Call / statements, addresses, e-paper maps / publish)
    is copied into the backups table. A new copy at most every 10 seconds; within 10 seconds the latest copy
    is refreshed, so it always holds the newest data. Kept: last 180 copies, one per hour for 7 days, one per day for 120 days. */
-const BK_TABLES = ["ta_docs", "subscribers", "editions", "article_maps"];
+const BK_TABLES = ["ta_docs", "subscribers", "editions", "article_maps", "book_members", "book_units"];
 async function gz(text) {
   const cs = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
   const buf = new Uint8Array(await new Response(cs).arrayBuffer());
@@ -174,7 +194,7 @@ function scheduleBackup(db) {
     .catch(() => { bkPending = null; });
   return bkPending;
 }
-const BK_PATHS = /^\/api\/(subscribers|rc\/(state|ta)|maps|head|editions|ta\/doc)(\/|$)/;
+const BK_PATHS = /^\/api\/(subscribers|rc\/(state|ta)|maps|head|editions|ta\/doc|book)(\/|$)/;
 
 /* ---------- API ---------- */
 async function handleApi(req, env, url) {
@@ -291,7 +311,7 @@ async function handleApi(req, env, url) {
   }
 
   /* --- చందాదారుల చిరునామాలు --- */
-  if (path.startsWith("/api/subscribers") && !isAdmin && !me.district) return err("Not allowed", 403);   // Roll Call-only users
+  if (path.startsWith("/api/subscribers") && !isAdmin && (!me.district || !can(me, "subs"))) return err("No Addresses access", 403);
   if (path === "/api/subscribers" && method === "GET") {
     let sql = "SELECT * FROM subscribers", args = [];
     const where = [];
@@ -335,7 +355,7 @@ async function handleApi(req, env, url) {
   /* --- admin మాత్రమే --- */
   /* ---- Roll Call: Admin + users given "Roll Call access". TA register itself stays Admin only. ---- */
   if (path === "/api/rc" || path.startsWith("/api/rc/")) {
-    if (!isAdmin && !me.rollcall) return err("No Statement access", 403);
+    if (!can(me, "statement")) return err("No Statement access", 403);
     if (path === "/api/rc" && method === "GET") {
       const r = await db.prepare("SELECT coll, id, data FROM ta_docs WHERE (coll = 'rollcall' AND id = 'state') OR (coll = 'store' AND id = 'members') OR (coll = 'entries' AND id LIKE 'rc!_%' ESCAPE '!')").all();
       const out = { state: null, members: [], ta: {} };
@@ -405,80 +425,13 @@ async function handleApi(req, env, url) {
     return err("Not found", 404);
   }
 
-  if (!isAdmin) return err("Not allowed", 403);
-
-  if (path === "/api/rc-lock-pass" && method === "GET") {
-    const st = await db.prepare("SELECT value FROM settings WHERE key = 'rc_lock_pass'").first();
-    return json({ set: !!(st && st.value) });
-  }
-  if (path === "/api/rc-lock-pass" && method === "PUT") {
-    const b = await readJson(req), pw = String(b.password || "");
-    if (!pw) { await db.prepare("DELETE FROM settings WHERE key = 'rc_lock_pass'").run(); return json({ ok: true, set: false }); }
-    if (pw.length < 4) return err("Settings password: at least 4 characters");
-    const salt = randToken(16);
-    await db.prepare("INSERT INTO settings (key, value) VALUES ('rc_lock_pass', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(salt + ":" + await hashPassword(pw, salt)).run();
-    return json({ ok: true, set: true });
-  }
-  if (path === "/api/users" && method === "GET") {
-    const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.rc_lock, u.created_at,
-        (SELECT COUNT(*) FROM subscribers s WHERE s.district = u.district) AS entries
-        FROM users u ORDER BY u.role, u.district, u.username`).all();
-    return json({ items: r.results || [] });
-  }
-  if (path === "/api/users" && method === "POST") {
-    const b = await readJson(req);
-    const username = cleanStr(b.username).toLowerCase(), password = String(b.password || ""), district = cleanStr(b.district), display = cleanStr(b.display_name);
-    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 characters (a-z, 0-9, _ . -), no spaces");
-    const rc = b.rollcall ? 1 : 0;
-    if (!district && !rc) return err("District name is required (or give Roll Call access)");
-    if (password.length < 6) return err("Password must be at least 6 characters");
-    const ex = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
-    if (ex) return err("This User ID already exists");
-    const salt = randToken(16);
-    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at, rollcall, rc_lock) VALUES (?, ?, ?, 'user', ?, ?, 1, ?, ?, ?)")
-      .bind(username, display || district || username, district, await hashPassword(password, salt), salt, now(), rc, rc && b.rc_lock ? 1 : 0).run();
-    return json({ ok: true });
-  }
-  m = path.match(/^\/api\/users\/(\d+)$/);
-  if (m) {
-    const id = +m[1];
-    const u = await db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
-    if (!u) return err("Not found", 404);
-    if (method === "PUT") {
-      const b = await readJson(req);
-      if (b.password !== undefined) {
-        if (String(b.password).length < 6) return err("Password must be at least 6 characters");
-        const salt = randToken(16);
-        await db.batch([
-          db.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(String(b.password), salt), salt, id),
-          db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
-        ]);
-      }
-      if (b.rollcall !== undefined && u.role !== "admin") {
-        await db.prepare("UPDATE users SET rollcall = ? WHERE id = ?").bind(b.rollcall ? 1 : 0, id).run();
-      }
-      if (b.rc_lock !== undefined && u.role !== "admin") {
-        await db.batch([db.prepare("UPDATE users SET rc_lock = ? WHERE id = ?").bind(b.rc_lock ? 1 : 0, id),
-          db.prepare("UPDATE sessions SET rc_unlocked = 0 WHERE user_id = ?").bind(id)]);
-      }
-      if (b.active !== undefined && u.role !== "admin") {
-        await db.prepare("UPDATE users SET active = ? WHERE id = ?").bind(b.active ? 1 : 0, id).run();
-        if (!b.active) await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id).run();
-      }
-      return json({ ok: true });
-    }
-    if (method === "DELETE") {
-      if (u.role === "admin") return err("The admin cannot be deleted", 400);
-      await db.batch([db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id), db.prepare("DELETE FROM users WHERE id = ?").bind(id)]);
-      return json({ ok: true });
-    }
-  }
-
+const kp = k => kindOf(k) === "monthly" ? "monthly" : "epaper";
   // Crop పైన వచ్చే పత్రిక head (Admin Map లో "Select Head"). page 0 = ఈ తేదీకి; all = అన్ని రోజులకు default
   if (path === "/api/head" && method === "PUT") {
     const b = await readJson(req);
     const date = cleanStr(b.date);
     if (!validKey(date)) return err("Date is not valid");
+    if (!can(me, kp(date))) return err("No access for this paper", 403);
     const n = v => Math.max(0, Math.min(1, Math.round(Number(v) * 10000) / 10000));
     let box = null;
     if (b.box) {
@@ -498,6 +451,7 @@ async function handleApi(req, env, url) {
     const b = await readJson(req);
     const date = cleanStr(b.date), page = parseInt(b.page, 10);
     if (!validKey(date) || !(page >= 1 && page <= 200)) return err("Date / page is not valid");
+    if (!can(me, kp(date))) return err("No access for this paper", 403);
     if (!Array.isArray(b.boxes) || b.boxes.length > 80) return err("Boxes are not valid");
     const n = v => Math.max(0, Math.min(1, Math.round(Number(v) * 10000) / 10000));
     const boxes = [];
@@ -523,13 +477,15 @@ async function handleApi(req, env, url) {
     const b = await readJson(req);
     const key = cleanStr(b.key), kind = kindOf(key);
     if (!kind || (b.kind && b.kind !== kind)) return err("Date is not valid");
+    if (!can(me, kp(key))) return err("No access for this paper", 403);
     PUB_CACHE.delete(kind + "/" + key);
     if (b.published) await db.prepare("INSERT INTO editions (kind, key, published, published_at) VALUES (?, ?, 1, ?) ON CONFLICT(kind, key) DO UPDATE SET published = 1, published_at = excluded.published_at").bind(kind, key, now()).run();
     else await db.prepare("DELETE FROM editions WHERE kind = ? AND key = ?").bind(kind, key).run();
     return json({ ok: true, kind, key, published: !!b.published });
   }
 
-  /* ---- TA register (admin మాత్రమే): data అంతా D1 ta_docs లో ---- */
+  /* ---- TA register: Admin + units given "TA Register". data అంతా D1 ta_docs లో ---- */
+  if ((path === "/api/ta/all" || path.startsWith("/api/ta/doc/")) && !can(me, "ta")) return err("No TA Register access", 403);
   if (path === "/api/ta/all" && method === "GET") {
     const r = await db.prepare("SELECT coll, id, data FROM ta_docs").all();
     return json({ docs: (r.results || []).map(x => ({ coll: x.coll, id: x.id, data: JSON.parse(x.data) })) });
@@ -549,6 +505,206 @@ async function handleApi(req, env, url) {
   if (tm && method === "DELETE") {
     await db.prepare("DELETE FROM ta_docs WHERE coll = ? AND id = ?").bind(tm[1], tm[2]).run();
     return json({ ok: true });
+  }
+
+  /* ---- E-Paper / Monthly upload for units: the GitHub token stays on the server ---- */
+  if (path === "/api/gh") {
+    const gp = String(url.searchParams.get("path") || "");
+    const gm = gp.match(/^public\/epaper\/(papers|monthly)(?:\/(\d{2}-\d{2}-\d{4}|\d{2}-\d{4})\.pdf)?$/);
+    if (!gm || (gm[2] && kindOf(gm[2]) !== (gm[1] === "papers" ? "daily" : "monthly"))) return err("Path is not allowed", 403);
+    if (!can(me, gm[1] === "papers" ? "epaper" : "monthly")) return err("No access for this paper", 403);
+    if (!["GET", "PUT", "DELETE"].includes(method) || (method !== "GET" && !gm[2])) return err("Not allowed", 405);
+    const rows = await db.prepare("SELECT key, value FROM settings WHERE key IN ('gh_repo', 'gh_token')").all();
+    const st = {}; for (const x of rows.results || []) st[x.key] = x.value;
+    if (!st.gh_repo || !st.gh_token) return err("The Admin has not saved the GitHub connection yet");
+    let body;
+    if (method !== "GET") {
+      const b = await readJson(req);
+      body = JSON.stringify({ message: cleanStr(b.message) || (method === "PUT" ? "Upload " : "Delete ") + gm[2], ...(b.content ? { content: String(b.content) } : {}), ...(b.sha ? { sha: cleanStr(b.sha) } : {}) });
+    }
+    const r = await fetch("https://api.github.com/repos/" + st.gh_repo + "/contents/" + gp, { method, body,
+      headers: { "Authorization": "Bearer " + st.gh_token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "telangana-suraksha-site", ...(body ? { "Content-Type": "application/json" } : {}) } });
+    const text = await r.text();
+    return new Response(text, { status: r.status === 401 || r.status === 403 ? 502 : r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+
+  /* ---- Book App (పుస్తక చందా): Admin sees every unit; a unit given "Book App" sees only its own members ---- */
+  if (path === "/api/book" || path.startsWith("/api/book/")) {
+    if (!can(me, "book")) return err("No Book App access", 403);
+    const yr = new Date(Date.now() + 5.5 * 3600e3).getUTCFullYear();
+    const BOOK_RANKS = ["PC", "HC", "ASI", "SI", "Inspector", "DSP and above"];
+    const price = r => (r === "PC" || r === "HC") ? 300 : 380;
+    const STAGES = ["pending", "processing", "sent", "delivered"];
+    const unitsSql = `SELECT u.id, u.username, u.display_name, u.district, u.active, COALESCE(b.delivery_status, 'pending') AS delivery_status
+        FROM users u LEFT JOIN book_units b ON b.unit_id = u.id WHERE u.role != 'admin' AND (',' || COALESCE(u.perms, '') || ',') LIKE '%,book,%'`;
+    const cleanMember = (b, old) => {
+      const o = {
+        name: b.name !== undefined ? cleanStr(b.name).slice(0, 120) : old.name,
+        phone: b.phone !== undefined ? cleanStr(b.phone).slice(0, 20) : old.phone,
+        address: b.address !== undefined ? cleanStr(b.address) : (old.address || ""),
+        rank: b.rank !== undefined ? cleanStr(b.rank) : old.rank,
+        books: b.books !== undefined ? parseInt(b.books, 10) : old.books,
+        sub_year: b.sub_year !== undefined ? parseInt(b.sub_year, 10) : old.sub_year,
+      };
+      if (!o.name) throw new Error("Name is required");
+      if (!/^[0-9+\- ]{10,15}$/.test(o.phone || "")) throw new Error("Phone number is not valid");
+      if (!BOOK_RANKS.includes(o.rank)) throw new Error("Rank is not valid");
+      if (!(o.books >= 1 && o.books <= 999)) throw new Error("Books: 1 to 999");
+      if (!(o.sub_year >= 2000 && o.sub_year <= 2100)) throw new Error("Year is not valid");
+      o.amount = o.books * price(o.rank);
+      return o;
+    };
+    const unitOf = async uid => await db.prepare(unitsSql + " AND u.id = ?").bind(uid).first();
+    const memberFor = async id => {
+      const mm = await db.prepare("SELECT * FROM book_members WHERE id = ?").bind(id).first();
+      if (!mm) return [null, err("Not found", 404)];
+      if (!isAdmin && mm.unit_id !== me.id) return [null, err("Not allowed", 403)];
+      return [mm, null];
+    };
+
+    if (path === "/api/book/info" && method === "GET") {
+      const units = isAdmin ? (await db.prepare(unitsSql + " ORDER BY u.district, u.display_name").all()).results || [] : [await unitOf(me.id)].filter(Boolean);
+      return json({ year: yr, ranks: BOOK_RANKS, admin: isAdmin, units });
+    }
+    if (path === "/api/book/members" && method === "GET") {
+      let q = "SELECT m.*, u.display_name AS unit_name, u.district AS unit_district FROM book_members m LEFT JOIN users u ON u.id = m.unit_id", a = [];
+      if (!isAdmin) { q += " WHERE m.unit_id = ?"; a.push(me.id); }
+      else if (url.searchParams.get("unit")) { q += " WHERE m.unit_id = ?"; a.push(+url.searchParams.get("unit")); }
+      q += " ORDER BY m.id DESC";
+      return json({ year: yr, items: (await db.prepare(q).bind(...a).all()).results || [] });
+    }
+    if (path === "/api/book/members" && method === "POST") {
+      const b = await readJson(req);
+      const uid = isAdmin ? parseInt(b.unit_id, 10) : me.id;
+      const un = await unitOf(uid);
+      if (!un) return err(isAdmin ? "Choose a unit (a unit with Book App ticked)" : "Your unit is not set for the Book App", 400);
+      let o; try { o = cleanMember(b, {}); } catch (e) { return err(e.message); }
+      const mx = await db.prepare("SELECT COUNT(*) AS c FROM book_members WHERE unit_id = ?").bind(uid).first();
+      const code = un.username.toUpperCase() + "-" + String((mx ? mx.c : 0) + 1).padStart(4, "0");
+      const r = await db.prepare(`INSERT INTO book_members (unit_id, code, name, phone, address, rank, books, sub_year, status, renewed_year, amount, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`).bind(uid, code, o.name, o.phone, o.address, o.rank, o.books, o.sub_year, o.sub_year === yr ? yr : null, o.amount, now(), now()).run();
+      return json({ ok: true, id: r.meta && r.meta.last_row_id, code, amount: o.amount });
+    }
+    const bm = path.match(/^\/api\/book\/members\/(\d+)(?:\/(renew|unsubscribe|reactivate))?$/);
+    if (bm) {
+      const [cur, bad] = await memberFor(+bm[1]); if (bad) return bad;
+      if (!bm[2] && method === "PUT") {
+        let o; try { o = cleanMember(await readJson(req), cur); } catch (e) { return err(e.message); }
+        await db.prepare("UPDATE book_members SET name=?, phone=?, address=?, rank=?, books=?, sub_year=?, amount=?, updated_at=? WHERE id=?")
+          .bind(o.name, o.phone, o.address, o.rank, o.books, o.sub_year, o.amount, now(), cur.id).run();
+        return json({ ok: true, amount: o.amount });
+      }
+      if (!bm[2] && method === "DELETE") {
+        if (!isAdmin) return err("Only the Admin can delete", 403);
+        await db.prepare("DELETE FROM book_members WHERE id = ?").bind(cur.id).run();
+        return json({ ok: true });
+      }
+      if (bm[2] === "renew" && method === "POST") {
+        const b = await readJson(req);
+        let o; try { o = cleanMember({ books: b.books, rank: b.rank, sub_year: yr }, cur); } catch (e) { return err(e.message); }
+        await db.prepare("UPDATE book_members SET books=?, rank=?, amount=?, renewed_year=?, sub_year=?, status='active', unsub_reason='', updated_at=? WHERE id=?")
+          .bind(o.books, o.rank, o.amount, yr, yr, now(), cur.id).run();
+        return json({ ok: true, amount: o.amount, year: yr });
+      }
+      if (bm[2] === "unsubscribe" && method === "POST") {
+        const reason = cleanStr((await readJson(req)).reason).slice(0, 120);
+        if (!reason) return err("Give the reason");
+        await db.prepare("UPDATE book_members SET status='unsubscribed', unsub_reason=?, updated_at=? WHERE id=?").bind(reason, now(), cur.id).run();
+        return json({ ok: true });
+      }
+      if (bm[2] === "reactivate" && method === "POST") {
+        await db.prepare("UPDATE book_members SET status='active', unsub_reason='', updated_at=? WHERE id=?").bind(now(), cur.id).run();
+        return json({ ok: true });
+      }
+      return err("Not found", 404);
+    }
+    if (path === "/api/book/delivery" && method === "PUT") {
+      if (!isAdmin) return err("Only the Admin can change delivery", 403);
+      const b = await readJson(req), uid = parseInt(b.unit_id, 10), stt = String(b.status || "");
+      if (!STAGES.includes(stt)) return err("Status is not valid");
+      if (!(await unitOf(uid))) return err("Unit not found", 404);
+      await db.prepare("INSERT INTO book_units (unit_id, delivery_status) VALUES (?, ?) ON CONFLICT(unit_id) DO UPDATE SET delivery_status = excluded.delivery_status").bind(uid, stt).run();
+      return json({ ok: true });
+    }
+    return err("Not found", 404);
+  }
+
+  if (!isAdmin) return err("Not allowed", 403);
+
+  if (path === "/api/rc-lock-pass" && method === "GET") {
+    const st = await db.prepare("SELECT value FROM settings WHERE key = 'rc_lock_pass'").first();
+    return json({ set: !!(st && st.value) });
+  }
+  if (path === "/api/rc-lock-pass" && method === "PUT") {
+    const b = await readJson(req), pw = String(b.password || "");
+    if (!pw) { await db.prepare("DELETE FROM settings WHERE key = 'rc_lock_pass'").run(); return json({ ok: true, set: false }); }
+    if (pw.length < 4) return err("Settings password: at least 4 characters");
+    const salt = randToken(16);
+    await db.prepare("INSERT INTO settings (key, value) VALUES ('rc_lock_pass', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(salt + ":" + await hashPassword(pw, salt)).run();
+    return json({ ok: true, set: true });
+  }
+  if (path === "/api/users" && method === "GET") {
+    const r = await db.prepare(`SELECT u.id, u.username, u.display_name, u.district, u.role, u.active, u.rollcall, u.rc_lock, u.perms, u.created_at,
+        (SELECT COUNT(*) FROM subscribers s WHERE s.district = u.district) AS entries
+        FROM users u ORDER BY u.role, u.district, u.username`).all();
+    return json({ items: (r.results || []).map(u => ({ ...u, perms: permsOf(u) })) });
+  }
+  if (path === "/api/users" && method === "POST") {
+    const b = await readJson(req);
+    const username = cleanStr(b.username).toLowerCase(), password = String(b.password || ""), district = cleanStr(b.district), display = cleanStr(b.display_name);
+    if (!USERNAME_RE.test(username)) return err("User ID: 3-30 characters (a-z, 0-9, _ . -), no spaces");
+    const perms = Array.isArray(b.perms) ? cleanPerms(b.perms) : [district ? "subs" : "", b.rollcall ? "statement" : ""].filter(Boolean);
+    const rc = perms.includes("statement") ? 1 : 0;
+    if (!perms.length) return err("Tick at least one thing this unit can open");
+    if (perms.includes("subs") && !district) return err("District name is required for Addresses");
+    if (password.length < 6) return err("Password must be at least 6 characters");
+    const ex = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+    if (ex) return err("This User ID already exists");
+    const salt = randToken(16);
+    await db.prepare("INSERT INTO users (username, display_name, district, role, pass_hash, salt, active, created_at, rollcall, rc_lock, perms) VALUES (?, ?, ?, 'user', ?, ?, 1, ?, ?, ?, ?)")
+      .bind(username, display || district || username, district, await hashPassword(password, salt), salt, now(), rc, rc && b.rc_lock ? 1 : 0, perms.join(",")).run();
+    return json({ ok: true });
+  }
+  m = path.match(/^\/api\/users\/(\d+)$/);
+  if (m) {
+    const id = +m[1];
+    const u = await db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
+    if (!u) return err("Not found", 404);
+    if (method === "PUT") {
+      const b = await readJson(req);
+      if (b.password !== undefined) {
+        if (String(b.password).length < 6) return err("Password must be at least 6 characters");
+        const salt = randToken(16);
+        await db.batch([
+          db.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(String(b.password), salt), salt, id),
+          db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
+        ]);
+      }
+      if (b.perms !== undefined && u.role !== "admin") {
+        const perms = cleanPerms(b.perms), district = b.district !== undefined ? cleanStr(b.district) : (u.district || "");
+        if (!perms.length) return err("Tick at least one thing this unit can open");
+        if (perms.includes("subs") && !district) return err("District name is required for Addresses");
+        await db.prepare("UPDATE users SET perms = ?, rollcall = ?, district = ?, display_name = COALESCE(NULLIF(?, ''), display_name) WHERE id = ?")
+          .bind(perms.join(","), perms.includes("statement") ? 1 : 0, district, cleanStr(b.display_name), id).run();
+      } else if (b.rollcall !== undefined && u.role !== "admin") {
+        const perms = permsOf(u).filter(x => x !== "statement").concat(b.rollcall ? ["statement"] : []);
+        await db.prepare("UPDATE users SET rollcall = ?, perms = ? WHERE id = ?").bind(b.rollcall ? 1 : 0, cleanPerms(perms).join(","), id).run();
+      }
+      if (b.rc_lock !== undefined && u.role !== "admin") {
+        await db.batch([db.prepare("UPDATE users SET rc_lock = ? WHERE id = ?").bind(b.rc_lock ? 1 : 0, id),
+          db.prepare("UPDATE sessions SET rc_unlocked = 0 WHERE user_id = ?").bind(id)]);
+      }
+      if (b.active !== undefined && u.role !== "admin") {
+        await db.prepare("UPDATE users SET active = ? WHERE id = ?").bind(b.active ? 1 : 0, id).run();
+        if (!b.active) await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id).run();
+      }
+      return json({ ok: true });
+    }
+    if (method === "DELETE") {
+      if (u.role === "admin") return err("The admin cannot be deleted", 400);
+      await db.batch([db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id), db.prepare("DELETE FROM users WHERE id = ?").bind(id)]);
+      return json({ ok: true });
+    }
   }
 
   /* ---- backups (Admin) ---- */
@@ -573,6 +729,7 @@ async function handleApi(req, env, url) {
     await backupNow(db, true);                       // keep today's data as a copy first
     const stmts = [];
     for (const t of BK_TABLES) {
+      if (!snap[t]) continue;   // an older copy without this table: leave today's data in it
       stmts.push(db.prepare("DELETE FROM " + t));
       for (const r of snap[t] || []) {
         const cols = Object.keys(r).filter(c => /^[a-z_]+$/.test(c));

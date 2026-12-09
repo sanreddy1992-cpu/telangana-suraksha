@@ -534,7 +534,12 @@ window.addEventListener("beforeunload", e => { if (dirtyPages.size){ e.preventDe
 
 (async () => {
   const me = (await api("/api/me")).user;
-  if (me.role !== "admin") { location.href = "/district.html"; return; }
+  if (me.role !== "admin" && !(me.perms || []).some(k => k === "epaper" || k === "monthly")) { location.href = "/unit.html"; return; }
+  if (me.role !== "admin"){
+    document.querySelectorAll('a[href="/admin.html#epaper"]').forEach(x => x.href = "/admin.html");
+    // a unit sees only the kinds it was given
+    const ks = $("kind"); if (ks) [...ks.options].forEach(o => { const need = o.value === "monthly" ? "monthly" : "epaper"; if (!(me.perms || []).includes(need)) o.remove(); });
+  }
   const d = new Date(), q = new URLSearchParams(location.search), qk = q.get("key") || "";
   $("date").value = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
   $("month").value = d.getFullYear() + "-" + p2(d.getMonth() + 1);

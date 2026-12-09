@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | Telangana Suraksha</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:6px}
+.tile{display:flex;flex-direction:column;gap:6px;background:var(--card,#fff);border-radius:18px;box-shadow:var(--shadow);padding:22px 20px;text-decoration:none;color:var(--ink);border:2px solid transparent;transition:transform .12s ease,box-shadow .12s ease,border-color .15s}
+.tile:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(15,30,70,.18);border-color:var(--navy,#2f3a8f)}
+.tile .ic{display:block;font-size:36px;line-height:46px;height:46px;color:inherit}
+.tile b{font-size:20px}
+.tile span{color:var(--muted);font-size:14px}
+.hello{margin:4px 0 14px}
+.hello h1{margin:0;font-size:24px}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner"><a class="logo" href="/"><img src="/logo.jpg" alt="Telangana Suraksha"></a></div>
+  <div class="infobar"><div class="infobar-inner">
+    <span class="who"><span id="who">…</span></span><span class="spacer"></span>
+    <a class="btn sm light" href="/">🏠 Home</a>
+    <a class="btn sm light" href="/unit.html">Dashboard</a>
+    <a class="btn sm light" href="/epaper/">E-Paper</a>
+    <button class="btn sm light" onclick="logout()">Logout</button>
+  </div></div>
+</header>
+
+<div class="wrap">
+  <div id="adminNav" data-manual="1"></div>
+  <div class="hello"><h1 id="hi">Welcome</h1><div class="muted" id="sub"></div></div>
+  <div class="tiles" id="tiles"></div>
+  <p class="muted" id="none" style="display:none">Nothing is open for this login yet. Ask the Admin to tick what you can use.</p>
+</div>
+<footer>© Telangana Suraksha</footer>
+
+<script src="/app.js"></script>
+<script src="/adminnav.js"></script>
+<script>
+const TILES = [
+  ["epaper", "📰", "E-Paper", "Upload the daily paper, map the news, publish", "/admin.html#epaper"],
+  ["monthly", "📘", "Monthly Magazine", "Upload and publish the monthly journal", "/admin.html#monthly"],
+  ["statement", "🗒", "Statement", "Leave / duty entries, Parade & Roll Call statements, DSR", "/rollcall/"],
+  ["ta", "📋", "TA Register", "Attendance, TA bill and abstract", "/ta/"],
+  ["subs", "🏠", "Addresses", "Subscriber addresses of your district", "/district.html"],
+  ["book", "📚", "Book App", "Book subscription members, renewals, delivery", "/book/"]
+];
+(async () => {
+  const me = (await api("/api/me")).user;
+  if (me.role === "admin") { location.href = "/admin.html"; return; }
+  const p = me.perms || [];
+  $("who").textContent = (me.display_name || me.username) + (me.district ? " · " + me.district : "");
+  $("hi").textContent = "Welcome, " + (me.display_name || me.username);
+  $("sub").textContent = "User ID: " + me.username;
+  SurakshaAdminNav.build($("adminNav"), "home", me);
+  const mine = TILES.filter(t => p.includes(t[0]));
+  $("tiles").innerHTML = mine.map(t => `<a class="tile" href="${t[4]}"><span class="ic">${t[1]}</span><b>${esc(t[2])}</b><span>${esc(t[3])}</span></a>`).join("");
+  $("none").style.display = mine.length ? "none" : "";
+})().catch(e => { if (e.message !== "Please log in") alert(e.message); });
+</script>
+<script src="/idle.js"></script>
+</body>
+</html>

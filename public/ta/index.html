@@ -351,7 +351,7 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="status" id="saveStatus" aria-live="polite"></div>
-    <nav class="tnav"><a class="tbtn" href="/">🏠 Home</a><a class="tbtn" href="/admin.html">Dashboard</a><a class="tbtn" href="/epaper/">E-Paper</a><button class="tbtn" type="button" onclick="fetch('/api/logout',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:'{}'}).finally(function(){location.href='/'})">Logout</button></nav>
+    <nav class="tnav"><a class="tbtn" href="/">🏠 Home</a><a class="tbtn" href="/admin.html" data-dash>Dashboard</a><a class="tbtn" href="/epaper/">E-Paper</a><button class="tbtn" type="button" onclick="fetch('/api/logout',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:'{}'}).finally(function(){location.href='/'})">Logout</button></nav>
   </header>
   <div id="adminNav" data-current="ta" hidden></div>
 
@@ -664,8 +664,8 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
             </label>
             <label class="field"><span>Odd number of BN days</span>
               <select class="in" id="setRounding">
-                <option value="down">Drop the half day (31 &rarr; 15)</option>
-                <option value="up">Round up (31 &rarr; 16)</option>
+                <option value="up">Round .5 up, max 15 (27 &rarr; 14, 31 &rarr; 15)</option>
+                <option value="down">Drop the half day (27 &rarr; 13)</option>
               </select>
             </label>
           </div>
@@ -683,7 +683,7 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
             <ul>
               <li>Half of a member&rsquo;s BN days get Full TA, at most <b>4 days in a row</b>, then at least 1 day without.</li>
               <li>Never on Sundays or the holidays entered for the month<span id="ruleOs">, nor the day before or after other state duty</span>.</li>
-              <li>Example: 31 days in BN &rarr; <b id="ruleEx1">15</b> TA days. 30 in BN + 1 out duty &rarr; <b>16</b> TA days.</li>
+              <li>Example: 27 days in BN &rarr; <b id="ruleEx1">14</b> TA days. 31 days in BN &rarr; <b>15</b>. 30 in BN + 1 out duty &rarr; <b>16</b> TA days.</li>
             </ul>
           </div>
         </form>
@@ -845,7 +845,7 @@ function planBN(arr, prog, rounding, noTa, opts, osGap){
   var D = arr.length - 1, loc = new Array(D + 1), bn = 0, count = 0, run = 0, d, i;
   for (d = 0; d <= D; d++) loc[d] = null;
   for (d = 1; d <= D; d++) if (arr[d].c === 'BN') bn++;
-  var T = rounding === 'up' ? Math.ceil(bn / 2) : Math.floor(bn / 2);
+  var T = halfDays(bn, rounding);
   var spellCount = 0;
   for (d = 1; d <= D; d++){
     var blk = null;
@@ -869,7 +869,7 @@ function planHalf(arr, rounding, noTa, opts, osGap){
   for (d = 0; d <= D; d++) loc[d] = null;
   function ok(x){ return x >= 1 && x <= D && arr[x].c === 'BN' && !(noTa && noTa[x]) && !nearOS(arr, x, osGap); }
   for (d = 1; d <= D; d++){ if (arr[d].c === 'BN') bn++; if (ok(d)) elig++; }
-  var T = rounding === 'up' ? Math.ceil(bn / 2) : Math.floor(bn / 2);
+  var T = halfDays(bn, rounding);
   var gap = Math.max(1, Math.round(Math.max(0, elig - T) / Math.max(1, Math.ceil(T / 4))));
   var run = 0, off = 0, taken = 0, spellCount = 0;
   for (d = 1; d <= D; d++){
@@ -1162,7 +1162,7 @@ function makeSheets(month, list, settings){
 
 var DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
 var LS = 'bn-ta-register-v1';
-var DEFAULTS = {unit:'SDRF Group, 12th Bn TGSP', billUnit:'SDRF GROUP 12th TGSP', abstractUnit:'"SDRF GROUP" 12TH BN., TGSP', hqLabel:'Bn Hqrs', rate:300, rateOther:400, hiRanks:'RI, RSI', hiRate:400, hiRateOther:600, rounding:'down', bnMode:'half', programme:null, osGap:'on', taPlaces:[{p:'Ram nagar', n:'FOR ROUTE MARCH'},{p:'G Bavi', n:'FIRING RANGE DUTY'}],
+var DEFAULTS = {unit:'SDRF Group, 12th Bn TGSP', billUnit:'SDRF GROUP 12th TGSP', abstractUnit:'"SDRF GROUP" 12TH BN., TGSP', hqLabel:'Bn Hqrs', rate:300, rateOther:400, hiRanks:'RI, RSI', hiRate:400, hiRateOther:600, rounding:'up', bnMode:'half', programme:null, osGap:'on', taPlaces:[{p:'Ram nagar', n:'FOR ROUTE MARCH'},{p:'G Bavi', n:'FIRING RANGE DUTY'}],
   leaves:[{code:'CL',name:'Casual leave'},{code:'EL',name:'Earned leave'},{code:'ML',name:'Medical leave'},{code:'PL',name:'PL leave'}]};
 var now = new Date();
 var S = {
@@ -1179,12 +1179,15 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function seedMembers(){ var sd = window.BN_TA_SEED; return sd && Array.isArray(sd.members) ? sd.members : []; }
 function seedMissing(){ var have = {}; S.members.forEach(function(m){ have[m.key] = 1; }); return seedMembers().filter(function(m){ return !have[m.key]; }); }
 function seedDone(){ if (!S.settings.seedDone){ S.settings.seedDone = true; saveSettings(); } }
+/* Half of the BN days: .5 goes up (27 → 14, 29 → 15), never more than 15 TA days for BN */
+function halfDays(bn, rounding){ return rounding === 'down' ? Math.floor(bn / 2) : Math.min(15, Math.ceil(bn / 2)); }
 function normSettings(o){
   var st = Object.assign({}, DEFAULTS, o || {});
   ['rate','rateOther','hiRate','hiRateOther'].forEach(function(k){ if (!(+st[k] > 0)) st[k] = DEFAULTS[k]; });
   if (typeof st.hiRanks !== 'string') st.hiRanks = DEFAULTS.hiRanks;
   if (!Array.isArray(st.taPlaces) || !st.taPlaces.length) st.taPlaces = clone(DEFAULTS.taPlaces);
   if (st.osGap !== 'off') st.osGap = 'on';
+  if (!st.roundFix){ st.rounding = 'up'; st.roundFix = 1; }   // once: the rule is .5 → up (old default dropped it)
   return st;
 }
 function leaveList(){ return Array.isArray(S.settings.leaves) ? S.settings.leaves : DEFAULTS.leaves; }
@@ -1838,7 +1841,7 @@ function renderSetExtras(){
   $('#prevAbs').textContent = 'TA BILL ABSTRACT OF ' + (st.abstractUnit || '') + ' FOR THE MONTH OF ' + mm + '- ' + yy + '.';
   $('#prevHq').textContent = 'BN day without TA prints as: ' + haltText(st.hqLabel || 'Bn Hqrs');
   $('#ruleOs').hidden = st.osGap === 'off';
-  $('#ruleEx1').textContent = st.rounding === 'up' ? '16' : '15';
+  $('#ruleEx1').textContent = st.rounding === 'down' ? '13' : '14';
   $('#sn-unit').textContent = st.unit || '';
   $('#sn-rates').textContent = '₹' + (st.rate || 0) + ' / ₹' + (st.rateOther || 0) + ' · ' + (st.hiRanks || '–') + ' ₹' + (st.hiRate || 0) + ' / ₹' + (st.hiRateOther || 0);
   $('#sn-rules').textContent = (st.bnMode === 'dates' ? 'Entered dates' : 'Half, automatic') + ' · max 4 in a row';

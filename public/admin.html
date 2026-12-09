@@ -52,6 +52,11 @@
     .ep-item{grid-template-columns:auto 1fr}
     .ep-acts{grid-column:1/-1;justify-content:flex-start}
   }
+.permset{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.permset label,.pchk{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line,#d8dbe3);border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:14px;background:#fff;white-space:nowrap}
+.permset label:has(input:checked),.pchk:has(input:checked){border-color:#1e8e3e;background:#e8f5ec;color:#145c29}
+.permset input,.pchk input{width:17px;height:17px;margin:0}
+.pcell{display:flex;flex-wrap:wrap;gap:5px;min-width:280px}.pcell .pchk{padding:3px 9px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -60,7 +65,7 @@
   <div class="infobar"><div class="infobar-inner">
     <span class="who"><span id="who">Admin</span></span><span class="spacer"></span>
     <a class="btn sm light" href="/">🏠 Home</a>
-    <a class="btn sm light" href="/admin.html">Dashboard</a>
+    <a class="btn sm light" href="/admin.html" id="dashLink">Dashboard</a>
     <a class="btn sm light" href="/epaper/">E-Paper</a>
     <button class="btn sm light" onclick="logout()">Logout</button>
   </div></div>
@@ -95,25 +100,28 @@
     </div>
   </section>
 
-  <!-- users -->
+  <!-- units (users) -->
   <section id="t-users" style="display:none">
     <div class="card" style="margin-bottom:16px">
-      <h2>New user</h2>
+      <h2>New unit</h2>
       <div class="grid">
+        <label class="f"><span>Unit name</span><input class="in" id="uDisp" placeholder="e.g. Nalgonda Unit"></label>
         <label class="f"><span>District</span><input class="in" id="uDist" placeholder="e.g. Nalgonda"></label>
         <label class="f"><span>User ID <span class="req">*</span></span><input class="in" id="uName" autocapitalize="none" placeholder="e.g. nalgonda"></label>
         <label class="f"><span>Password <span class="req">*</span></span><div class="row" style="flex-wrap:nowrap"><input class="in" id="uPass" autocomplete="off"><button class="btn sm" id="genBtn" type="button" title="Make a password">🎲</button></div></label>
       </div>
-      <label class="row" style="margin-top:12px;gap:8px;cursor:pointer;align-items:center"><input type="checkbox" id="uRc" style="width:20px;height:20px"> <b>🗒 Statement access</b> <span class="muted small">(Leave / duty entries, Parade and Roll Call statements. The TA register stays Admin only. For a Statement-only user, leave District empty.)</span></label>
+      <div style="margin-top:14px"><b>Can open</b> <span class="muted small">(tick what this unit may use)</span></div>
+      <div class="permset" id="uPerms"></div>
       <div class="row" id="uRcLockRow" style="margin-top:8px;gap:10px;align-items:center;display:none"><b>Statement settings:</b>
-        <label style="cursor:pointer"><input type="radio" name="uRcLock" value="0" checked> 🔓 Open (user can change)</label>
+        <label style="cursor:pointer"><input type="radio" name="uRcLock" value="0" checked> 🔓 Open (unit can change)</label>
         <label style="cursor:pointer"><input type="radio" name="uRcLock" value="1"> 🔒 Locked (needs the settings password)</label></div>
       <div class="msg" id="umsg"></div>
-      <div class="row" style="margin-top:14px"><button class="btn green" id="uAdd">+ Add user</button><span class="muted small">User ID: small English letters and numbers only (no spaces)</span></div>
+      <div class="row" style="margin-top:14px"><button class="btn green" id="uAdd">+ Add unit</button><span class="muted small">User ID: small English letters and numbers only (no spaces). District is needed only for Addresses.</span></div>
     </div>
     <div class="card">
-      <h2>Users</h2>
-      <div class="tscroll"><table class="t"><thead><tr><th>District</th><th>User ID</th><th>Addresses</th><th>Statement</th><th>Settings</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+      <h2>Units</h2>
+      <div class="muted small" style="margin-bottom:8px">Tick / untick to give or take access. It works from the unit's next page load.</div>
+      <div class="tscroll"><table class="t"><thead><tr><th>Unit</th><th>User ID</th><th>Can open</th><th>Statement settings</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
     </div>
   </section>
 
@@ -184,12 +192,12 @@
 let items = [], users = [], editId = null;
 
 /* tabs: the same admin menu as on the Statement and TA pages; #epaper, #users … in the address open that part */
-SurakshaAdminNav.build($("adminNav"), "epaper");
-const PANES = ["subs", "users", "epaper", "monthly", "settings"];
+let PANES = ["subs", "users", "epaper", "monthly", "settings"];
+let UNIT = null;   // a unit (not Admin) given E-Paper / Monthly: only those parts, upload through the site (no token in the browser)
 function showPane(k){
-  if (PANES.indexOf(k) < 0) k = "epaper";
+  if (PANES.indexOf(k) < 0) k = PANES.indexOf("epaper") >= 0 ? "epaper" : PANES[0];
   document.querySelectorAll("#adminNav [data-k]").forEach(a => { const on = a.dataset.k === k; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  PANES.forEach(n => $("t-" + n).style.display = n === k ? "" : "none");
+  ["subs", "users", "epaper", "monthly", "settings"].forEach(n => $("t-" + n).style.display = n === k ? "" : "none");
   if (k === "users") loadUsers();
   if (k === "epaper" || k === "monthly") showPapers(k === "monthly" ? "monthly" : "daily");
   if (k === "settings" && typeof loadBackups === "function") loadBackups();
@@ -268,16 +276,20 @@ $("q").oninput = view;
 $("csvBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("No addresses"); downloadCSV(l, "Suraksha_Addresses_" + new Date().toISOString().slice(0, 10) + ".csv"); };
 $("lblBtn").onclick = () => { const l = filtered(); if (!l.length) return alert("No addresses"); printLabels(l); };
 
-/* ---------- users ---------- */
+/* ---------- units (users) + what each may open ---------- */
+const PERMS = [["epaper", "📰 E-Paper"], ["monthly", "📘 Monthly Magazine"], ["statement", "🗒 Statement"], ["ta", "📋 TA Register"], ["subs", "🏠 Addresses"], ["book", "📚 Book App"]];
+$("uPerms").innerHTML = PERMS.map(p => `<label><input type="checkbox" value="${p[0]}"> ${p[1]}</label>`).join("");
+const formPerms = () => [...document.querySelectorAll("#uPerms input:checked")].map(i => i.value);
+$("uPerms").onchange = () => { $("uRcLockRow").style.display = formPerms().includes("statement") ? "flex" : "none"; };
 async function loadUsers() {
   users = (await api("/api/users")).items;
   $("ub").innerHTML = users.map(u => u.role === "admin"
-    ? `<tr><td><b>Admin</b></td><td>${esc(u.username)}</td><td></td><td>✓</td><td>🔓 Open</td><td><span class="pill good">Admin</span></td><td></td></tr>`
-    : `<tr><td><b>${esc(u.district || "—")}</b></td><td>${esc(u.username)}</td><td>${u.district ? esc(u.entries) : ""}</td>
-       <td><label style="cursor:pointer;white-space:nowrap"><input type="checkbox" data-rc="${u.id}" ${u.rollcall ? "checked" : ""}> Access</label></td>
-       <td>${u.rollcall ? `<button class="btn sm ${u.rc_lock ? "navy" : ""}" data-lock="${u.id}" title="Click to ${u.rc_lock ? "open" : "lock"}">${u.rc_lock ? "🔒 Locked" : "🔓 Open"}</button>` : ""}</td>
+    ? `<tr><td><b>Admin</b></td><td>${esc(u.username)}</td><td><span class="muted">Everything</span></td><td>🔓 Open</td><td><span class="pill good">Admin</span></td><td></td></tr>`
+    : `<tr><td><b>${esc(u.display_name || u.username)}</b>${u.district ? `<br><span class="muted small">${esc(u.district)}${u.perms.includes("subs") ? " · " + esc(u.entries) + " addresses" : ""}</span>` : ""}</td><td>${esc(u.username)}</td>
+       <td><div class="pcell">${PERMS.map(p => `<label class="pchk"><input type="checkbox" data-perm="${p[0]}" data-uid="${u.id}" ${u.perms.includes(p[0]) ? "checked" : ""}> ${p[1]}</label>`).join("")}</div></td>
+       <td>${u.perms.includes("statement") ? `<button class="btn sm ${u.rc_lock ? "navy" : ""}" data-lock="${u.id}" title="Click to ${u.rc_lock ? "open" : "lock"}">${u.rc_lock ? "🔒 Locked" : "🔓 Open"}</button>` : ""}</td>
        <td><span class="pill ${u.active ? "good" : "bad"}">${u.active ? "Active" : "Disabled"}</span></td>
-       <td style="white-space:nowrap"><button class="btn sm" data-pw="${u.id}">Change password</button>
+       <td style="white-space:nowrap"><button class="btn sm" data-edit="${u.id}">Edit</button> <button class="btn sm" data-pw="${u.id}">Change password</button>
        <button class="btn sm" data-act="${u.id}">${u.active ? "Disable" : "Enable"}</button>
        <button class="btn sm" data-udel="${u.id}">Delete</button></td></tr>`).join("");
   fillDistFilter();
@@ -285,26 +297,36 @@ async function loadUsers() {
 function genPass() { const c = "abcdefghjkmnpqrstuvwxyz23456789"; const a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map(x => c[x % c.length]).join(""); }
 $("genBtn").onclick = () => { $("uPass").value = genPass(); };
 $("uAdd").onclick = async () => {
-  const lk = document.querySelector('input[name="uRcLock"]:checked');
-  const body = { district: $("uDist").value, username: $("uName").value.trim().toLowerCase(), password: $("uPass").value, rollcall: $("uRc").checked, rc_lock: $("uRc").checked && !!lk && lk.value === "1" };
+  const lk = document.querySelector('input[name="uRcLock"]:checked'), perms = formPerms();
+  const body = { display_name: $("uDisp").value, district: $("uDist").value, username: $("uName").value.trim().toLowerCase(), password: $("uPass").value, perms, rc_lock: perms.includes("statement") && !!lk && lk.value === "1" };
+  if (!perms.length) return showMsg($("umsg"), "Tick at least one thing this unit can open");
   try {
     await api("/api/users", { method: "POST", body });
-    $("umsg").textContent = `Added ✓  User ID: ${body.username}  ·  Password: ${body.password}` + (body.rollcall ? "  ·  Statement access" + (body.rc_lock ? " (settings locked)" : "") : "") + (body.district ? `  (send these to ${body.district})` : "");
+    $("umsg").textContent = `Added ✓  User ID: ${body.username}  ·  Password: ${body.password}  ·  Can open: ` + PERMS.filter(p => perms.includes(p[0])).map(p => p[1].replace(/^\S+ /, "")).join(", ");
     $("umsg").className = "msg show good";
-    $("uDist").value = $("uName").value = $("uPass").value = ""; $("uRc").checked = false; $("uRcLockRow").style.display = "none";
+    $("uDisp").value = $("uDist").value = $("uName").value = $("uPass").value = ""; document.querySelectorAll("#uPerms input").forEach(i => i.checked = false); $("uRcLockRow").style.display = "none";
     await loadUsers();
   } catch (x) { showMsg($("umsg"), x.message); }
 };
-$("uRc").onchange = () => { $("uRcLockRow").style.display = $("uRc").checked ? "flex" : "none"; };
 $("ub").onchange = async e => {
-  const c = e.target.closest("[data-rc]"); if (!c) return;
-  try { await api("/api/users/" + c.dataset.rc, { method: "PUT", body: { rollcall: c.checked } }); await loadUsers(); }
+  const c = e.target.closest("[data-perm]"); if (!c) return;
+  const u = users.find(x => x.id == c.dataset.uid);
+  let district = u.district || "";
+  const perms = [...document.querySelectorAll(`#ub [data-uid="${u.id}"]:checked`)].map(i => i.dataset.perm);
+  if (perms.includes("subs") && !district) { district = (prompt("Addresses need a district. District for " + (u.display_name || u.username) + ":", "") || "").trim(); if (!district) { c.checked = false; return; } }
+  try { await api("/api/users/" + u.id, { method: "PUT", body: { perms, district } }); await loadUsers(); }
   catch (x) { alert(x.message); c.checked = !c.checked; }
 };
 $("ub").onclick = async e => {
-  const pw = e.target.closest("[data-pw]"), act = e.target.closest("[data-act]"), del = e.target.closest("[data-udel]"), lock = e.target.closest("[data-lock]");
+  const pw = e.target.closest("[data-pw]"), act = e.target.closest("[data-act]"), del = e.target.closest("[data-udel]"), lock = e.target.closest("[data-lock]"), ed = e.target.closest("[data-edit]");
   try {
     if (lock) { const u = users.find(x => x.id == lock.dataset.lock); await api("/api/users/" + u.id, { method: "PUT", body: { rc_lock: !u.rc_lock } }); await loadUsers(); return; }
+    if (ed) {
+      const u = users.find(x => x.id == ed.dataset.edit);
+      const name = prompt("Unit name:", u.display_name || ""); if (name === null) return;
+      const dist = prompt("District (needed for Addresses):", u.district || ""); if (dist === null) return;
+      await api("/api/users/" + u.id, { method: "PUT", body: { perms: u.perms, display_name: name, district: dist } }); await loadUsers(); return;
+    }
     if (pw) {
       const u = users.find(x => x.id == pw.dataset.pw); const np = prompt("New password for " + u.username + " (at least 6):", genPass());
       if (np) { await api("/api/users/" + u.id, { method: "PUT", body: { password: np } }); alert("Changed. New password: " + np); }
@@ -312,7 +334,7 @@ $("ub").onclick = async e => {
     if (act) { const u = users.find(x => x.id == act.dataset.act); await api("/api/users/" + u.id, { method: "PUT", body: { active: !u.active } }); await loadUsers(); }
     if (del) {
       const u = users.find(x => x.id == del.dataset.udel);
-      if (confirm("Delete user " + u.username + (u.district ? " (" + u.district + ")" : "") + "? (Addresses they entered stay.)")) { await api("/api/users/" + u.id, { method: "DELETE" }); await loadUsers(); }
+      if (confirm("Delete unit " + (u.display_name || u.username) + "? (Addresses and book members they entered stay.)")) { await api("/api/users/" + u.id, { method: "DELETE" }); await loadUsers(); }
     }
   } catch (x) { alert(x.message); }
 };
@@ -374,6 +396,15 @@ function buildPanel(kind){
 }
 
 async function gh(path, opts = {}){
+  if (UNIT){
+    const r = await fetch("/api/gh?path=" + encodeURIComponent(path), { method: opts.method || "GET", credentials: "same-origin", cache: "no-store",
+      headers: opts.body ? { "Content-Type": "application/json" } : {}, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    if (r.status === 404 && opts.allow404) return null;
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 502) throw new Error("The site's GitHub connection is not working. Tell the Admin.");
+    if (!r.ok) throw new Error(d.error || ("GitHub: " + (d.message || r.status)));
+    return d;
+  }
   if (!GH.repo || !GH.token) throw new Error("First save the GitHub connection (repository, token) at the bottom of the E-Paper tab");
   const r = await fetch("https://api.github.com/repos/" + GH.repo + "/contents/" + path, {
     method: opts.method || "GET",
@@ -437,7 +468,7 @@ async function upload(kind){
 
 async function loadPapers(kind){
   const K = KINDS[kind], id = x => kind + "_" + x, list = $(id("list")), lmsg = $(id("lmsg"));
-  if (!GH.repo || !GH.token){ list.innerHTML = '<div class="ep-empty">The list appears here after the GitHub connection is saved (bottom of the E-Paper tab).</div>'; return; }
+  if (!UNIT && (!GH.repo || !GH.token)){ list.innerHTML = '<div class="ep-empty">The list appears here after the GitHub connection is saved (bottom of the E-Paper tab).</div>'; return; }
   list.innerHTML = '<div class="ep-empty">Loading…</div>';
   try {
     const [files, pub] = await Promise.all([gh(K.dir, { allow404: true }), api("/api/editions?kind=" + kind)]);
@@ -506,7 +537,7 @@ async function listClick(kind, e){
 }
 const shown = {};
 function showPapers(kind){
-  if (kind === "daily") $("t-epaper").appendChild($("ghCardWrap").firstElementChild || document.createElement("span"));
+  if (kind === "daily" && !UNIT) $("t-epaper").appendChild($("ghCardWrap").firstElementChild || document.createElement("span"));
   if (!shown[kind]) { shown[kind] = 1; loadPapers(kind); }
 }
 
@@ -589,15 +620,24 @@ $("pBtn").onclick = async () => {
 
 (async () => {
   const me = (await api("/api/me")).user;
-  if (me.role !== "admin") { location.href = "/district.html"; return; }
+  if (me.role !== "admin") {
+    const mine = ["epaper", "monthly"].filter(k => (me.perms || []).includes(k));
+    if (!mine.length) { location.href = "/unit.html"; return; }
+    UNIT = me; PANES = mine;
+    $("who").textContent = (me.display_name || me.username);
+    $("dashLink").href = "/unit.html";
+    SurakshaAdminNav.build($("adminNav"), "epaper", me);
+    showPane(location.hash.slice(1) || mine[0]);
+    return;
+  }
+  SurakshaAdminNav.build($("adminNav"), "epaper", me);
+  showPane(location.hash.slice(1) || "epaper");
   $("who").textContent = "Admin · " + me.username;
   await loadUsers();
   await loadSubs();
   setGH(await api("/api/settings"));
 })().catch(e => { if (e.message !== "Please log in") alert(e.message); });
 
-// open the part named in the address (#users …), else E-Paper
-showPane(location.hash.slice(1) || "epaper");
 </script>
 <script src="/idle.js"></script>
 </body>

@@ -173,8 +173,11 @@ document.querySelectorAll(".lpick [data-role]").forEach(b => b.onclick = () => {
 });
 $("lBack").onclick = openLogin;
 const nextUrl = new URLSearchParams(location.search).get("next");
-const dash = u => u.role === "admin" ? (nextUrl === "/ta/" || nextUrl === "/rollcall/" ? nextUrl : "/admin.html")
-  : (u.rollcall && (nextUrl === "/rollcall/" || !u.district) ? "/rollcall/" : "/district.html");
+const dash = u => {
+  if (u.role === "admin") return nextUrl === "/ta/" || nextUrl === "/rollcall/" || nextUrl === "/book/" ? nextUrl : "/admin.html";
+  const p = u.perms || [], need = { "/rollcall/": "statement", "/ta/": "ta", "/book/": "book" }[nextUrl];
+  return need && p.includes(need) ? nextUrl : "/unit.html";
+};
 
 $("loginForm").onsubmit = async e => {
   e.preventDefault(); $("lbtn").disabled = true;

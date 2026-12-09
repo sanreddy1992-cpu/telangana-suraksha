@@ -140,18 +140,18 @@ function filtered(){
   return MEMBERS.filter(m => (!q || [m.name, m.phone, m.code, m.address].join(" ").toLowerCase().includes(q))
     && (!F.unit || m.unit_id == F.unit)
     && (F.rank === "all" || (F.rank === "pc" ? PC.includes(m.rank) : F.rank === "officer" ? !PC.includes(m.rank) : m.rank === F.rank))
-    && (F.status === "all" || (F.status === "active" ? isActive(m) : F.status === "unsub" ? !isActive(m) : F.status === "renewed" ? renewed(m) : isActive(m) && m.renewed_year !== YR())));
+    && (F.status === "all" || (F.status === "addr" ? !!addrIssue(m.address) : F.status === "active" ? isActive(m) : F.status === "unsub" ? !isActive(m) : F.status === "renewed" ? renewed(m) : isActive(m) && m.renewed_year !== YR())));
 }
 function vMembers(){
   $("view").innerHTML = `<div class="card">
     <div class="row" style="margin-bottom:12px"><h2 style="margin:0">Members</h2><span class="spacer"></span>
-      <button class="btn sm" id="csvBtn">⬇ Excel (CSV)</button><button class="btn green" id="addBtn">+ Add member</button></div>
+      <button class="btn sm" id="csvBtn">⬇ Excel (CSV)</button><button class="btn sm navy" id="upBtn">⬆ Upload Excel</button><button class="btn green" id="addBtn">+ Add member</button></div>
     <div class="filters">
       <input class="in" id="fq" placeholder="Search name / phone / ID" value="${esc(F.q)}">
       ${INFO.admin ? `<select class="in" id="fu"><option value="">All units</option>${INFO.units.map(u => `<option value="${u.id}" ${F.unit == u.id ? "selected" : ""}>${esc(u.display_name || u.username)}</option>`).join("")}</select>` : ""}
       <select class="in" id="fr"><option value="all">All ranks</option><option value="pc" ${F.rank === "pc" ? "selected" : ""}>PC & HC (₹300)</option><option value="officer" ${F.rank === "officer" ? "selected" : ""}>Officers (₹380)</option>
         ${INFO.ranks.map(r => `<option ${F.rank === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
-      <select class="in" id="fs">${[["all", "All"], ["active", "Active"], ["renewed", YR() + " renewed"], ["pending", "Renewal due"], ["unsub", "Unsubscribed"]].map(x => `<option value="${x[0]}" ${F.status === x[0] ? "selected" : ""}>${x[1]}</option>`).join("")}</select>
+      <select class="in" id="fs">${[["all", "All"], ["active", "Active"], ["renewed", YR() + " renewed"], ["pending", "Renewal due"], ["unsub", "Unsubscribed"], ["addr", "⚠ Incomplete address"]].map(x => `<option value="${x[0]}" ${F.status === x[0] ? "selected" : ""}>${x[1]}</option>`).join("")}</select>
       <span class="muted small" id="cnt"></span>
     </div>
     <div id="mlist"></div></div>`;
@@ -160,6 +160,7 @@ function vMembers(){
   $("fr").onchange = e => { F.rank = e.target.value; PAGE = 1; drawList(); };
   $("fs").onchange = e => { F.status = e.target.value; PAGE = 1; drawList(); };
   $("addBtn").onclick = () => openForm(null);
+  $("upBtn").onclick = openImport;
   $("csvBtn").onclick = csv;
   drawList();
 }
@@ -168,7 +169,7 @@ function drawList(){
   const act = list.filter(isActive);
   $("cnt").textContent = list.length + " members · " + rupee(act.reduce((s, m) => s + m.amount, 0));
   $("mlist").innerHTML = list.length ? `<div class="tscroll"><table class="t"><thead><tr><th>ID</th><th>Name & phone</th>${INFO.admin ? "<th>Unit</th>" : ""}<th>Rank</th><th>Books</th><th>Amount</th><th>Year</th><th>Status</th><th></th></tr></thead><tbody>` +
-    list.slice((PAGE - 1) * N, PAGE * N).map(m => `<tr><td class="code">${esc(m.code || "")}</td><td><b>${esc(m.name)}</b><br><span class="muted small">${esc(m.phone || "")}</span></td>
+    list.slice((PAGE - 1) * N, PAGE * N).map(m => `<tr><td class="code">${esc(m.code || "")}</td><td><b>${esc(m.name)}</b>${addrIssue(m.address) ? ` <span class="pill warn" title="${esc(addrIssue(m.address))}">⚠ address</span>` : ""}<br><span class="muted small">${esc(m.phone || "")}</span></td>
       ${INFO.admin ? `<td class="small">${esc(m.unit_name || unitName(m.unit_id))}</td>` : ""}<td>${rankTag(m.rank)}</td><td style="text-align:center">${m.books}</td><td class="amt">${rupee(m.amount)}</td><td>${m.sub_year}</td><td>${statusTag(m)}</td>
       <td><div class="acts"><button class="btn sm" data-edit="${m.id}" title="Edit">✏</button>${isActive(m)
         ? `<button class="btn sm navy" data-renew="${m.id}" title="Renew">🔄</button><button class="btn sm red" data-unsub="${m.id}" title="Unsubscribe">❌</button>`
@@ -251,6 +252,165 @@ $("view").onclick = async e => {
     else if (b.dataset.del && confirm("Delete " + m.name + " for good?")) { await api("/api/book/members/" + m.id, { method: "DELETE" }); await loadMembers(); go(TAB); toast("Deleted"); }
   } catch (x) { alert(x.message); }
 };
+
+/* ---------- Excel upload ---------- */
+/* An address the post can use: some words and a 6-digit PIN code */
+function addrIssue(a){
+  a = String(a || "").trim();
+  if (!a) return "No address";
+  if (a.replace(/[^A-Za-zఀ-౿0-9]/g, "").length < 12 || a.split(/[\s,]+/).filter(Boolean).length < 3) return "Address too short";
+  if (!/(^|\D)\d{6}(\D|$)/.test(a.replace(/(\d{3})\s(\d{3})/g, "$1$2"))) return "No PIN code";
+  return "";
+}
+/* .xlsx without any library: unzip with the browser, read sheet 1 */
+async function readXlsx(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  if (e < 0) throw new Error("This is not an .xlsx file. In Excel use File → Save As → Excel Workbook (.xlsx) or CSV.");
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {};
+  for (let k = 0; k < n; k++){
+    const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    files[name] = { meth, csz, off }; p += 46 + nl + xl + cl;
+  }
+  async function text(name){
+    const f = files[name]; if (!f) return null;
+    const ln = dv.getUint16(f.off + 26, true), lx = dv.getUint16(f.off + 28, true), data = u8.subarray(f.off + 30 + ln + lx, f.off + 30 + ln + lx + f.csz);
+    if (f.meth === 0) return new TextDecoder().decode(data);
+    if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open .xlsx. Save the sheet as CSV and upload that.");
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  }
+  const X = t => new DOMParser().parseFromString(t, "application/xml");
+  const ss = []; const sst = await text("xl/sharedStrings.xml");
+  if (sst) X(sst).querySelectorAll("si").forEach(si => ss.push([...si.getElementsByTagName("t")].map(t => t.textContent).join("")));
+  let sheet = "xl/worksheets/sheet1.xml";
+  if (!files[sheet]){ sheet = Object.keys(files).filter(f => /^xl\/worksheets\/[^/]+\.xml$/.test(f)).sort()[0]; }
+  const sx = await text(sheet); if (!sx) throw new Error("No sheet found in this file.");
+  const rows = [];
+  X(sx).querySelectorAll("sheetData row").forEach(r => {
+    const ri = (+r.getAttribute("r") || rows.length + 1) - 1, row = rows[ri] = [];
+    r.querySelectorAll("c").forEach(c => {
+      const ref = c.getAttribute("r") || "", L = (ref.match(/^[A-Z]+/) || [""])[0];
+      let ci = 0; for (const ch of L) ci = ci * 26 + ch.charCodeAt(0) - 64; ci--;
+      const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+      let val = t === "s" ? ss[+(v && v.textContent)] : t === "inlineStr" ? [...c.getElementsByTagName("t")].map(x => x.textContent).join("") : (v ? v.textContent : "");
+      if (ci >= 0) row[ci] = val == null ? "" : String(val);
+    });
+  });
+  return rows.map(r => r || []);
+}
+function readCsv(t){
+  const out = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if (q){ if (ch === '"'){ if (t[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true; else if (ch === ","){ row.push(f); f = ""; }
+    else if (ch === "\n" || ch === "\r"){ if (ch === "\r" && t[i + 1] === "\n") i++; row.push(f); out.push(row); row = []; f = ""; }
+    else f += ch;
+  }
+  if (f || row.length){ row.push(f); out.push(row); }
+  return out;
+}
+const RANK_MAP = [[/^(dsp|acp|addl|asp|sp|dcp|dig|ig|addl\.?\s*sp|commandant|dy\.?\s*comdt|ac)\b|and above/i, "DSP and above"], [/^(ci|inspector|insp|ri|r\.i)\b/i, "Inspector"],
+  [/^(si|rsi|r\.s\.i|wsi|sub[\s-]*inspector)\b/i, "SI"], [/^(asi|arsi|a\.r\.s\.i|wasi)\b/i, "ASI"], [/^(hc|whc|ahc|head\s*constable|h\.c)\b/i, "HC"], [/^(pc|wpc|apc|constable|p\.c|ar\s*pc|cpl)\b/i, "PC"]];
+function normRank(v){ const t = String(v || "").trim(); if (!t) return ""; const hit = RANK_MAP.find(x => x[0].test(t)); return hit ? hit[1] : ""; }
+function normPhone(v){ let d = String(v || "").replace(/\.0+$/, "").replace(/\D/g, ""); if (d.length > 10 && /^(91|0)/.test(d)) d = d.slice(-10); return d; }
+function mapHeader(rows){
+  const tests = { name: /^(full\s*)?name|పేరు|member/i, phone: /phone|mobile|cell|contact|ph\.?\s*no|ఫోన్|సెల్/i, rank: /rank|desig|హోదా|post/i, books: /book|cop(y|ies)|qty|quantity|no\.?\s*of|పుస్తక/i,
+    year: /year|సంవత్సర/i, unit: /^unit/i, addr: /address|addr|village|town|mandal|district|dist\b|pin|street|h\.?\s*no|house|place|city|state|చిరునామా|గ్రామ|మండల|జిల్లా/i };
+  for (let r = 0; r < Math.min(8, rows.length); r++){
+    const h = (rows[r] || []).map(x => String(x || "").trim()), col = { addr: [] };
+    h.forEach((x, i) => { if (!x) return;
+      for (const k of ["phone", "rank", "books", "year", "unit", "name"]) if (col[k] == null && tests[k].test(x) && !(k === "name" && /unit/i.test(x))){ col[k] = i; return; }
+      if (tests.addr.test(x)) col.addr.push(i); });
+    if (col.name != null && col.phone != null) return { at: r, col, head: h };
+  }
+  return null;
+}
+let IMP = null;
+function openImport(){
+  IMP = null;
+  openM("⬆ Upload Excel", `<p class="muted small" style="margin-top:0">First row = headings. Columns it looks for: <b>Name</b>, <b>Phone</b>, <b>Rank</b>, <b>Address</b> (or Village / Mandal / District / PIN — joined into one), <b>Books</b>, <b>Year</b>${INFO.admin ? ", <b>Unit</b>" : ""}. .xlsx or .csv.</p>
+    ${INFO.admin ? `<label class="f"><span>Unit for these members <span class="req">*</span></span><select class="in" id="iu"><option value="">— choose (or a “Unit” column in the sheet) —</option>${INFO.units.map(u => `<option value="${u.id}" ${F.unit == u.id ? "selected" : ""}>${esc(u.display_name || u.username)}</option>`).join("")}</select></label>` : ""}
+    <label class="f" style="margin-top:10px"><span>Excel file</span><input class="in" type="file" id="if" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>
+    <div id="ires" style="margin-top:12px"></div><div class="msg" id="imsg"></div>`,
+  `<button class="btn" onclick="closeM()">Cancel</button><button class="btn green" id="igo" disabled>✓ Add members</button>`);
+  $("if").onchange = () => readImport();
+  if ($("iu")) $("iu").onchange = () => { if (IMP) checkImport(); };
+  $("igo").onclick = doImport;
+}
+async function readImport(){
+  const f = $("if").files[0]; if (!f) return;
+  $("ires").innerHTML = '<p class="muted">Reading…</p>'; $("igo").disabled = true;
+  try {
+    const rows = /\.csv$/i.test(f.name) ? readCsv((await f.text()).replace(/^﻿/, "")) : await readXlsx(await f.arrayBuffer());
+    const map = mapHeader(rows);
+    if (!map) throw new Error("Could not find the heading row. The sheet needs columns named Name and Phone (Mobile).");
+    const out = [];
+    for (let r = map.at + 1; r < rows.length; r++){
+      const x = rows[r] || [], g = i => i == null ? "" : String(x[i] == null ? "" : x[i]).trim();
+      if (!x.some(v => String(v || "").trim())) continue;
+      const rankRaw = g(map.col.rank);
+      out.push({ row: r + 1, name: g(map.col.name), phone: normPhone(g(map.col.phone)), rankRaw, rank: normRank(rankRaw) || (rankRaw ? "" : "PC"),
+        address: map.col.addr.map(g).filter(Boolean).join(", "), books: parseInt(g(map.col.books), 10) || 1, sub_year: parseInt(g(map.col.year), 10) || YR(), unitTxt: g(map.col.unit) });
+    }
+    IMP = { file: f.name, rows: out, map };
+    checkImport();
+  } catch (x) { $("ires").innerHTML = ""; showMsg($("imsg"), x.message); }
+}
+function checkImport(){
+  const phones = {}; MEMBERS.forEach(m => { const k = normPhone(m.phone); if (k) phones[k] = m; });
+  const inFile = {}, ok = [], dup = [], bad = [], addr = [];
+  const selU = $("iu") ? $("iu").value : "";
+  IMP.rows.forEach(r => {
+    r.unit_id = INFO.admin ? (r.unitTxt ? (INFO.units.find(u => [u.display_name, u.username, u.district].some(v => v && v.toLowerCase() === r.unitTxt.toLowerCase())) || {}).id || "" : selU) : "";
+    let why = "";
+    if (!r.name) why = "No name";
+    else if (!/^\d{10}$/.test(r.phone)) why = "Phone not 10 digits" + (r.phone ? " (" + r.phone + ")" : "");
+    else if (!r.rank) why = "Rank not known: " + r.rankRaw;
+    else if (INFO.admin && !r.unit_id) why = r.unitTxt ? "Unit not found: " + r.unitTxt : "Choose the unit above";
+    if (why) return bad.push([r, why]);
+    if (inFile[r.phone]) return dup.push([r, "Same phone as row " + inFile[r.phone].row + " (" + inFile[r.phone].name + ") in this file"]);
+    inFile[r.phone] = r;
+    if (phones[r.phone]) return dup.push([r, "Already a member: " + phones[r.phone].name + (phones[r.phone].code ? " · " + phones[r.phone].code : "")]);
+    ok.push(r); const ai = addrIssue(r.address); if (ai) addr.push([r, ai]);
+  });
+  IMP.ok = ok;
+  IMP.skip = dup.concat(bad).map(([r, w]) => ({ row: r.row, name: r.name, phone: r.phone, rank: r.rankRaw || r.rank, address: r.address, books: r.books, reason: w }));
+  const list = (title, cls, arr, open) => arr.length ? `<details ${open ? "open" : ""} style="margin-top:8px"><summary><b>${title} (${arr.length})</b></summary><div class="tscroll" style="max-height:220px;overflow:auto"><table class="t"><thead><tr><th>Row</th><th>Name</th><th>Phone</th><th></th></tr></thead><tbody>${arr.map(([r, w]) => `<tr><td>${r.row}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td><span class="pill ${cls}">${esc(w)}</span></td></tr>`).join("")}</tbody></table></div></details>` : "";
+  $("ires").innerHTML = `<div class="stats" style="margin-bottom:6px"><div class="stat"><b>${IMP.rows.length}</b><span>Rows in ${esc(IMP.file)}</span></div><div class="stat"><b style="color:#11622f">${ok.length}</b><span>Will be added</span></div>
+    <div class="stat"><b style="color:#8f0b20">${dup.length}</b><span>Duplicates (skipped)</span></div><div class="stat"><b style="color:#7a5200">${addr.length}</b><span>Incomplete address</span></div>${bad.length ? `<div class="stat"><b style="color:#8f0b20">${bad.length}</b><span>Errors (skipped)</span></div>` : ""}</div>
+    <div class="muted small">Columns found: ${["name", "phone", "rank", "books", "year", "unit"].filter(k => IMP.map.col[k] != null).map(k => esc(k) + " = “" + esc(IMP.map.head[IMP.map.col[k]]) + "”").join(" · ")}${IMP.map.col.addr.length ? " · address = " + IMP.map.col.addr.map(i => "“" + esc(IMP.map.head[i]) + "”").join(" + ") : " · <b>no address column</b>"}</div>` +
+    list("⚠ Duplicates — not added", "bad", dup, true) + list("⚠ Incomplete address — added, please fix later", "warn", addr, true) + list("✗ Errors — not added", "bad", bad, true);
+  $("igo").disabled = !ok.length; $("igo").textContent = "✓ Add " + ok.length + " member" + (ok.length === 1 ? "" : "s");
+}
+async function doImport(){
+  if (!IMP || !IMP.ok.length) return;
+  $("igo").disabled = true; $("igo").textContent = "Adding…";
+  try {
+    const r = await api("/api/book/import", { method: "POST", body: { rows: IMP.ok.map(x => ({ row: x.row, name: x.name, phone: x.phone, rank: x.rank, address: x.address, books: x.books, sub_year: x.sub_year, unit_id: x.unit_id })) } });
+    await loadMembers();
+    const addrN = IMP.ok.filter(x => addrIssue(x.address)).length;
+    const byRow = {}; IMP.rows.forEach(x => byRow[x.row] = x);
+    const notAdded = IMP.skip.concat(r.skipped.map(x => { const o = byRow[x.row] || {}; return { row: x.row, name: x.name || o.name, phone: o.phone, rank: o.rankRaw || o.rank, address: o.address, books: o.books, reason: x.reason }; }))
+      .sort((a, b) => a.row - b.row);
+    IMP.notAdded = notAdded;
+    const addrRows = IMP.ok.filter(x => addrIssue(x.address) && !r.skipped.some(y => y.row === x.row));
+    $("ires").innerHTML = `<div class="msg show good">✓ ${r.added} member${r.added === 1 ? "" : "s"} added out of ${IMP.rows.length} rows.</div>` +
+      (notAdded.length ? `<div class="card" style="border:2px solid #c8102e;margin-top:10px;padding:12px"><div class="row" style="margin-bottom:8px"><b style="color:#8f0b20;font-size:17px">✗ Not added (${notAdded.length})</b><span class="spacer"></span><button class="btn sm red" type="button" id="nadl">⬇ Download not-added list</button></div>
+        <div class="tscroll" style="max-height:300px;overflow:auto"><table class="t"><thead><tr><th>Row</th><th>Name</th><th>Phone</th><th>Why not added</th></tr></thead><tbody>${notAdded.map(x => `<tr><td>${x.row}</td><td>${esc(x.name || "")}</td><td>${esc(x.phone || "")}</td><td><span class="pill bad">${esc(x.reason)}</span></td></tr>`).join("")}</tbody></table></div>
+        <div class="muted small" style="margin-top:6px">Fix these rows in the downloaded file and upload it again. Duplicate rows need nothing: that person is already in the Book App.</div></div>` : `<div class="msg show good">Every row was added.</div>`) +
+      (addrRows.length ? `<details open style="margin-top:10px"><summary><b>⚠ Added, but address incomplete (${addrRows.length})</b></summary><table class="t"><thead><tr><th>Row</th><th>Name</th><th>Phone</th><th></th></tr></thead><tbody>${addrRows.map(x => `<tr><td>${x.row}</td><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td><span class="pill warn">${esc(addrIssue(x.address))}</span></td></tr>`).join("")}</tbody></table><div class="muted small">Fix later: Members → filter “⚠ Incomplete address” → ✏.</div></details>` : "");
+    if ($("nadl")) $("nadl").onclick = () => {
+      const rows = [["Row in your file", "Name", "Phone", "Rank", "Address", "Books", "Why not added"]].concat(notAdded.map(x => [x.row, x.name, x.phone, x.rank, x.address, x.books, x.reason]));
+      const text = "\ufeff" + rows.map(rr => rr.map(v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+      a.download = "Not-added-" + IMP.file.replace(/\.[^.]+$/, "") + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+    };
+    $("mf").innerHTML = `<button class="btn green" onclick="closeM()">Done</button>`;
+    go("members");
+  } catch (x) { showMsg($("imsg"), x.message); $("igo").disabled = false; $("igo").textContent = "✓ Add members"; }
+}
 
 /* ---------- Delivery ---------- */
 function stepper(st){

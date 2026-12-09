@@ -585,6 +585,35 @@ const kp = k => kindOf(k) === "monthly" ? "monthly" : "epaper";
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`).bind(uid, code, o.name, o.phone, o.address, o.rank, o.books, o.sub_year, o.sub_year === yr ? yr : null, o.amount, now(), now()).run();
       return json({ ok: true, id: r.meta && r.meta.last_row_id, code, amount: o.amount });
     }
+    /* Excel upload: many members at once. A phone number already in the Book App (or twice in the file) is skipped and reported. */
+    if (path === "/api/book/import" && method === "POST") {
+      const b = await readJson(req);
+      const rows = Array.isArray(b.rows) ? b.rows.slice(0, 3000) : [];
+      if (!rows.length) return err("No rows to add");
+      const unitCache = {};
+      const getUnit = async uid => (uid in unitCache) ? unitCache[uid] : (unitCache[uid] = await unitOf(uid));
+      const all = (await db.prepare("SELECT m.phone, m.name, m.unit_id, u.display_name AS un FROM book_members m LEFT JOIN users u ON u.id = m.unit_id").all()).results || [];
+      const p10 = v => String(v || "").replace(/\D/g, "").slice(-10);
+      const seen = {}; for (const x of all) if (p10(x.phone)) seen[p10(x.phone)] = { name: x.name, unit: x.unit_id === me.id || isAdmin ? (x.un || "") : "another unit" };
+      const counts = {}, added = [], skipped = [], stmts = [];
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i] || {}, rowNo = parseInt(r.row, 10) || i + 2;
+        const uid = isAdmin ? parseInt(r.unit_id || b.unit_id, 10) : me.id;
+        const un = await getUnit(uid);
+        if (!un) { skipped.push({ row: rowNo, name: cleanStr(r.name), reason: isAdmin ? "Unit not chosen / not a Book App unit" : "Your unit is not set for the Book App" }); continue; }
+        let o; try { o = cleanMember({ ...r, sub_year: r.sub_year || yr, books: r.books || 1 }, {}); } catch (e) { skipped.push({ row: rowNo, name: cleanStr(r.name), reason: e.message }); continue; }
+        const k = p10(o.phone);
+        if (seen[k]) { skipped.push({ row: rowNo, name: o.name, reason: "Duplicate: phone " + o.phone + " is already " + seen[k].name + (seen[k].unit ? " (" + seen[k].unit + ")" : "") }); continue; }
+        seen[k] = { name: o.name, unit: un.display_name || un.username };
+        if (!(uid in counts)) counts[uid] = ((await db.prepare("SELECT COUNT(*) AS c FROM book_members WHERE unit_id = ?").bind(uid).first()) || { c: 0 }).c;
+        const code = un.username.toUpperCase() + "-" + String(++counts[uid]).padStart(4, "0");
+        stmts.push(db.prepare(`INSERT INTO book_members (unit_id, code, name, phone, address, rank, books, sub_year, status, renewed_year, amount, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`).bind(uid, code, o.name, o.phone, o.address, o.rank, o.books, o.sub_year, o.sub_year === yr ? yr : null, o.amount, now(), now()));
+        added.push({ row: rowNo, name: o.name, code });
+      }
+      for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
+      return json({ ok: true, added: added.length, addedRows: added, skipped });
+    }
     const bm = path.match(/^\/api\/book\/members\/(\d+)(?:\/(renew|unsubscribe|reactivate))?$/);
     if (bm) {
       const [cur, bad] = await memberFor(+bm[1]); if (bad) return bad;

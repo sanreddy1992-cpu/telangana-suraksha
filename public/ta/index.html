@@ -105,6 +105,7 @@ textarea{resize:vertical;min-height:110px;font-variant-numeric:tabular-nums}
 .t-BN{background:var(--surface-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 .t-OD{background:var(--od-bg);color:var(--od)}
 .t-OS{background:var(--os-bg);color:var(--os)}
+.t-AT{background:#e2ecfb;color:#1d4f9a}
 .t-CL{background:var(--cl-bg);color:var(--cl)}
 .t-EL{background:var(--el-bg);color:var(--el)}
 .t-ML{background:var(--ml-bg);color:var(--ml)}
@@ -168,6 +169,8 @@ tfoot td{font-weight:700;background:var(--surface-2);border-top:1px solid var(--
 .c-TA{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .c-OD{background:var(--od-bg);color:var(--od)}
 .c-OS{background:var(--os-bg);color:var(--os)}
+.c-AT{background:#e2ecfb;color:#1d4f9a}
+.clrbox{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.clrbox input{width:190px;min-height:34px;padding:4px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit}
 .c-CL{background:var(--cl-bg);color:var(--cl)}
 .c-EL{background:var(--el-bg);color:var(--el)}
 .c-ML{background:var(--ml-bg);color:var(--ml)}
@@ -480,6 +483,8 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
         </div>
         <div class="actions">
           <button class="btn small ghost" type="button" id="gridUndo" disabled>Undo last change</button>
+          <span class="clrbox"><input type="text" id="clrG" placeholder="G.No (e.g. 2137, 2140)" inputmode="numeric"><button class="btn small danger" type="button" id="clrOne">Clear</button><button class="btn small danger" type="button" id="clrAll">Clear all</button></span>
+          <span class="hint" id="clrNote"></span>
           <span class="hint">Marks you click here stay until you click them back. A new entry on the Duty &amp; leave entry tab replaces them for those members and days.</span>
         </div>
         <div class="key" id="gridKey"><span><b class="tag c-TA">TA</b>BN day with Full TA</span><span><b class="tag t-BN">&middot;</b>BN day with no TA</span><span><i class="keysw sun"></i>Sunday</span><span><i class="keysw hol"></i>Holiday (entered for the month)</span></div>
@@ -778,7 +783,7 @@ dialog#clashDlg::backdrop{background:rgba(10,15,30,.55)}
 (function(){
 'use strict';
 /*CALC-START*/
-var CODES = ['BN','OD','OS','CL','EL','ML','PL'];
+var CODES = ['BN','OD','OS','AT','CL','EL','ML','PL'];
 function okCode(c){ return typeof c === 'string' && /^[A-Z0-9]{1,5}$/.test(c); }
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var DEFAULT_PROG = [];
@@ -798,15 +803,19 @@ function parseGnos(text){
   });
   return out;
 }
+/* "Clear" on the Attendance tab: entries made before the clear no longer count for that month (per G.No, or "*" for everyone). */
+function monthCut(month){ return (typeof S !== 'undefined' && S.settings && S.settings.cleared && S.settings.cleared[month]) || null; }
+function isCut(cut, e, k){ if (!cut) return false; var t = Math.max(cut[k] || 0, cut['*'] || 0); return !!t && (e.createdAt || 0) <= t; }
 /* Day-by-day status for one month. Later entries override earlier ones; single-day changes made on the grid override both. */
 function monthStatus(month, members, entries, cells){
   var D = daysIn(month), res = {}, start = month + '-01', end = month + '-' + pad(D);
   members.forEach(function(m){ var a = new Array(D + 1); for (var d = 0; d <= D; d++) a[d] = BN_DAY; res[m.key] = a; });
+  var cut = monthCut(month);
   entries.slice().sort(function(a,b){ return (a.createdAt||0) - (b.createdAt||0); }).forEach(function(e){
     if (!e.from || !e.to || e.to < start || e.from > end || !okCode(e.type)) return;
     var d1 = e.from < start ? 1 : +e.from.slice(8), d2 = e.to > end ? D : +e.to.slice(8);
     var info = e.type === 'BN' ? BN_DAY : {c:e.type, p:e.place || '', n:e.nature || ''};
-    (e.gnos || []).forEach(function(k){ var a = res[k]; if (!a) return; for (var d = d1; d <= d2; d++) a[d] = info; });
+    (e.gnos || []).forEach(function(k){ var a = res[k]; if (!a || isCut(cut, e, k)) return; for (var d = d1; d <= d2; d++) a[d] = info; });
   });
   Object.keys(cells || {}).forEach(function(k){
     var a = res[k]; if (!a) return;
@@ -915,7 +924,7 @@ function billRows(arr, loc, m, settings){
   var rate = +m.rate || (hi ? +settings.hiRate : 0) || +settings.rate || 0;
   var rateOS = +m.rateOther > 0 ? +m.rateOther : ((hi ? +settings.hiRateOther : +settings.rateOther) || rate);
   var hq = settings.hqLabel || 'Bn Hqrs', rows = [], cur = null, D = arr.length - 1;
-  var tot = {BN:0, bnTa:0, half:loc.half || 0, OD:0, OS:0, leave:0, taDays:0, amount:0, rate:rate, rateOS:rateOS};
+  var tot = {BN:0, bnTa:0, half:loc.half || 0, OD:0, OS:0, AT:0, leave:0, taDays:0, amount:0, rate:rate, rateOS:rateOS};
   for (var d = 1; d <= D; d++){
     var x = arr[d], seg;
     if (x.c === 'BN'){
@@ -925,14 +934,21 @@ function billRows(arr, loc, m, settings){
     } else if (x.c === 'OD' || x.c === 'OS'){
       tot[x.c]++;
       seg = {kind:x.c, place:haltText(x.p), nature:x.n || '', ta:true, rate:x.c === 'OS' ? rateOS : rate};
+    } else if (x.c === 'AT'){
+      tot.AT++;
+      seg = {kind:'AT', place:x.p ? 'Attached to ' + x.p : 'Attachment', nature:x.n || '', ta:true, rate:rate};
     } else { tot.leave++; seg = {kind:x.c, place:'Availed ' + x.c, nature:'', ta:false, rate:rate}; }
     seg.key = seg.kind + '|' + seg.place + '|' + seg.nature;
     if (cur && cur.key === seg.key) cur.to = d;
     else { cur = seg; cur.from = cur.to = d; rows.push(cur); }
   }
+  /* Attachment: a whole month gets attDays TA days (23); part of a month gets its share, .5 up */
+  var atLeft = tot.AT ? Math.min(+settings.attDays || 23, Math.floor(tot.AT * (+settings.attDays || 23) / D + 0.5)) : 0;
+  tot.atTa = atLeft;
   rows.forEach(function(r){
     r.label = r.ta ? 'Full TA' : 'No.TA';
     r.days = r.ta ? r.to - r.from + 1 : 0;
+    if (r.kind === 'AT'){ r.days = Math.min(r.days, atLeft); atLeft -= r.days; }
     r.amount = r.days * r.rate; tot.taDays += r.days; tot.amount += r.amount;
   });
   return {rows:rows, tot:tot};
@@ -1171,7 +1187,7 @@ function makeSheets(month, list, settings){
 
 var DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
 var LS = 'bn-ta-register-v1';
-var DEFAULTS = {unit:'SDRF Group, 12th Bn TGSP', billUnit:'SDRF GROUP 12th TGSP', abstractUnit:'"SDRF GROUP" 12TH BN., TGSP', hqLabel:'Bn Hqrs', rate:300, rateOther:400, hiRanks:'RI, RSI', hiRate:400, hiRateOther:600, rounding:'up', bnMode:'half', programme:null, osGap:'on', taPlaces:[{p:'Ram nagar', n:'FOR ROUTE MARCH'},{p:'G Bavi', n:'FIRING RANGE DUTY'}],
+var DEFAULTS = {unit:'SDRF Group, 12th Bn TGSP', billUnit:'SDRF GROUP 12th TGSP', abstractUnit:'"SDRF GROUP" 12TH BN., TGSP', hqLabel:'Bn Hqrs', rate:300, rateOther:400, hiRanks:'RI, RSI', hiRate:400, hiRateOther:600, attDays:23, rounding:'up', bnMode:'half', programme:null, osGap:'on', taPlaces:[{p:'Ram nagar', n:'FOR ROUTE MARCH'},{p:'G Bavi', n:'FIRING RANGE DUTY'}],
   leaves:[{code:'CL',name:'Casual leave'},{code:'EL',name:'Earned leave'},{code:'ML',name:'Medical leave'},{code:'PL',name:'PL leave'}]};
 var now = new Date();
 var S = {
@@ -1199,14 +1215,15 @@ function normSettings(o){
   if (!st.roundFix){ st.rounding = 'up'; st.roundFix = 1; }   // once: the rule is .5 → up (old default dropped it)
   return st;
 }
+function attDays(){ return +(S.settings && S.settings.attDays) || 23; }
 function leaveList(){ return Array.isArray(S.settings.leaves) ? S.settings.leaves : DEFAULTS.leaves; }
-function allCodes(){ return ['BN','OD','OS'].concat(leaveList().map(function(l){ return l.code; })); }
+function allCodes(){ return ['BN','OD','OS','AT'].concat(leaveList().map(function(l){ return l.code; })); }
 function codeName(c){
-  if (c === 'BN') return 'In BN'; if (c === 'OD') return 'Out duty'; if (c === 'OS') return 'Other state duty';
+  if (c === 'BN') return 'In BN'; if (c === 'OD') return 'Out duty'; if (c === 'OS') return 'Other state duty'; if (c === 'AT') return 'Attachment';
   var l = leaveList().filter(function(x){ return x.code === c; })[0];
   return l && l.name ? l.name : c + ' leave';
 }
-function codeCls(c){ return ['BN','OD','OS','CL','EL','ML','PL'].indexOf(c) >= 0 ? c : 'LV'; }
+function codeCls(c){ return ['BN','OD','OS','AT','CL','EL','ML','PL'].indexOf(c) >= 0 ? c : 'LV'; }
 function monthName(m){ var p = m.split('-'); return MONTHS[+p[1] - 1] + ' ' + p[0]; }
 function fmtDay(iso){ return +iso.slice(8) + ' ' + MONTHS[+iso.slice(5,7) - 1].slice(0,3); }
 function fmtNum(n){ return (Math.round(n * 100) / 100).toLocaleString('en-IN'); }
@@ -1434,12 +1451,13 @@ function renderTab(){
 function renderLog(){
   var D = daysIn(S.month), start = S.month + '-01', end = S.month + '-' + pad(D), idx = {};
   S.members.forEach(function(m){ idx[m.key] = m; });
-  var list = S.entries.filter(function(e){ return e.from && e.to && !(e.to < start || e.from > end); })
+  var cut = monthCut(S.month);
+  var list = S.entries.filter(function(e){ return e.from && e.to && !(e.to < start || e.from > end) && (e.gnos || []).some(function(k){ return !isCut(cut, e, k); }); })
     .sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
   if (!list.length){ $('#entryLog').innerHTML = '<div class="empty">No duty or leave entered for ' + esc(monthName(S.month)) + ' yet. Everyone is counted as in BN for the whole month.</div>'; return; }
   $('#entryLog').innerHTML = list.map(function(e){
     var days = Math.round((new Date(e.to) - new Date(e.from)) / 864e5) + 1;
-    var who = (e.gnos || []).map(function(k){ var m = idx[k]; return m ? esc(m.gno) + ' ' + esc(m.name) : esc(k) + ' (removed)'; });
+    var who = (e.gnos || []).filter(function(k){ return !isCut(cut, e, k); }).map(function(k){ var m = idx[k]; return m ? esc(m.gno) + ' ' + esc(m.name) : esc(k) + ' (removed)'; });
     var confirm = S.delEntry === e.id, meta = [codeName(e.type)];
     if (e.place) meta.push(e.place);
     if (e.nature) meta.push(e.nature);
@@ -1560,7 +1578,7 @@ function renderGrid(){
       var tip = c === 'BN' ? (ta ? haltText(it.loc[d].p) + ', Full TA' : (off[d] ? 'Sunday or holiday, no TA' : 'Bn Hqrs, no TA')) : codeName(c) + (a[d].p ? ', ' + a[d].p : '');
       h += '<td class="cell' + colCls[d] + '"><button type="button" class="c c-' + (ta ? 'TA' : codeCls(c)) + '" data-k="' + esc(m.key) + '" data-d="' + d + '" title="' + esc(m.gno + ', ' + d + ' ' + mon + ': ' + tip) + '">' + (c === 'BN' ? (ta ? 'TA' : '&middot;') : c) + '</button></td>';
     }
-    h += '<td class="sum">' + t.BN + '</td><td class="sum">' + (t.OD + t.OS) + '</td><td class="sum">' + t.leave + '</td><td class="sum ta">' + fmtNum(t.taDays) + '</td></tr>';
+    h += '<td class="sum">' + t.BN + '</td><td class="sum">' + (t.OD + t.OS + (t.AT || 0)) + '</td><td class="sum">' + t.leave + '</td><td class="sum ta">' + fmtNum(t.taDays) + '</td></tr>';
   });
   h += '</tbody></table>';
   if (!all.length) h = '<div class="empty">No member matches that search.</div>';
@@ -1915,6 +1933,7 @@ function picks(){
   mdDuties().forEach(function(x, i){ out.push({key:'d' + i, grp:'duty', t:x.t, p:x.p, n:x.n || '', label:x.p + (x.n ? ' · ' + x.n : ''), name:x.p}); });
   out.push({key:'cOD', grp:'custom', t:'OD', custom:true, label:'Out duty, other place', name:'Out duty'});
   out.push({key:'cOS', grp:'custom', t:'OS', custom:true, label:'Other state duty, other place', name:'Other state duty'});
+  out.push({key:'cAT', grp:'custom', t:'AT', label:'Attachment (' + attDays() + ' days TA a month)', name:'Attachment'});
   leaveList().forEach(function(l){ out.push({key:'l' + l.code, grp:'leave', t:l.code, label:l.name || l.code, name:l.name || l.code}); });
   out.push({key:'bBN', grp:'leave', t:'BN', label:'Back in BN', name:'Back in BN'});
   return out;
@@ -2400,6 +2419,53 @@ $('#fileInput').addEventListener('change', function(e){
   var rd = new FileReader(); rd.onload = function(){ fileOffer(String(rd.result)); }; rd.onerror = function(){ toast('That file could not be read.'); }; rd.readAsText(f);
 });
 $('#fileYes').addEventListener('click', fileApply);
+/* ---- Clear one G.No (or everyone) for the month on screen: its entries and grid marks ---- */
+var clrArm = null, clrTimer = null;
+function clearMonth(keys){
+  var month = S.month, D = daysIn(month), start = month + '-01', end = month + '-' + pad(D), now = Date.now();
+  var cl = S.settings.cleared && typeof S.settings.cleared === 'object' ? S.settings.cleared : (S.settings.cleared = {});
+  if (!keys) cl[month] = {'*': now}; else { cl[month] = cl[month] || {}; keys.forEach(function(k){ cl[month][k] = now; }); }
+  /* Entries made on this page that lie wholly in this month are removed for real (those from the Statement, or running into other months, are just not counted here). */
+  S.entries.slice().forEach(function(e){
+    if (String(e.id).indexOf('rc_') === 0 || !e.from || !e.to || e.from < start || e.to > end) return;
+    var left = keys ? (e.gnos || []).filter(function(k){ return keys.indexOf(k) < 0; }) : [];
+    if (left.length === (e.gnos || []).length) return;
+    if (!left.length){ S.entries = S.entries.filter(function(x){ return x.id !== e.id; }); removeEntry(e.id); }
+    else { e.gnos = left; saveEntry(e); }
+  });
+  var ov = S.overrides[month];
+  if (ov && Object.keys(ov).length){
+    (UNDO[month] || (UNDO[month] = [])).push(clone(ov));
+    if (!keys) S.overrides[month] = {}; else keys.forEach(function(k){ delete ov[k]; });
+    saveOverrides(month);
+  }
+  saveSettings(); renderAll();
+}
+function clrReset(){ clrArm = null; clearTimeout(clrTimer); ['#clrOne','#clrAll'].forEach(function(id){ $(id).classList.remove('confirm'); }); $('#clrOne').textContent = 'Clear'; $('#clrAll').textContent = 'Clear all'; $('#clrNote').textContent = ''; }
+function clrClick(all){
+  var keys = null, label;
+  if (!all){
+    var have = {}; S.members.forEach(function(m){ have[m.key] = m; });
+    var got = parseGnos($('#clrG').value), bad = got.filter(function(x){ return !have[x.key]; });
+    if (!got.length){ toast('Type the G.No to clear, or press Clear all.'); $('#clrG').focus(); return; }
+    if (bad.length){ toast('Not in members: ' + bad.map(function(x){ return x.raw; }).join(', ')); return; }
+    keys = got.map(function(x){ return x.key; });
+    label = keys.map(function(k){ return have[k].gno; }).join(', ');
+  }
+  var arm = all ? 'all' : 'one:' + (keys || []).join(',');
+  if (clrArm !== arm){
+    clrReset(); clrArm = arm;
+    var b = $(all ? '#clrAll' : '#clrOne'); b.classList.add('confirm'); b.textContent = 'Press again to clear';
+    $('#clrNote').textContent = all ? 'Clears every member\'s duties, leave and marks for ' + monthName(S.month) + '. Everyone goes back to BN.' : 'Clears ' + label + ': duties, leave and marks for ' + monthName(S.month) + '. Back to BN.';
+    clrTimer = setTimeout(clrReset, 8000); return;
+  }
+  clrReset(); clearMonth(keys); $('#clrG').value = '';
+  toast(all ? 'Cleared everyone for ' + monthName(S.month) + '.' : 'Cleared ' + label + ' for ' + monthName(S.month) + '.');
+}
+$('#clrOne').addEventListener('click', function(){ clrClick(false); });
+$('#clrAll').addEventListener('click', function(){ clrClick(true); });
+$('#clrG').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); clrClick(false); } });
+
 var freshArm = null, freshTimer = null;
 function freshClick(which){
   var btn = $(which === 'all' ? '#freshAll' : '#freshEntries');

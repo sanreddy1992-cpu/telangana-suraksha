@@ -39,12 +39,12 @@
   function taWanted(S, typeOf) {
     var want = {};
     (S.entries || []).forEach(function (e) {
-      var t = typeOf(e.type), map = t.out ? (e.scope === 'OS' ? 'OS' : 'OD') : (t.ta || 'bn'), base = 'rc_' + e.id;
+      var t = typeOf(e.type), map = t.out ? (e.scope === 'OS' ? 'OS' : 'OD') : (t.ta || (t.code === 'ATT' ? 'AT' : 'bn')), base = 'rc_' + e.id;
       if (!e.gnos || !e.gnos.length) return;
       if (map !== 'bn') {
         var out = map === 'OD' || map === 'OS';
-        want[base] = { type: out ? map : (t.kind === 'osl' ? 'OSL' : t.code), from: e.from, to: e.to || openEnd(),
-          place: out ? (e.halt || e.remark || t.label) : '', nature: out ? (e.nature || t.label) : '', gnos: e.gnos.slice(), createdAt: e.createdAt || 0, source: 'rollcall' };
+        want[base] = { type: out || map === 'AT' ? map : (t.kind === 'osl' ? 'OSL' : t.code), from: e.from, to: e.to || openEnd(),
+          place: out ? (e.halt || e.remark || t.label) : (map === 'AT' ? (e.remark || '') : ''), nature: out ? (e.nature || t.label) : '', gnos: e.gnos.slice(), createdAt: e.createdAt || 0, source: 'rollcall' };
       }
       // days in OSL (did not report after the leave) = no TA
       if (!e.to) return;

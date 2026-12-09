@@ -895,6 +895,15 @@ function planHalf(arr, rounding, noTa, opts, osGap){
       taken++;
     }
   }
+  /* Still short of half (few BN days left after Sundays / holidays / OS days): a run may go past 4 days, so the member still gets half. */
+  for (d = D; d >= 1 && taken < T; d--){
+    if (ok(d) && !loc[d]){
+      var nx = loc[d + 1] || null, pv = d > 1 ? loc[d - 1] : null;
+      if (nx && pv && nx !== pv){ for (var y = d + 1; y <= D && loc[y]; y++) loc[y] = pv; }
+      loc[d] = pv || nx || opts[spellCount++ % opts.length];
+      taken++;
+    }
+  }
   loc.half = T;
   return loc;
 }

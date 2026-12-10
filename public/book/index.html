@@ -20,8 +20,20 @@
 .filters #fq{flex:1 1 220px}
 .rk{display:inline-block;border-radius:999px;padding:1px 9px;font-weight:700;font-size:12.5px}
 .rk.pc{background:#e3f6ea;color:#11622f}.rk.of{background:#efe6f7;color:#6a2c91}
-.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted)}
-.acts{display:flex;gap:5px;flex-wrap:wrap}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.hold{white-space:nowrap}
+.acts{display:flex;gap:5px;flex-wrap:wrap;min-width:250px}
+.ab{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#1c1d22;white-space:nowrap;transition:transform .12s ease,box-shadow .12s ease}
+.ab:hover{transform:translateY(-2px);box-shadow:0 5px 12px rgba(15,30,70,.16)}
+.ab svg{width:15px;height:15px;flex:0 0 auto}
+.ab.ed{color:#1d4f9a;border-color:#b9cdf0;background:#f2f6fd}
+.ab.rn{color:#fff;background:#2f3a8f;border-color:#2f3a8f}
+.ab.hd{color:#7a5200;background:#fff6dd;border-color:#f0d58a}
+.ab.uh{color:#fff;background:#b07a00;border-color:#b07a00}
+.ab.us{color:#a50f24;background:#fdecef;border-color:#f3b5bf}
+.ab.re{color:#fff;background:#1e8e3e;border-color:#1e8e3e}
+.ab.dl{color:#555;background:#f4f4f6}
+.hold{display:block;margin-top:3px;font-size:12px;color:#7a5200}
 .amt{font-weight:800;color:#11622f;white-space:nowrap}
 .amtbox{display:flex;justify-content:space-between;align-items:center;background:var(--navy);color:#fff;border-radius:14px;padding:12px 16px;margin-top:14px}
 .amtbox b{font-size:26px}
@@ -81,9 +93,23 @@ const stageName = s => (STAGES.find(x => x[0] === s) || STAGES[0])[2];
 const YR = () => INFO.year;
 const unitName = id => { const u = INFO.units.find(x => x.id == id); return u ? (u.display_name || u.username) : "—"; };
 
+const IC = {
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  renew: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>',
+  hold: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8Z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>',
+  del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>'
+};
+const ab = (cls, data, id, ic, label, title) => `<button type="button" class="ab ${cls}" data-${data}="${id}" title="${esc(title || label)}">${IC[ic]}${esc(label)}</button>`;
+const today = () => { const d = new Date(Date.now() + 5.5 * 3600e3); return d.toISOString().slice(0, 10); };
+const dmy = s => s ? s.slice(8, 10) + "-" + s.slice(5, 7) + "-" + s.slice(0, 4) : "";
+const onHold = m => !!(m.hold_from && m.hold_to && m.hold_to >= today());
 function rankTag(r){ return `<span class="rk ${PC.includes(r) ? "pc" : "of"}">${esc(r)}</span>`; }
 function statusTag(m){
-  if (m.status === "unsubscribed") return `<span class="pill bad">❌ ${esc(m.unsub_reason || "Unsubscribed")}</span>`;
+  if (m.status === "unsubscribed") return `<span class="pill bad">✕ ${esc(m.unsub_reason || "Unsubscribed")}</span>`;
+  if (onHold(m)) return `<span class="pill warn">⏸ On hold</span><span class="hold">${esc(dmy(m.hold_from))} to ${esc(dmy(m.hold_to))}<br>${esc(m.hold_reason || "")}</span>`;
   if (m.renewed_year === YR()) return `<span class="pill good">✓ ${YR()}</span>`;
   return `<span class="pill warn">⏳ Renewal due</span>`;
 }
@@ -127,7 +153,7 @@ function vDash(){
   } else {
     const due = MEMBERS.filter(m => isActive(m) && m.renewed_year !== YR());
     h += `<div class="card"><h2>⏳ Renewal due (${due.length})</h2>` + (due.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Name</th><th>Rank</th><th>Books</th><th>Amount</th><th>Last year</th><th></th></tr></thead><tbody>` +
-      due.slice(0, 12).map(m => `<tr><td><b>${esc(m.name)}</b></td><td>${rankTag(m.rank)}</td><td>${m.books}</td><td class="amt">${rupee(m.amount)}</td><td>${m.sub_year}</td><td><button class="btn sm navy" data-renew="${m.id}">🔄 Renew</button></td></tr>`).join("") +
+      due.slice(0, 12).map(m => `<tr><td><b>${esc(m.name)}</b></td><td>${rankTag(m.rank)}</td><td>${m.books}</td><td class="amt">${rupee(m.amount)}</td><td>${m.sub_year}</td><td>${ab("rn", "renew", m.id, "renew", "Renew")}</td></tr>`).join("") +
       (due.length > 12 ? `<tr><td colspan="6" class="muted">… and ${due.length - 12} more (see Members → Renewal due)</td></tr>` : "") + `</tbody></table></div>`
       : `<div class="okall">🎉 Everyone has renewed for ${YR()}.</div>`) + `</div>`;
   }
@@ -140,7 +166,7 @@ function filtered(){
   return MEMBERS.filter(m => (!q || [m.name, m.phone, m.code, m.address].join(" ").toLowerCase().includes(q))
     && (!F.unit || m.unit_id == F.unit)
     && (F.rank === "all" || (F.rank === "pc" ? PC.includes(m.rank) : F.rank === "officer" ? !PC.includes(m.rank) : m.rank === F.rank))
-    && (F.status === "all" || (F.status === "addr" ? !!addrIssue(m.address) : F.status === "active" ? isActive(m) : F.status === "unsub" ? !isActive(m) : F.status === "renewed" ? renewed(m) : isActive(m) && m.renewed_year !== YR())));
+    && (F.status === "all" || (F.status === "addr" ? !!addrIssue(m.address) : F.status === "hold" ? isActive(m) && onHold(m) : F.status === "active" ? isActive(m) : F.status === "unsub" ? !isActive(m) : F.status === "renewed" ? renewed(m) : isActive(m) && m.renewed_year !== YR())));
 }
 function vMembers(){
   $("view").innerHTML = `<div class="card">
@@ -151,7 +177,7 @@ function vMembers(){
       ${INFO.admin ? `<select class="in" id="fu"><option value="">All units</option>${INFO.units.map(u => `<option value="${u.id}" ${F.unit == u.id ? "selected" : ""}>${esc(u.display_name || u.username)}</option>`).join("")}</select>` : ""}
       <select class="in" id="fr"><option value="all">All ranks</option><option value="pc" ${F.rank === "pc" ? "selected" : ""}>PC & HC (₹300)</option><option value="officer" ${F.rank === "officer" ? "selected" : ""}>Officers (₹380)</option>
         ${INFO.ranks.map(r => `<option ${F.rank === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
-      <select class="in" id="fs">${[["all", "All"], ["active", "Active"], ["renewed", YR() + " renewed"], ["pending", "Renewal due"], ["unsub", "Unsubscribed"], ["addr", "⚠ Incomplete address"]].map(x => `<option value="${x[0]}" ${F.status === x[0] ? "selected" : ""}>${x[1]}</option>`).join("")}</select>
+      <select class="in" id="fs">${[["all", "All"], ["active", "Active"], ["renewed", YR() + " renewed"], ["pending", "Renewal due"], ["hold", "⏸ On hold"], ["unsub", "Unsubscribed"], ["addr", "⚠ Incomplete address"]].map(x => `<option value="${x[0]}" ${F.status === x[0] ? "selected" : ""}>${x[1]}</option>`).join("")}</select>
       <span class="muted small" id="cnt"></span>
     </div>
     <div id="mlist"></div></div>`;
@@ -171,9 +197,9 @@ function drawList(){
   $("mlist").innerHTML = list.length ? `<div class="tscroll"><table class="t"><thead><tr><th>ID</th><th>Name & phone</th>${INFO.admin ? "<th>Unit</th>" : ""}<th>Rank</th><th>Books</th><th>Amount</th><th>Year</th><th>Status</th><th></th></tr></thead><tbody>` +
     list.slice((PAGE - 1) * N, PAGE * N).map(m => `<tr><td class="code">${esc(m.code || "")}</td><td><b>${esc(m.name)}</b>${addrIssue(m.address) ? ` <span class="pill warn" title="${esc(addrIssue(m.address))}">⚠ address</span>` : ""}<br><span class="muted small">${esc(m.phone || "")}</span></td>
       ${INFO.admin ? `<td class="small">${esc(m.unit_name || unitName(m.unit_id))}</td>` : ""}<td>${rankTag(m.rank)}</td><td style="text-align:center">${m.books}</td><td class="amt">${rupee(m.amount)}</td><td>${m.sub_year}</td><td>${statusTag(m)}</td>
-      <td><div class="acts"><button class="btn sm" data-edit="${m.id}" title="Edit">✏</button>${isActive(m)
-        ? `<button class="btn sm navy" data-renew="${m.id}" title="Renew">🔄</button><button class="btn sm red" data-unsub="${m.id}" title="Unsubscribe">❌</button>`
-        : `<button class="btn sm green" data-react="${m.id}" title="Make active again">↩</button>`}${INFO.admin ? `<button class="btn sm" data-del="${m.id}" title="Delete">🗑</button>` : ""}</div></td></tr>`).join("") + `</tbody></table></div>` +
+      <td><div class="acts">${ab("ed", "edit", m.id, "edit", "Edit")}${isActive(m)
+        ? ab("rn", "renew", m.id, "renew", "Renew") + (onHold(m) ? ab("uh", "unhold", m.id, "play", "End hold", "Take off hold") : ab("hd", "hold", m.id, "hold", "Hold", "Stop for a time (reason, from – to)")) + ab("us", "unsub", m.id, "stop", "Unsubscribe")
+        : ab("re", "react", m.id, "back", "Make active")}${INFO.admin ? ab("dl", "del", m.id, "del", "Delete") : ""}</div></td></tr>`).join("") + `</tbody></table></div>` +
     (pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button type="button" data-pg="${i + 1}" class="${i + 1 === PAGE ? "on" : ""}">${i + 1}</button>`).join("")}</div>` : "")
     : `<p class="muted">No members${MEMBERS.length ? " match" : " yet. Press “+ Add member”"}.</p>`;
 }
@@ -239,15 +265,33 @@ function openUnsub(m){
     catch (x) { showMsg($("umsg"), x.message); }
   };
 }
+function openHold(m){
+  openM("⏸ Hold — " + m.name, `<p class="muted" style="margin-top:0">${esc(m.rank)} · ${m.books} book(s) · ${esc(m.phone || "")}</p>
+    <label class="f full"><span>Reason <span class="req">*</span></span><input class="in" id="hr" placeholder="e.g. On long leave / Training / Address change" value="${esc(m.hold_reason || "")}"></label>
+    <div class="grid" style="margin-top:10px"><label class="f"><span>From <span class="req">*</span></span><input class="in" type="date" id="hf" value="${esc(m.hold_from || today())}"></label>
+    <label class="f"><span>To <span class="req">*</span></span><input class="in" type="date" id="ht" value="${esc(m.hold_to || "")}"></label></div>
+    <div class="muted small" style="margin-top:8px">The member stays in the list with “On hold” till the To date. Nothing is deleted.</div><div class="msg" id="hmsg"></div>`,
+  `<button class="btn" onclick="closeM()">Cancel</button><button class="btn" style="background:#b07a00;border-color:#b07a00;color:#fff" id="hsave">⏸ Put on hold</button>`);
+  $("hsave").onclick = async () => {
+    const body = { reason: $("hr").value.trim(), from: $("hf").value, to: $("ht").value };
+    if (!body.reason) return showMsg($("hmsg"), "Give the reason");
+    if (!body.from || !body.to) return showMsg($("hmsg"), "Give From and To dates");
+    if (body.to < body.from) return showMsg($("hmsg"), "To date is before From date");
+    try { await api("/api/book/members/" + m.id + "/hold", { method: "POST", body }); await loadMembers(); closeM(); go(TAB); toast("On hold: " + m.name + " (" + dmy(body.from) + " to " + dmy(body.to) + ")"); }
+    catch (x) { showMsg($("hmsg"), x.message); }
+  };
+}
 $("view").onclick = async e => {
-  const b = e.target.closest("[data-edit],[data-renew],[data-unsub],[data-react],[data-del],[data-pg],[data-dl]"); if (!b) return;
+  const b = e.target.closest("[data-edit],[data-renew],[data-unsub],[data-react],[data-del],[data-hold],[data-unhold],[data-pg],[data-dl]"); if (!b) return;
   if (b.dataset.pg) { PAGE = +b.dataset.pg; drawList(); return; }
   if (b.dataset.dl) return;
-  const m = MEMBERS.find(x => x.id == (b.dataset.edit || b.dataset.renew || b.dataset.unsub || b.dataset.react || b.dataset.del)); if (!m) return;
+  const m = MEMBERS.find(x => x.id == (b.dataset.edit || b.dataset.renew || b.dataset.unsub || b.dataset.react || b.dataset.del || b.dataset.hold || b.dataset.unhold)); if (!m) return;
   try {
     if (b.dataset.edit) openForm(m);
     else if (b.dataset.renew) openRenew(m);
     else if (b.dataset.unsub) openUnsub(m);
+    else if (b.dataset.hold) openHold(m);
+    else if (b.dataset.unhold) { if (!confirm("Take " + m.name + " off hold?")) return; await api("/api/book/members/" + m.id + "/unhold", { method: "POST", body: {} }); await loadMembers(); go(TAB); toast("Hold ended: " + m.name); }
     else if (b.dataset.react) { await api("/api/book/members/" + m.id + "/reactivate", { method: "POST", body: {} }); await loadMembers(); go(TAB); toast("Active again: " + m.name); }
     else if (b.dataset.del && confirm("Delete " + m.name + " for good?")) { await api("/api/book/members/" + m.id, { method: "DELETE" }); await loadMembers(); go(TAB); toast("Deleted"); }
   } catch (x) { alert(x.message); }

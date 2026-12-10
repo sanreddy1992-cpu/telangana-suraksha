@@ -64,6 +64,7 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_book_unit ON book_members(unit_id)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS book_units (unit_id INTEGER PRIMARY KEY, delivery_status TEXT NOT NULL DEFAULT 'pending')`),
   ]);
+  for (const c of ["hold_reason TEXT", "hold_from TEXT", "hold_to TEXT"]) { try { await db.prepare("ALTER TABLE book_members ADD COLUMN " + c).run(); } catch (e) { /* already there */ } }
   schemaReady = true;
 }
 
@@ -614,7 +615,7 @@ const kp = k => kindOf(k) === "monthly" ? "monthly" : "epaper";
       for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
       return json({ ok: true, added: added.length, addedRows: added, skipped });
     }
-    const bm = path.match(/^\/api\/book\/members\/(\d+)(?:\/(renew|unsubscribe|reactivate))?$/);
+    const bm = path.match(/^\/api\/book\/members\/(\d+)(?:\/(renew|unsubscribe|reactivate|hold|unhold))?$/);
     if (bm) {
       const [cur, bad] = await memberFor(+bm[1]); if (bad) return bad;
       if (!bm[2] && method === "PUT") {
@@ -639,6 +640,19 @@ const kp = k => kindOf(k) === "monthly" ? "monthly" : "epaper";
         const reason = cleanStr((await readJson(req)).reason).slice(0, 120);
         if (!reason) return err("Give the reason");
         await db.prepare("UPDATE book_members SET status='unsubscribed', unsub_reason=?, updated_at=? WHERE id=?").bind(reason, now(), cur.id).run();
+        return json({ ok: true });
+      }
+      if (bm[2] === "hold" && method === "POST") {
+        const b = await readJson(req), reason = cleanStr(b.reason).slice(0, 160), from = cleanStr(b.from), to = cleanStr(b.to);
+        const okD = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+        if (!reason) return err("Give the reason for hold");
+        if (!okD(from) || !okD(to)) return err("Give From and To dates");
+        if (to < from) return err("To date is before From date");
+        await db.prepare("UPDATE book_members SET hold_reason=?, hold_from=?, hold_to=?, updated_at=? WHERE id=?").bind(reason, from, to, now(), cur.id).run();
+        return json({ ok: true });
+      }
+      if (bm[2] === "unhold" && method === "POST") {
+        await db.prepare("UPDATE book_members SET hold_reason=NULL, hold_from=NULL, hold_to=NULL, updated_at=? WHERE id=?").bind(now(), cur.id).run();
         return json({ ok: true });
       }
       if (bm[2] === "reactivate" && method === "POST") {

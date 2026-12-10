@@ -872,13 +872,13 @@ function planBN(arr, prog, rounding, noTa, opts, osGap){
   return loc;
 }
 /* BN days with Full TA spread over the month automatically: half of the BN days, runs of at most 4. */
-function planHalf(arr, rounding, noTa, opts, osGap){
+function planHalf(arr, rounding, noTa, opts, osGap, forceT){
   opts = opts && opts.length ? opts : TA_DUTY_DEFAULT;
   var D = arr.length - 1, loc = new Array(D + 1), bn = 0, elig = 0, d;
   for (d = 0; d <= D; d++) loc[d] = null;
   function ok(x){ return x >= 1 && x <= D && arr[x].c === 'BN' && !(noTa && noTa[x]) && !nearOS(arr, x, osGap); }
   for (d = 1; d <= D; d++){ if (arr[d].c === 'BN') bn++; if (ok(d)) elig++; }
-  var T = halfDays(bn, rounding);
+  var T = forceT != null ? Math.min(forceT, bn) : halfDays(bn, rounding);
   var gap = Math.max(1, Math.round(Math.max(0, elig - T) / Math.max(1, Math.ceil(T / 4))));
   var run = 0, off = 0, taken = 0, spellCount = 0;
   for (d = 1; d <= D; d++){
@@ -913,8 +913,21 @@ function planHalf(arr, rounding, noTa, opts, osGap){
       taken++;
     }
   }
+  /* Attachment member short of 23: any BN day may be used (Sunday / holiday too) */
+  for (d = D; forceT != null && d >= 1 && taken < T; d--){
+    if (arr[d].c === 'BN' && !loc[d]){ loc[d] = (d > 1 && loc[d - 1]) || loc[d + 1] || opts[spellCount++ % opts.length]; taken++; }
+  }
   loc.half = T;
   return loc;
+}
+/* Attachment rule: a member with Attachment days in the month gets attDays (23) TA days in all.
+   Attachment / out duty days count first; if they are fewer than 23, BN days make up the rest (no half rule);
+   BN days beyond that get no TA; leave never gets TA. */
+function attPlan(arr, noTa, opts, osGap){
+  var D = arr.length - 1, at = 0, out = 0;
+  for (var d = 1; d <= D; d++){ if (arr[d].c === 'AT') at++; else if (arr[d].c === 'OD' || arr[d].c === 'OS') out++; }
+  if (!at) return null;
+  return planHalf(arr, 'up', noTa, opts, osGap, Math.max(0, attDays() - at - out));
 }
 
 function haltText(p){ p = String(p || '').trim(); return !p ? 'Out duty' : (/^halted/i.test(p) ? p : 'Halted at ' + p); }
@@ -942,8 +955,8 @@ function billRows(arr, loc, m, settings){
     if (cur && cur.key === seg.key) cur.to = d;
     else { cur = seg; cur.from = cur.to = d; rows.push(cur); }
   }
-  /* Attachment: a whole month gets attDays TA days (23); part of a month gets its share, .5 up */
-  var atLeft = tot.AT ? Math.min(+settings.attDays || 23, Math.floor(tot.AT * (+settings.attDays || 23) / D + 0.5)) : 0;
+  /* Attachment: 23 TA days in all (see attPlan) */
+  var atLeft = tot.AT ? Math.min(tot.AT, Math.max(0, (+settings.attDays || 23) - tot.OD - tot.OS)) : 0;   // never more than 23 in all
   tot.atTa = atLeft;
   rows.forEach(function(r){
     r.label = r.ta ? 'Full TA' : 'No.TA';
@@ -1392,7 +1405,7 @@ function progNow(){
 function computeAll(){
   var st = monthStatus(S.month, S.members, S.entries, S.overrides[S.month] || {}), prog = progNow(), noTa = noTaDays(S.month, prog.holidays), opts = dutyOpts(S.settings), osGap = S.settings.osGap !== 'off';
   return S.members.map(function(m){
-    var arr = st[m.key], loc = S.settings.bnMode === 'dates' ? planBN(arr, prog.blocks, S.settings.rounding, noTa, opts, osGap) : planHalf(arr, S.settings.rounding, noTa, opts, osGap), bill = billRows(arr, loc, m, S.settings), remark = '';
+    var arr = st[m.key], loc = attPlan(arr, noTa, opts, osGap) || (S.settings.bnMode === 'dates' ? planBN(arr, prog.blocks, S.settings.rounding, noTa, opts, osGap) : planHalf(arr, S.settings.rounding, noTa, opts, osGap)), bill = billRows(arr, loc, m, S.settings), remark = '';
     if (bill.tot.OS && bill.tot.rateOS !== bill.tot.rate) remark = 'Other state ' + bill.tot.OS + ' day' + (bill.tot.OS > 1 ? 's' : '') + ' @ ' + bill.tot.rateOS;
     return {m:m, arr:arr, loc:loc, bill:bill, remark:remark};
   });
